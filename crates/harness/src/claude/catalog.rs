@@ -472,13 +472,6 @@ pub fn static_models() -> Vec<Model> {
         model(
             "claude-haiku-5-5",
             "Haiku 5.5",
-            "Fastest for quick answers",
-            XHIGH_LADDER,
-            vec![],
-        ),
-        model(
-            "claude-haiku-5-5",
-            "Haiku 5.5",
             "Fastest model for everyday tasks, with adaptive thinking and 1M context",
             XHIGH_LADDER,
             vec![],
