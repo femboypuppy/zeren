@@ -1,0 +1,28 @@
+name: zgx UI tests
+
+# Runs the Luau UI tests (`zgx test ui`) on their own, by hand, against any branch.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ui-baseline]
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: System packages
+        run: >-
+          bash scripts/ci/apt-install.sh libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev
+          libx11-dev libxcb1-dev libx11-xcb-dev libfontconfig1-dev libfreetype-dev libasound2-dev
+          libvulkan-dev pkg-config cmake libwebkit2gtk-4.1-dev libjson-glib-dev mesa-vulkan-drivers
+      - name: Fetch prebuilt zgx CLI
+        run: bash scripts/ci/fetch-zgx-cli.sh
+      - name: apps/zgx Luau UI tests
+        run: scripts/ci/test-zgx.sh ui ~/zgx-cli/bin/zgx
