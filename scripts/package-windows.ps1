@@ -330,6 +330,12 @@ try {
         Copy-Item -LiteralPath "$stage.exe" -Destination $legacy
         $legacyProbe = Join-Path $out 'zeron.exe'
         Copy-Item -LiteralPath $legacy -Destination $legacyProbe
+        $probe = [Diagnostics.ProcessStartInfo]::new()
+        $probe.Arguments = '--version'
+        $probe.UseShellExecute = $false
+        $probe.CreateNoWindow = $true
+        $probe.RedirectStandardOutput = $true
+        $probe.RedirectStandardError = $true
         try {
             $probe.FileName = $legacyProbe
             $process = [Diagnostics.Process]::Start($probe)
