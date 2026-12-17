@@ -230,6 +230,8 @@ pub fn import_session_with(
             sandbox: SandboxLevel::WorkspaceWrite,
             access: Default::default(),
             plan: false,
+            unrecognized_reasoning: None,
+            unrecognized_sandbox: None,
         }),
         last_message_preview: None,
         last_message_at: Some(last_at),
@@ -245,6 +247,7 @@ pub fn import_session_with(
         room_gen: Some(2),
         parent_chat_id: None,
         child_kind: None,
+        sleep: None,
     })?;
     Ok(ImportedAgentSession {
         chat_id,
@@ -523,6 +526,11 @@ fn turn_parts(turn: &Turn) -> Vec<MessagePart> {
                     subagent_ref: None,
                     subagent_status: None,
                     subagent_tail: None,
+                    preview_paths: Vec::new(),
+                    review: None,
+                    chats: Vec::new(),
+                    privacy_suppressed: false,
+                    execution_key: None,
                 });
             }
         }

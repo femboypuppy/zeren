@@ -46,7 +46,7 @@ SUITE_PACKAGES: dict[str, list[str]] = {
     "ios": ["zeren-mobile", "zeren-text", "zeren-markdown", "zeren-client"],
     "android": ["zeren-mobile"],
     "zgx": ["zeren-engine", "zatex", "zeren-theme", "zeren-preview-label", "zeren-cli", "zeren-launch",
-            "zeren-notify", "zeren-proto", "zeren-update", "zeren-visual", "zeron-plugin-guard",
+            "zeren-notify", "zeren-proto", "zeren-update", "zeren-visual", "zeren-plugin-guard",
             "zeren-visual-gpu"],
 }
 

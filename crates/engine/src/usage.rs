@@ -322,9 +322,10 @@ pub fn provider_label(harness: HarnessId) -> &'static str {
         HarnessId::Pi => "Pi",
         HarnessId::Hermes => "Hermes",
         HarnessId::Muse => "Muse Code",
+        HarnessId::Omp => "Oh My Pi",
         HarnessId::Fx => "fx",
         HarnessId::Mock => "Mock",
-        HarnessId::Registry(_) => harness.as_str(),
+        HarnessId::Registry(_) | HarnessId::Unrecognized(_) => harness.as_str(),
     }
 }
 fn streaks(dates: &BTreeSet<NaiveDate>, today: NaiveDate) -> (usize, usize) {
@@ -420,6 +421,10 @@ mod tests {
                     auto_approve: true,
                     access: Default::default(),
                     plan: false,
+                    code_mode: false,
+                    zeren_mcp_only: false,
+                    system_instructions: None,
+                    disable_native_subagents: false,
                     env: Default::default(),
                     extra_mcp: Vec::new(),
                     resume: None,

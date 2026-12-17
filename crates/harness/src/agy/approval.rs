@@ -164,6 +164,7 @@ fn question(payload: &Value) -> Option<UserInputQuestion> {
         multi_select: false,
         prefill: None,
         multiline: false,
+        note: None,
     })
 }
 

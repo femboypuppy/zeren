@@ -1,5 +1,5 @@
 [package]
-name = "zeron-plugin-guard"
+name = "zeren-plugin-guard"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

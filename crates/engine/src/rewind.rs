@@ -100,6 +100,7 @@ pub fn fork_chat(
         room_gen: Some(2),
         parent_chat_id: None,
         child_kind: None,
+        sleep: None,
     })?;
     Ok(ForkedChat {
         chat_id: fork_id,

@@ -54,7 +54,7 @@ zeren-update = { path = "../../crates/update" }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
 json5 = "0.4"
 zeren-visual = { path = "../../crates/visual" }
-zeron-plugin-guard = { path = "../../crates/plugin-guard" }
+zeren-plugin-guard = { path = "../../crates/plugin-guard" }
 zeren-visual-gpu = { path = "../../crates/visual-gpu" }
 zeren-zgx-pixels = { path = "pixels" }
 

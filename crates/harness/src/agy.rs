@@ -181,8 +181,10 @@ fn parse_models(output: &str) -> Vec<Model> {
                 id: id.into(),
                 label: label.into(),
                 description: None,
+                provider: None,
                 reasoning_levels: Vec::new(),
                 options: vec![permission_option()],
+                default: false,
             })
         })
         .collect()
@@ -194,7 +196,7 @@ fn effort(level: ReasoningLevel) -> &'static str {
         ReasoningLevel::Medium => "medium",
         ReasoningLevel::High | ReasoningLevel::Ultrathink => "high",
         ReasoningLevel::XHigh | ReasoningLevel::Ultracode => "xhigh",
-        ReasoningLevel::Max | ReasoningLevel::Ultra => "max",
+        ReasoningLevel::Max | ReasoningLevel::Ultra | ReasoningLevel::Persistent => "max",
     }
 }
 
@@ -689,6 +691,8 @@ async fn emit_tool(
                 is_error,
                 output,
                 diff: None,
+                preview_paths: Vec::new(),
+                image_payloads: Vec::new(),
                 exit_code: None,
             }))
             .await;

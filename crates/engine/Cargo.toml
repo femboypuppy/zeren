@@ -47,7 +47,7 @@ reqwest.workspace = true
 bytes = "1"
 hyper = { version = "1", features = ["http1"] }
 http-body-util = "0.1"
-zeron-plugin-guard.workspace = true
+zeren-plugin-guard.workspace = true
 ignore.workspace = true
 fff-search.workspace = true
 

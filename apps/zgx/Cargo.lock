@@ -6655,7 +6655,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zeron-plugin-guard"
+name = "zeren-plugin-guard"
 version = "0.3.32"
 dependencies = [
  "serde_json",
@@ -6788,7 +6788,7 @@ dependencies = [
  "zeren-cli",
  "zeren-launch",
  "zeren-notify",
- "zeron-plugin-guard",
+ "zeren-plugin-guard",
  "zeren-preview-label",
  "zeren-proto",
  "zeren-theme",

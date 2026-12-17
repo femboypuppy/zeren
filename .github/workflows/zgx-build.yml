@@ -19,6 +19,12 @@ on:
 permissions:
   contents: read
 
+# Forks check their own releases for updates, not zeron.sh (crates/update reads
+# both at build time). A called workflow doesn't see its caller's env.
+env:
+  ZEREN_RELEASE_FEED: ${{ github.repository != 'zeronsh/zeron' && format('https://github.com/{0}/releases/latest/download', github.repository) || '' }}
+  ZEREN_RELEASES_PAGE: ${{ github.repository != 'zeronsh/zeron' && format('https://github.com/{0}/releases', github.repository) || '' }}
+
 jobs:
   macos:
     if: contains(inputs.platforms, 'macos')

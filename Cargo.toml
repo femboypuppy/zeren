@@ -72,7 +72,7 @@ zeren-text = { path = "crates/text" }
 zatex = { path = "crates/zatex" }
 zeren-visual = { path = "crates/visual" }
 zeren-visual-gpu = { path = "crates/visual-gpu" }
-zeron-plugin-guard = { path = "crates/plugin-guard" }
+zeren-plugin-guard = { path = "crates/plugin-guard" }
 
 loro = "1.17"
 loro-protocol = "0.3"

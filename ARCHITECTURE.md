@@ -134,7 +134,7 @@ zeren/
     update/         zeren-update   # self-updater, release channels, transactional updates & rollback
     notify/         zeren-notify   # desktop notification formatting & `zeren://` link payloads
     mcp/            zeren-mcp      # Zeren's MCP server (chats, devices, plugins, templates, themes, visuals, commands)
-    plugin-guard/   zeron-plugin-guard  # shared plugin path, program, and network guardrails
+    plugin-guard/   zeren-plugin-guard  # shared plugin path, program, and network guardrails
     theme/          zeren-theme    # source-neutral theme catalog, VS Code compiler, contrast hardening
     preview/        zeren-preview  # local dev-server discovery and preview proxying
     preview-label/  zeren-preview-label # preview process labeling & command redaction
@@ -197,7 +197,7 @@ Engine async runtime is **tokio** throughout:
   - Explicit user-triggered CLI installation (`crates/harness/README.md`).
 - **Repos, worktrees & diffs:** `git` subprocess operations, managed worktrees under `~/.zeren/worktrees`, filesystem watchers (`notify`) + periodic repair, bounded checkout diffs (3 MiB cap, sha256) published to workspace registry summaries and diff sidecars, workspace search via `fff-search`.
 - **Terminals (`crates/engine/src/terminals/`):** `portable-pty` sessions (1 MB replay buffer, detach ≠ close, Job Objects on Windows), plus direct WebRTC peer-to-peer links (`zeren-term-link`) for remote terminals with seamless relay fallback and numbered/acknowledged input.
-- **Plugin host & MCP server:** Ed25519 signature verification, snapshot staging, headless plugin services (`service.luau`), guardrails (`zeron-plugin-guard`), and Zeren's MCP server (`crates/mcp`) exposing chat, device, plugin, template, theme, visual, and command tools to agents.
+- **Plugin host & MCP server:** Ed25519 signature verification, snapshot staging, headless plugin services (`service.luau`), guardrails (`zeren-plugin-guard`), and Zeren's MCP server (`crates/mcp`) exposing chat, device, plugin, template, theme, visual, and command tools to agents.
 - **Agent accounts & auth:** multi-account credential-slot management, usage/rate-limit probes, OAuth flows, WorkOS auth through edge `/auth/*` routes (loopback callback headed, paste-code headless).
 - **Local previews (`crates/preview`):** automatic discovery of local dev servers and tunnelled preview sharing via `PreviewRoom` DO.
 
