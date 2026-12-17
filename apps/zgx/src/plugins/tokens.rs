@@ -78,11 +78,11 @@ pub fn block_of(token: &str) -> Option<Value> {
 }
 
 pub fn install(host: &ScriptHost) {
-    host.function("zeron.file_token", |path: Value| match path {
+    host.function("zeren.file_token", |path: Value| match path {
         Value::Str(path) => Value::from(file(&path).as_str()),
         _ => Value::Nil,
     });
-    host.function("zeron.block_token", |value: Value| match value {
+    host.function("zeren.block_token", |value: Value| match value {
         Value::Nil => Value::Nil,
         value => Value::from(block(&value).as_str()),
     });

@@ -3,13 +3,13 @@ use std::time::Duration;
 use futures::StreamExt;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use zeron_doc::{QueuedMessage, SessionCommandPayload};
+use zeren_doc::{QueuedMessage, SessionCommandPayload};
 
 pub const MAX_STORED_ATTACHMENT_BYTES: u64 = 32 * 1024 * 1024;
 
 pub const SHA256_HEADER: &str = "x-zeron-sha256";
 
-pub const HELD_SEND_SLOW_AFTER_MS: i64 = zeron_doc::CLOUD_COMMAND_TTL_MS;
+pub const HELD_SEND_SLOW_AFTER_MS: i64 = zeren_doc::CLOUD_COMMAND_TTL_MS;
 pub const HELD_SEND_SLOW_BACKOFF: Duration = Duration::from_secs(15 * 60);
 
 pub fn held_backoff_cap(age_ms: i64, normal: Duration) -> Duration {

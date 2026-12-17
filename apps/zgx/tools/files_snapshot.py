@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ZGX = os.path.dirname(HERE)
 ROOT = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], cwd=ZGX, text=True).strip()
 OUT = os.path.join(ZGX, "ui", "demos", "files_snapshot.luau")
-SHOWN_ROOT = "~/code/zeron"
+SHOWN_ROOT = "~/code/zeren"
 
 CURATED = [
     "README.md",

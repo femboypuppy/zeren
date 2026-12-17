@@ -8,7 +8,7 @@ use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
     process::{ChildStdin, ChildStdout, Command},
 };
-use zeron_proto::voice::VoiceRejection;
+use zeren_proto::voice::VoiceRejection;
 const MAX_FRAME: usize = 128 * 1024;
 
 pub struct NativeHost {
@@ -304,7 +304,7 @@ pub fn installed_helper(codex_executable: &Path) -> Result<PathBuf, VoiceRejecti
 }
 
 pub fn media_helper(codex_executable: Option<&Path>) -> Result<PathBuf, VoiceRejection> {
-    if let Some(path) = std::env::var_os("ZERON_VOICE_MEDIA_DIR") {
+    if let Some(path) = std::env::var_os("ZEREN_VOICE_MEDIA_DIR") {
         return verify_runtime(Path::new(&path));
     }
     installed_helper(codex_executable.ok_or(VoiceRejection::NativeRuntimeUnavailable)?)
@@ -321,7 +321,7 @@ pub fn verify_runtime(root: &Path) -> Result<std::path::PathBuf, VoiceRejection>
         return Err(reject());
     }
     let manifest: Value = serde_json::from_slice(
-        &std::fs::read(root.join("zeron-runtime.json")).map_err(|_| reject())?,
+        &std::fs::read(root.join("zeren-runtime.json")).map_err(|_| reject())?,
     )
     .map_err(|_| reject())?;
     if manifest["buildCommit"] != BUILD_COMMIT
@@ -407,7 +407,7 @@ mod tests {
     }
 
     #[tokio::test]
-    #[ignore = "requires a projected runtime in ZERON_VOICE_MEDIA_DIR"]
+    #[ignore = "requires a projected runtime in ZEREN_VOICE_MEDIA_DIR"]
     async fn packaged_native_runtime_initializes_without_audio_devices() {
         let path = media_helper(None).unwrap();
         let host = NativeHost::open(&path, Default::default()).await.unwrap();
@@ -433,7 +433,7 @@ mod tests {
         let mut manifest = json!({"protocol":1,"buildCommit":BUILD_COMMIT,"target":runtime_target().unwrap(),"sha256":hashes});
         let save = |m: &Value| {
             std::fs::write(
-                dir.join("zeron-runtime.json"),
+                dir.join("zeren-runtime.json"),
                 serde_json::to_vec(m).unwrap(),
             )
             .unwrap()
@@ -474,7 +474,7 @@ mod tests {
     #[tokio::test]
     async fn desktop_media_opens_default_devices_with_old_and_new_helpers() {
         use std::os::unix::fs::PermissionsExt;
-        use zeron_voice_session::VoiceMediaEndpoint;
+        use zeren_voice_session::VoiceMediaEndpoint;
 
         for version in [None, Some("0.159.0"), Some("0.160.0"), Some("0.161.0")] {
             let dir = tempfile::tempdir().unwrap();
@@ -507,7 +507,7 @@ mod tests {
             media.offer().await.unwrap();
             media
                 .apply_answer(
-                    zeron_proto::voice::remote::Sdp::new("fixture-answer".into()).unwrap(),
+                    zeren_proto::voice::remote::Sdp::new("fixture-answer".into()).unwrap(),
                 )
                 .await
                 .unwrap();
@@ -571,7 +571,7 @@ impl DesktopMedia {
     }
 }
 #[async_trait::async_trait]
-impl zeron_voice_session::VoiceMediaEndpoint for DesktopMedia {
+impl zeren_voice_session::VoiceMediaEndpoint for DesktopMedia {
     async fn prepare(&self) -> Result<(), VoiceRejection> {
         let host = NativeHost::open(&self.path, self.stop.clone()).await?;
         if self.stop.is_cancelled() {
@@ -580,14 +580,14 @@ impl zeron_voice_session::VoiceMediaEndpoint for DesktopMedia {
         *self.host.lock().await = Some(host);
         Ok(())
     }
-    async fn offer(&self) -> Result<zeron_proto::voice::remote::Sdp, VoiceRejection> {
+    async fn offer(&self) -> Result<zeren_proto::voice::remote::Sdp, VoiceRejection> {
         let mut state = self.host.lock().await;
         let host = state.as_mut().ok_or(VoiceRejection::InvalidLease)?;
         let offer = host.exchange(json!({"type":"startTransport"}), 20).await?;
         if offer["type"] != "offer" {
             return Err(VoiceRejection::Protocol);
         }
-        zeron_proto::voice::remote::Sdp::new(
+        zeren_proto::voice::remote::Sdp::new(
             offer["sdp"]
                 .as_str()
                 .ok_or(VoiceRejection::Protocol)?
@@ -596,7 +596,7 @@ impl zeron_voice_session::VoiceMediaEndpoint for DesktopMedia {
     }
     async fn apply_answer(
         &self,
-        answer: zeron_proto::voice::remote::Sdp,
+        answer: zeren_proto::voice::remote::Sdp,
     ) -> Result<(), VoiceRejection> {
         let mut state = self.host.lock().await;
         let host = state.as_mut().ok_or(VoiceRejection::InvalidLease)?;

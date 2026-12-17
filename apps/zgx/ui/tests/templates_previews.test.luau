@@ -12,11 +12,11 @@ end
 
 test("every template's preview is drawn from its colours: the default's, both, only dark, none", function()
 	local app = open()
-	expect(previews(app, "zeron")).to_be("zeron-light,zeron-dark")
+	expect(previews(app, "zeren")).to_be("zeren-light,zeren-dark")
 	expect(previews(app, "hot-pink")).to_be("preview-hot-pink-light,preview-hot-pink-dark")
 	expect(previews(app, "night")).to_be("preview-night-dark")
-	expect(previews(app, "airy")).to_be("zeron-light,zeron-dark")
-	for _, id in { "zeron", "hot-pink", "night", "airy" } do
+	expect(previews(app, "airy")).to_be("zeren-light,zeren-dark")
+	for _, id in { "zeren", "hot-pink", "night", "airy" } do
 		expect(app:has(`#template-{id} >> .template-swatch`)).to_be(true)
 	end
 	app:command("theme_names")

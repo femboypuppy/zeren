@@ -8367,7 +8367,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zeron"
+name = "zeren"
 version = "0.3.32"
 dependencies = [
  "anyhow",
@@ -8385,18 +8385,18 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "windows-sys 0.61.2",
- "zeron-cli",
- "zeron-engine",
- "zeron-mcp",
- "zeron-notify",
- "zeron-proto",
- "zeron-rpc",
- "zeron-sync",
- "zeron-update",
+ "zeren-cli",
+ "zeren-engine",
+ "zeren-mcp",
+ "zeren-notify",
+ "zeren-proto",
+ "zeren-rpc",
+ "zeren-sync",
+ "zeren-update",
 ]
 
 [[package]]
-name = "zeron-audio"
+name = "zeren-audio"
 version = "0.3.32"
 dependencies = [
  "base64 0.22.1",
@@ -8404,11 +8404,11 @@ dependencies = [
  "crossbeam-queue",
  "thiserror 2.0.20",
  "webrtc-audio-processing",
- "zeron-proto",
+ "zeren-proto",
 ]
 
 [[package]]
-name = "zeron-cli"
+name = "zeren-cli"
 version = "0.3.32"
 dependencies = [
  "anyhow",
@@ -8419,12 +8419,12 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "windows-sys 0.61.2",
- "zeron-launch",
- "zeron-update",
+ "zeren-launch",
+ "zeren-update",
 ]
 
 [[package]]
-name = "zeron-client"
+name = "zeren-client"
 version = "0.3.32"
 dependencies = [
  "anyhow",
@@ -8444,18 +8444,18 @@ dependencies = [
  "tokio-util",
  "tracing",
  "uuid",
- "zeron-doc",
- "zeron-preview",
- "zeron-proto",
- "zeron-rpc",
- "zeron-sync",
- "zeron-term-link",
- "zeron-visual",
- "zeron-voice-session",
+ "zeren-doc",
+ "zeren-preview",
+ "zeren-proto",
+ "zeren-rpc",
+ "zeren-sync",
+ "zeren-term-link",
+ "zeren-visual",
+ "zeren-voice-session",
 ]
 
 [[package]]
-name = "zeron-doc"
+name = "zeren-doc"
 version = "0.3.32"
 dependencies = [
  "chrono",
@@ -8466,11 +8466,11 @@ dependencies = [
  "similar",
  "thiserror 2.0.20",
  "tracing",
- "zeron-proto",
+ "zeren-proto",
 ]
 
 [[package]]
-name = "zeron-engine"
+name = "zeren-engine"
 version = "0.3.32"
 dependencies = [
  "alacritty_terminal",
@@ -8514,25 +8514,25 @@ dependencies = [
  "tracing-subscriber",
  "uuid",
  "windows-sys 0.61.2",
- "zeron-doc",
- "zeron-harness",
- "zeron-launch",
- "zeron-mcp",
- "zeron-notify",
+ "zeren-doc",
+ "zeren-harness",
+ "zeren-launch",
+ "zeren-mcp",
+ "zeren-notify",
  "zeron-plugin-guard",
- "zeron-preview",
- "zeron-proto",
- "zeron-rpc",
- "zeron-sync",
- "zeron-term-link",
- "zeron-theme",
- "zeron-update",
- "zeron-visual",
+ "zeren-preview",
+ "zeren-proto",
+ "zeren-rpc",
+ "zeren-sync",
+ "zeren-term-link",
+ "zeren-theme",
+ "zeren-update",
+ "zeren-visual",
  "zip",
 ]
 
 [[package]]
-name = "zeron-harness"
+name = "zeren-harness"
 version = "0.3.32"
 dependencies = [
  "anyhow",
@@ -8561,14 +8561,14 @@ dependencies = [
  "tracing",
  "uuid",
  "windows-sys 0.61.2",
- "zeron-doc",
- "zeron-proto",
- "zeron-voice-media",
+ "zeren-doc",
+ "zeren-proto",
+ "zeren-voice-media",
  "zip",
 ]
 
 [[package]]
-name = "zeron-launch"
+name = "zeren-launch"
 version = "0.3.32"
 dependencies = [
  "libc",
@@ -8577,14 +8577,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "zeron-markdown"
+name = "zeren-markdown"
 version = "0.3.32"
 dependencies = [
  "pulldown-cmark",
 ]
 
 [[package]]
-name = "zeron-mcp"
+name = "zeren-mcp"
 version = "0.3.32"
 dependencies = [
  "anyhow",
@@ -8603,15 +8603,15 @@ dependencies = [
  "tokio",
  "tracing",
  "uuid",
- "zeron-doc",
- "zeron-proto",
- "zeron-rpc",
- "zeron-theme",
- "zeron-visual",
+ "zeren-doc",
+ "zeren-proto",
+ "zeren-rpc",
+ "zeren-theme",
+ "zeren-visual",
 ]
 
 [[package]]
-name = "zeron-mobile"
+name = "zeren-mobile"
 version = "0.3.32"
 dependencies = [
  "async-trait",
@@ -8623,29 +8623,29 @@ dependencies = [
  "tokio-util",
  "uniffi",
  "zatex",
- "zeron-client",
- "zeron-doc",
- "zeron-markdown",
- "zeron-orb",
- "zeron-proto",
- "zeron-syntax",
- "zeron-term",
- "zeron-text",
- "zeron-veil",
- "zeron-visual",
- "zeron-visual-gpu",
- "zeron-voice-session",
+ "zeren-client",
+ "zeren-doc",
+ "zeren-markdown",
+ "zeren-orb",
+ "zeren-proto",
+ "zeren-syntax",
+ "zeren-term",
+ "zeren-text",
+ "zeren-veil",
+ "zeren-visual",
+ "zeren-visual-gpu",
+ "zeren-voice-session",
 ]
 
 [[package]]
-name = "zeron-mobile-bindgen"
+name = "zeren-mobile-bindgen"
 version = "0.3.32"
 dependencies = [
  "uniffi",
 ]
 
 [[package]]
-name = "zeron-notify"
+name = "zeren-notify"
 version = "0.3.32"
 dependencies = [
  "objc",
@@ -8654,7 +8654,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zeron-orb"
+name = "zeren-orb"
 version = "0.3.32"
 
 [[package]]
@@ -8666,7 +8666,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zeron-preview"
+name = "zeren-preview"
 version = "0.3.32"
 dependencies = [
  "anyhow",
@@ -8691,16 +8691,16 @@ dependencies = [
  "uuid",
  "webrtc",
  "windows-sys 0.61.2",
- "zeron-preview-label",
- "zeron-proto",
+ "zeren-preview-label",
+ "zeren-proto",
 ]
 
 [[package]]
-name = "zeron-preview-label"
+name = "zeren-preview-label"
 version = "0.3.32"
 
 [[package]]
-name = "zeron-proto"
+name = "zeren-proto"
 version = "0.3.32"
 dependencies = [
  "chrono",
@@ -8711,7 +8711,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zeron-rpc"
+name = "zeren-rpc"
 version = "0.3.32"
 dependencies = [
  "anyhow",
@@ -8726,13 +8726,13 @@ dependencies = [
  "tokio-tungstenite",
  "tracing",
  "uuid",
- "zeron-doc",
- "zeron-proto",
- "zeron-sync",
+ "zeren-doc",
+ "zeren-proto",
+ "zeren-sync",
 ]
 
 [[package]]
-name = "zeron-sync"
+name = "zeren-sync"
 version = "0.3.32"
 dependencies = [
  "base64 0.22.1",
@@ -8753,12 +8753,12 @@ dependencies = [
  "tokio-util",
  "tracing",
  "uuid",
- "zeron-doc",
- "zeron-proto",
+ "zeren-doc",
+ "zeren-proto",
 ]
 
 [[package]]
-name = "zeron-syntax"
+name = "zeren-syntax"
 version = "0.3.32"
 dependencies = [
  "thiserror 2.0.20",
@@ -8793,14 +8793,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "zeron-term"
+name = "zeren-term"
 version = "0.3.32"
 dependencies = [
  "alacritty_terminal",
 ]
 
 [[package]]
-name = "zeron-term-link"
+name = "zeren-term-link"
 version = "0.3.32"
 dependencies = [
  "anyhow",
@@ -8811,13 +8811,13 @@ dependencies = [
  "tokio",
  "tracing",
  "uuid",
- "zeron-preview",
- "zeron-proto",
- "zeron-rpc",
+ "zeren-preview",
+ "zeren-proto",
+ "zeren-rpc",
 ]
 
 [[package]]
-name = "zeron-text"
+name = "zeren-text"
 version = "0.3.32"
 dependencies = [
  "core-foundation 0.10.1",
@@ -8834,7 +8834,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zeron-theme"
+name = "zeren-theme"
 version = "0.3.32"
 dependencies = [
  "anyhow",
@@ -8849,7 +8849,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zeron-update"
+name = "zeren-update"
 version = "0.3.32"
 dependencies = [
  "anyhow",
@@ -8866,11 +8866,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "zeron-veil"
+name = "zeren-veil"
 version = "0.3.32"
 
 [[package]]
-name = "zeron-visual"
+name = "zeren-visual"
 version = "0.3.32"
 dependencies = [
  "base64 0.22.1",
@@ -8882,18 +8882,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "zeron-visual-gpu"
+name = "zeren-visual-gpu"
 version = "0.3.32"
 dependencies = [
  "image",
  "pollster",
  "tracing",
  "wgpu",
- "zeron-visual",
+ "zeren-visual",
 ]
 
 [[package]]
-name = "zeron-voice"
+name = "zeren-voice"
 version = "0.3.32"
 dependencies = [
  "anyhow",
@@ -8911,7 +8911,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "zeron-voice-media"
+name = "zeren-voice-media"
 version = "0.3.32"
 dependencies = [
  "async-trait",
@@ -8921,12 +8921,12 @@ dependencies = [
  "tempfile",
  "tokio",
  "tokio-util",
- "zeron-proto",
- "zeron-voice-session",
+ "zeren-proto",
+ "zeren-voice-session",
 ]
 
 [[package]]
-name = "zeron-voice-session"
+name = "zeren-voice-session"
 version = "0.3.32"
 dependencies = [
  "async-trait",
@@ -8936,9 +8936,9 @@ dependencies = [
  "tokio",
  "tokio-util",
  "tracing",
- "zeron-orb",
- "zeron-proto",
- "zeron-rpc",
+ "zeren-orb",
+ "zeren-proto",
+ "zeren-rpc",
 ]
 
 [[package]]

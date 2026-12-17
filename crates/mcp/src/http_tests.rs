@@ -1,9 +1,9 @@
 use super::*;
 
-use crate::zeron::Zeron;
+use crate::zeren::Zeren;
 use async_trait::async_trait;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use zeron_rpc::{RpcError, RpcReply, RpcService, memory_client, methods};
+use zeren_rpc::{RpcError, RpcReply, RpcService, memory_client, methods};
 
 #[derive(Default)]
 struct Engine {
@@ -57,11 +57,11 @@ async fn server(engine: Arc<Engine>) -> McpHttpServer {
 
 fn factory(engine: Arc<Engine>) -> ToolsFactory {
     Arc::new(move |origin: &Origin| {
-        let service = zeron_rpc::agent_service(
+        let service = zeren_rpc::agent_service(
             engine.clone(),
             origin.chat_id.clone().unwrap_or_default(),
         );
-        Arc::new(Tools::new(Arc::new(Zeron::with_client(
+        Arc::new(Tools::new(Arc::new(Zeren::with_client(
             memory_client(service),
             origin.clone(),
         ))))
@@ -191,7 +191,7 @@ async fn one_run_s_token_acts_only_as_its_own_chat() {
     assert_eq!(status, 200);
     assert_eq!(*lock(&engine.awaited), ["chat-a", "chat-b"], "each token speaks for its own run's chat");
 
-    let client = memory_client(zeron_rpc::agent_service(engine.clone(), "chat-a".into()));
+    let client = memory_client(zeren_rpc::agent_service(engine.clone(), "chat-a".into()));
     let refused = client
         .call(methods::AWAIT_BACKGROUND, json!({ "chatId": "chat-b", "taskIds": ["t"], "waiting": true }))
         .await
@@ -226,7 +226,7 @@ async fn modern_requests_are_stateless_and_header_checked() {
     assert_eq!(listed["result"]["resultType"], "complete");
     assert_eq!(listed["result"]["cacheScope"], "private");
     assert!(listed["result"]["ttlMs"].is_u64());
-    assert_eq!(listed["result"]["_meta"][META_SERVER_INFO]["name"], "zeron");
+    assert_eq!(listed["result"]["_meta"][META_SERVER_INFO]["name"], "zeren");
 
     let call = modern(3, "tools/call", json!({ "name": "wait_on_background", "arguments": { "task_ids": ["t"] } }));
     for (headers, why) in [
@@ -754,7 +754,7 @@ async fn external_proxy_routes_enforces_auth_and_passes_headers_and_sse() {
     assert_eq!(status, 403, "external capability rejected on /mcp");
     assert!(
         grant_linear.run_file().is_err(),
-        "external capability must never be written to ZERON_RUN_FILE"
+        "external capability must never be written to ZEREN_RUN_FILE"
     );
 
     let (status, head, _) = exchange_path(port, "POST", "/mcp/server/linear", &[], "{}").await;
@@ -1220,12 +1220,12 @@ async fn grant_revocation_closes_observer_queue_atomically_for_mid_body_pool_cal
     let pool_for_tools = pool.clone();
     let tools_factory: ToolsFactory = Arc::new(move |origin| {
         let obs = obs_clone.clone();
-        let service = zeron_rpc::agent_service(
+        let service = zeren_rpc::agent_service(
             Arc::new(Engine::default()),
             origin.chat_id.clone().unwrap_or_default(),
         );
         let tools = Tools::with_pool(
-            Arc::new(Zeron::with_client(memory_client(service), origin.clone())),
+            Arc::new(Zeren::with_client(memory_client(service), origin.clone())),
             Some(pool_for_tools.clone()),
         )
         .with_dispatch_observer(Arc::new(move |_chat_id, dispatch| {

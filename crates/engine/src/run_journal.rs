@@ -6,7 +6,7 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 
 use serde::{Deserialize, Serialize};
 
-use zeron_proto::{AgentEvent, ToolCall};
+use zeren_proto::{AgentEvent, ToolCall};
 
 #[derive(Debug, thiserror::Error)]
 pub enum JournalError {
@@ -831,7 +831,7 @@ pub fn journal_paths(dir: &Path, chat_id: &str) -> Result<JournalFilePaths, Jour
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zeron_proto::DoneStatus;
+    use zeren_proto::DoneStatus;
 
     fn text(s: &str) -> AgentEvent {
         AgentEvent::TextDelta { text: s.into() }

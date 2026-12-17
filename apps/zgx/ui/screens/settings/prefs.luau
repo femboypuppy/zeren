@@ -17,7 +17,7 @@ local compact_shown = ui.shared("chat.compact", false)
 ui.effect(function()
 	compact_shown:set(M.compact_transcript:get())
 end)
-M.open_links = ui.persist("settings_open_links", "zeron")
+M.open_links = ui.persist("settings_open_links", "zeren")
 M.hide_emails = PrivateText.hidden
 
 M.autosave = ui.persist("settings_files_autosave", false)
@@ -105,7 +105,7 @@ function M.SEND_WITH(): { { value: string, label: string } }
 end
 function M.OPEN_LINKS(): { { value: string, label: string } }
 	return {
-		{ value = "zeron", label = "Zeron" },
+		{ value = "zeren", label = "Zeren" },
 		{ value = "external", label = ui.t("settings.prefs.default_browser"):get() },
 	}
 end

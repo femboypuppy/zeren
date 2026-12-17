@@ -5,10 +5,10 @@ use futures::StreamExt;
 use serde_json::{Value, json};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::sync::{broadcast, mpsc, oneshot};
-use zeron_harness::{
+use zeren_harness::{
     CancellationToken, Harness, HarnessError, OpencodeHarness, RunControls, SteerMessage,
 };
-use zeron_proto::{
+use zeren_proto::{
     AccessMode, AgentEvent, DoneStatus, ReasoningLevel, RunRequest, SandboxLevel, ToolCall,
     UserInputAnswer,
 };
@@ -247,7 +247,7 @@ fn request(prompt: &str) -> RunRequest {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         attachments: Vec::new(),
         resume: None,
         worktree: None,
@@ -597,10 +597,10 @@ async fn stoppable_turn(
 ) -> (
     futures::stream::BoxStream<'static, Result<AgentEvent, HarnessError>>,
     mpsc::Sender<SteerMessage>,
-    zeron_harness::TurnControl,
+    zeren_harness::TurnControl,
 ) {
     let (mut controls, steer, _token) = controls();
-    let turn = zeron_harness::TurnControl::default();
+    let turn = zeren_harness::TurnControl::default();
     controls.turn = turn.clone();
     assert!(driver.stops_turn_in_place());
     let mut stream = driver
@@ -1333,7 +1333,7 @@ async fn slash_command_rejects_attachments_instead_of_dropping_them() {
 
 #[tokio::test]
 async fn dollar_selected_skill_uses_opencode_native_command_with_arguments() {
-    use zeron_proto::{
+    use zeren_proto::{
         HarnessId,
         invocation::{Invocation, harness_prompt},
     };
@@ -1394,13 +1394,13 @@ async fn live_turn(
 }
 
 #[tokio::test]
-#[ignore = "drives a real opencode; set ZERON_OPENCODE_LIVE_EXE"]
+#[ignore = "drives a real opencode; set ZEREN_OPENCODE_LIVE_EXE"]
 async fn live_turns_against_a_real_opencode() {
-    let Some(exe) = std::env::var_os("ZERON_OPENCODE_LIVE_EXE") else {
-        eprintln!("ZERON_OPENCODE_LIVE_EXE unset; skipping");
+    let Some(exe) = std::env::var_os("ZEREN_OPENCODE_LIVE_EXE") else {
+        eprintln!("ZEREN_OPENCODE_LIVE_EXE unset; skipping");
         return;
     };
-    let model = std::env::var("ZERON_OPENCODE_LIVE_MODEL")
+    let model = std::env::var("ZEREN_OPENCODE_LIVE_MODEL")
         .unwrap_or_else(|_| "opencode/big-pickle".to_owned());
     let root = tempfile::tempdir().unwrap();
     let project = root.path().join("project dir");
@@ -1438,7 +1438,7 @@ async fn live_turns_against_a_real_opencode() {
     first.attachments = vec![shot.to_string_lossy().into_owned()];
     first.env = env;
     let (mut controls, steer, _token) = controls();
-    let turn = zeron_harness::TurnControl::default();
+    let turn = zeren_harness::TurnControl::default();
     controls.turn = turn.clone();
     let driver = OpencodeHarness::new().with_executable(std::path::PathBuf::from(exe));
     let mut stream = driver.run(first, controls).await.expect("run starts");
@@ -1496,13 +1496,13 @@ async fn live_turns_against_a_real_opencode() {
 }
 
 #[tokio::test]
-#[ignore = "drives a real opencode; set ZERON_OPENCODE_LIVE_EXE"]
+#[ignore = "drives a real opencode; set ZEREN_OPENCODE_LIVE_EXE"]
 async fn live_access_modes_against_a_real_opencode() {
-    let Some(exe) = std::env::var_os("ZERON_OPENCODE_LIVE_EXE") else {
-        eprintln!("ZERON_OPENCODE_LIVE_EXE unset; skipping");
+    let Some(exe) = std::env::var_os("ZEREN_OPENCODE_LIVE_EXE") else {
+        eprintln!("ZEREN_OPENCODE_LIVE_EXE unset; skipping");
         return;
     };
-    let model = std::env::var("ZERON_OPENCODE_LIVE_MODEL")
+    let model = std::env::var("ZEREN_OPENCODE_LIVE_MODEL")
         .unwrap_or_else(|_| "opencode/big-pickle".to_owned());
     for access in [AccessMode::Supervised, AccessMode::AutoAcceptEdits] {
         let root = tempfile::tempdir().unwrap();

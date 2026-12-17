@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use zeron_client as zc;
+use zeren_client as zc;
 
 use super::types::{CoreResult, SendState};
 
@@ -315,7 +315,7 @@ impl From<&zc::ComposerState> for ComposerState {
             },
             transfer_progress: c.transfer_progress,
             open_input: c.open_input.as_ref().map(|i| InputRequest {
-                is_approval: zeron_proto::is_approval(&i.questions),
+                is_approval: zeren_proto::is_approval(&i.questions),
                 entry_id: i.entry_id.clone(),
                 request_id: i.request_id.clone(),
                 questions: i

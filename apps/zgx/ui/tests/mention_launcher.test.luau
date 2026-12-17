@@ -145,7 +145,7 @@ test("each scope says when it has nothing, and when nothing matches", function()
 	expect(app:tree("#mention-launcher")).to_contain("No chats match “zzzz”")
 end)
 
-test("a file picked goes as its mention, a chat as Zeron's chat link", function()
+test("a file picked goes as its mention, a chat as Zeren's chat link", function()
 	local app = chat()
 	app:type(BOX, "@chat.r")
 	settle(app)
@@ -160,8 +160,8 @@ test("a file picked goes as its mention, a chat as Zeron's chat link", function(
 	settle(app)
 	expect(app:wait('~"and"', { timeout_ms = 2000 })).to_be(true)
 	local calls = app:state("calls")
-	expect(calls).to_contain("zeron-file:")
-	expect(calls).to_contain("[Long chat](zeron-chat:s1)")
+	expect(calls).to_contain("zeren-file:")
+	expect(calls).to_contain("[Long chat](zeren-chat:s1)")
 end)
 
 test("what's attached, picked, goes as its mention by name; removing it deletes its inline chip", function()
@@ -177,7 +177,7 @@ test("what's attached, picked, goes as its mention by name; removing it deletes 
 	app:key("Enter")
 	settle(app)
 	expect(app:wait('~"look at"', { timeout_ms = 2000 })).to_be(true)
-	expect(app:state("calls")).to_contain("look at [zgx.png](zeron-attachment:3)")
+	expect(app:state("calls")).to_contain("look at [zgx.png](zeren-attachment:3)")
 	app:command("drop_pictures")
 	settle(app)
 	app:type(BOX, "then @photo")
@@ -197,7 +197,7 @@ test("what's attached, picked, goes as its mention by name; removing it deletes 
 	local second = string.match(calls, "send:s2:then.*$") or ""
 	expect(second).to_contain("send:s2:then")
 	expect(second).never.to_contain("photo.heic")
-	expect(second).never.to_contain("](zeron-attachment:2)")
+	expect(second).never.to_contain("](zeren-attachment:2)")
 end)
 
 local function said(app: any, id: string): string
@@ -224,10 +224,10 @@ test("round trip: an attachment picked in the draft goes as its mention, and the
 	app:key("Enter")
 	settle(app)
 	expect(app:wait('~"Look at"', { timeout_ms = 2000 })).to_be(true)
-	expect(app:state("calls")).to_contain("Look at [zgx.png](zeron-attachment:3)")
+	expect(app:state("calls")).to_contain("Look at [zgx.png](zeren-attachment:3)")
 	local tree = app:tree("#transcript")
 	expect(tree).to_contain("Look at zgx.png")
-	expect(tree).never.to_contain("zeron-attachment")
+	expect(tree).never.to_contain("zeren-attachment")
 end)
 
 local function open_now(app: any): boolean

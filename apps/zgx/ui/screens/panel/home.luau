@@ -162,7 +162,7 @@ local function info(sid: string): Node
 	return ui.column {
 		id = "panel-home-info",
 		w_full = true,
-		gap = "$zeron.list.gap",
+		gap = "$zeren.list.gap",
 		PanelHome.Row {
 			id = "panel-home-device",
 			lead = ui.presence(function(): string
@@ -237,14 +237,14 @@ local function info(sid: string): Node
 					shrink = 0,
 					items = "center",
 					provide = { panel_branch = branch_info },
-					ui.slot("zeron.panel.branch", { direction = "row", items = "center" }),
+					ui.slot("zeren.panel.branch", { direction = "row", items = "center" }),
 				},
 			},
 			ui.column {
 				id = "panel-home-details",
 				w_full = true,
 				provide = { panel_details = branch_info },
-				ui.slot("zeron.panel.details", { w_full = true }),
+				ui.slot("zeren.panel.details", { w_full = true }),
 			},
 		}),
 	}
@@ -560,7 +560,7 @@ local function actions(props: Props, sid: string): Node
 			rounded = "$radius.lg",
 			cursor = "pointer",
 			bg = function(): string
-				return if on() then "$zeron.selected.flat.bg" else "#00000000"
+				return if on() then "$zeren.selected.flat.bg" else "#00000000"
 			end,
 			color = function(): string
 				return if on() then "$text.primary" else "$text.secondary"
@@ -643,7 +643,7 @@ local function actions(props: Props, sid: string): Node
 	end, ui.column {
 		id = "panel-home-actions",
 		w_full = true,
-		gap = "$zeron.list.gap",
+		gap = "$zeren.list.gap",
 		PanelHome.Heading { label = locale.t("panel.home.actions") },
 		ui.show(function(): boolean
 			local s = now()
@@ -656,7 +656,7 @@ local function actions(props: Props, sid: string): Node
 			return s ~= nil and s.state == "failed"
 		end, ui.column {
 			w_full = true,
-			gap = "$zeron.list.gap",
+			gap = "$zeren.list.gap",
 			note(function(): string
 				local s = now()
 				return if s and s.message then s.message else ""
@@ -679,14 +679,14 @@ local function actions(props: Props, sid: string): Node
 				return a.id
 			end,
 			w_full = true,
-			gap = "$zeron.list.gap",
+			gap = "$zeren.list.gap",
 		}),
 		ui.each(imports, import_row, {
 			key = function(d: any): string
 				return d.name
 			end,
 			w_full = true,
-			gap = "$zeron.list.gap",
+			gap = "$zeren.list.gap",
 		}),
 		ui.show(function(): boolean
 			local s = now()
@@ -992,7 +992,7 @@ local function lanes(props: Props, sid: string): Node
 		gap = "$space.3",
 		ui.column {
 			w_full = true,
-			gap = "$zeron.list.gap",
+			gap = "$zeren.list.gap",
 			part("panel-home-ports", "panel-home-port-list", "panel.home.ports", "ports", function(): { any }
 				return ports:get()
 			end, function(l: any): string
@@ -1026,7 +1026,7 @@ local function lanes(props: Props, sid: string): Node
 					min_w = 0,
 					truncate = true,
 					text_size = "$font.size.sm",
-					color = "$zeron.tone.warning.ink",
+					color = "$zeren.tone.warning.ink",
 				},
 			}),
 		},
@@ -1139,12 +1139,12 @@ M.Page = ui.component(function(props: Props): Node
 		ui.column {
 			id = "panel-home-open",
 			w_full = true,
-			gap = "$zeron.list.gap",
+			gap = "$zeren.list.gap",
 			PanelHome.Heading { label = locale.t("panel.home.open") },
 			ui.column {
 				hook = "panel.empty",
 				w_full = true,
-				gap = "$zeron.list.gap",
+				gap = "$zeren.list.gap",
 				table.unpack(rows),
 			},
 		}
@@ -1190,7 +1190,7 @@ M.Page = ui.component(function(props: Props): Node
 				id = "panel-home-block",
 				ref = block,
 				w_full = true,
-				max_w = ui.theme.get("zeron.form.list") :: number?,
+				max_w = ui.theme.get("zeren.form.list") :: number?,
 				px = "$space.4",
 				py = "$space.6",
 				gap = "$space.5",

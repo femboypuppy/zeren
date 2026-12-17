@@ -4,7 +4,7 @@ use std::{
     fmt,
     path::Path,
 };
-use zeron_proto::Model;
+use zeren_proto::Model;
 
 fn catalog_provider(hermes: &str) -> &str {
     match hermes {
@@ -117,15 +117,15 @@ pub(super) fn fold_context_variants(models: &mut Vec<Model>) {
         if folded.contains(&format!("{}{SUFFIX}", model.id))
             && !model.options.iter().any(|o| o.id == "contextWindow")
         {
-            model.options.push(zeron_proto::ModelOption {
+            model.options.push(zeren_proto::ModelOption {
                 id: "contextWindow".into(),
                 label: "Context Window".into(),
                 choices: vec![
-                    zeron_proto::ModelOptionChoice {
+                    zeren_proto::ModelOptionChoice {
                         id: "272k".into(),
                         label: "272K".into(),
                     },
-                    zeron_proto::ModelOptionChoice {
+                    zeren_proto::ModelOptionChoice {
                         id: "900k".into(),
                         label: "900K".into(),
                     },
@@ -342,9 +342,9 @@ mod tests {
         assert!(super::runnable(served[0], served));
         assert!(super::runnable("auto:anthropic/claude-opus-4.6", ["auto:anthropic/claude-opus-4.6"]));
 
-        let mut models: Vec<zeron_proto::Model> = listed
+        let mut models: Vec<zeren_proto::Model> = listed
             .iter()
-            .map(|id| zeron_proto::Model {
+            .map(|id| zeren_proto::Model {
                 id: (*id).into(),
                 label: (*id).into(),
                 description: None,
@@ -376,9 +376,9 @@ mod tests {
         assert_eq!(chosen(both[0], &both, Some("openai-codex")).as_deref(), Some("openai-codex:gpt-6.2-sol"));
         assert_eq!(chosen(both[0], &both, None).as_deref(), Some("anthropic:claude-fable-5-2"));
         assert_eq!(chosen(both[0], &both, Some("nous")).as_deref(), Some("anthropic:claude-fable-5-2"), "a provider it lists nothing of");
-        let mut rows: Vec<zeron_proto::Model> = both
+        let mut rows: Vec<zeren_proto::Model> = both
             .iter()
-            .map(|id| zeron_proto::Model {
+            .map(|id| zeren_proto::Model {
                 id: (*id).into(),
                 label: (*id).into(),
                 description: None,
@@ -409,7 +409,7 @@ mod tests {
         Model {
             id: id.into(),
             label: label.into(),
-            provider: Some(zeron_proto::ModelProvider {
+            provider: Some(zeren_proto::ModelProvider {
                 id: provider.into(),
                 name: provider.into(),
             }),

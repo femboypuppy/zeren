@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Repeatable 120 Hz scroll, 100-tool torture, and over-time soak benchmark for Zeron (zgx).
+Repeatable 120 Hz scroll, 100-tool torture, and over-time soak benchmark for Zeren (zgx).
 
-Launches `zeron-zgx fixture=scroll_torture_fixture.luau --inspect` with `ZGX_PRESENT_LOG=1`
+Launches `zeren-zgx fixture=scroll_torture_fixture.luau --inspect` with `ZGX_PRESENT_LOG=1`
 and `ZGX_GPU_STATS=1`, drives deterministic 120 Hz trackpad & fling tapes over the `--inspect`
 socket, and collects:
   - Hardware scanout metrics (`ZGX_PRESENT_LOG` drawables: shown, skipped, late, gap p50/p95/p99,
@@ -14,7 +14,7 @@ socket, and collects:
   - Process resource usage (`phys_footprint` MB, RSS MB, CPU% over each scroll window, Luau heap MB)
 
 Usage:
-  python3 apps/zgx/scripts/scroll_bench.py [--bin apps/zgx/target/release/zeron-zgx] [--cases all|steady,torture,...] [--json out.json]
+  python3 apps/zgx/scripts/scroll_bench.py [--bin apps/zgx/target/release/zeren-zgx] [--cases all|steady,torture,...] [--json out.json]
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ from typing import Any
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_BIN = REPO_ROOT / "apps/zgx/target/release/zeron-zgx"
+DEFAULT_BIN = REPO_ROOT / "apps/zgx/target/release/zeren-zgx"
 
 
 def percentile(values: list[float], pct: float) -> float:
@@ -697,7 +697,7 @@ def run_case(
 
 def print_scorecard(results: list[dict[str, Any]]) -> None:
     print("\n" + "=" * 116)
-    print("ZERON 120 Hz SCROLL & 100-TOOL TORTURE SCORECARD")
+    print("ZEREN 120 Hz SCROLL & 100-TOOL TORTURE SCORECARD")
     print("=" * 116)
     hdr = (
         f"{'Case':<22} {'Frames':>6} {'HW FPS':>7} {'HW Gap p50/p95/p99':>19} "
@@ -779,14 +779,14 @@ def print_scorecard(results: list[dict[str, Any]]) -> None:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Zeron 120 Hz scroll & 100-tool torture benchmark")
-    ap.add_argument("--bin", type=Path, default=DEFAULT_BIN, help="Path to zeron-zgx binary")
+    ap = argparse.ArgumentParser(description="Zeren 120 Hz scroll & 100-tool torture benchmark")
+    ap.add_argument("--bin", type=Path, default=DEFAULT_BIN, help="Path to zeren-zgx binary")
     ap.add_argument(
         "--cases",
         default="all",
         help="Comma-separated subset: steady,torture,zoom110,jitter90,soak (default: all)",
     )
-    ap.add_argument("--frame", default="120,80,3200,1920,2", help="ZERON_ZGX_FRAME x,y,w,h,scale")
+    ap.add_argument("--frame", default="120,80,3200,1920,2", help="ZEREN_ZGX_FRAME x,y,w,h,scale")
     ap.add_argument("--json", type=Path, default=None, help="Write full JSON report here")
     ap.add_argument("--keep-stderr", type=Path, default=None, help="Dump raw stderr log here")
     ap.add_argument(
@@ -810,8 +810,8 @@ def main() -> int:
     os.chmod(inspect_dir, 0o700)
 
     env = os.environ.copy()
-    env["ZERON_ZGX_FRAME"] = args.frame
-    env["ZERON_ZGX_UI"] = str(REPO_ROOT / "apps/zgx/ui")
+    env["ZEREN_ZGX_FRAME"] = args.frame
+    env["ZEREN_ZGX_UI"] = str(REPO_ROOT / "apps/zgx/ui")
     env["ZGX_INSPECT_DIR"] = str(inspect_dir)
     env["ZGX_PRESENT_LOG"] = "1"
     env["ZGX_GPU_STATS"] = "1"
@@ -833,7 +833,7 @@ def main() -> int:
         while not sock_path.exists():
             if proc.poll() is not None:
                 err_tail = "\n".join(line for _, line in collector.raw_lines[-30:])
-                raise RuntimeError(f"zeron-zgx exited early ({proc.returncode}):\n{err_tail}")
+                raise RuntimeError(f"zeren-zgx exited early ({proc.returncode}):\n{err_tail}")
             if time.monotonic() > deadline:
                 err_tail = "\n".join(line for _, line in collector.raw_lines[-30:])
                 raise RuntimeError(f"Timed out waiting for inspect socket {sock_path}:\n{err_tail}")

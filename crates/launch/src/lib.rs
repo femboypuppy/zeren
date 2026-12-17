@@ -5,14 +5,14 @@ use std::process::{Child, Command, Stdio};
 pub const ENGINE_SUBCOMMAND: &str = "engine";
 
 #[cfg(target_os = "macos")]
-pub const ENGINE_EXECUTABLES: &[&str] = &["Zeron Engine", "zeron-engine"];
+pub const ENGINE_EXECUTABLES: &[&str] = &["Zeren Engine", "zeren-engine"];
 #[cfg(windows)]
-pub const ENGINE_EXECUTABLES: &[&str] = &["zeron-engine.exe"];
+pub const ENGINE_EXECUTABLES: &[&str] = &["zeren-engine.exe"];
 #[cfg(not(any(target_os = "macos", windows)))]
-pub const ENGINE_EXECUTABLES: &[&str] = &["zeron-engine"];
+pub const ENGINE_EXECUTABLES: &[&str] = &["zeren-engine"];
 
-pub const MANAGED_ENV: &str = "ZERON_MANAGED_ENGINE";
-pub const APP_ENV: &str = "ZERON_APP";
+pub const MANAGED_ENV: &str = "ZEREN_MANAGED_ENGINE";
+pub const APP_ENV: &str = "ZEREN_APP";
 
 static FULL_APP_ENGINE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 
@@ -74,19 +74,19 @@ pub fn launch(config: &LaunchConfig, app_exe: &Path) -> std::io::Result<Child> {
     command
         .env(MANAGED_ENV, "1")
         .env(APP_ENV, app_path(app_exe))
-        .env("ZERON_DATA_DIR", &config.data_dir)
-        .env("ZERON_IPC_PORT", config.ipc_port.to_string())
-        .env("ZERON_EDGE_URL", &config.edge_url)
+        .env("ZEREN_DATA_DIR", &config.data_dir)
+        .env("ZEREN_IPC_PORT", config.ipc_port.to_string())
+        .env("ZEREN_EDGE_URL", &config.edge_url)
         .env(
-            "ZERON_WORKOS_CLIENT_ID",
+            "ZEREN_WORKOS_CLIENT_ID",
             config.workos_client_id.as_deref().unwrap_or(""),
         );
     match &config.edge_token {
-        Some(token) => command.env("ZERON_EDGE_TOKEN", token),
-        None => command.env_remove("ZERON_EDGE_TOKEN"),
+        Some(token) => command.env("ZEREN_EDGE_TOKEN", token),
+        None => command.env_remove("ZEREN_EDGE_TOKEN"),
     };
     if let Some(org) = &config.org_id {
-        command.env("ZERON_ORG_ID", org);
+        command.env("ZEREN_ORG_ID", org);
     }
     spawn_detached(&mut command)
 }
@@ -173,7 +173,7 @@ pub fn exec_helper(app_exe: &Path, args: impl IntoIterator<Item = OsString>) -> 
             Err(error) => return error,
         };
         #[cfg(windows)]
-        if std::env::var_os("ZERON_INSTALLED_AT").is_some() {
+        if std::env::var_os("ZEREN_INSTALLED_AT").is_some() {
             ends_with_this_process(&child);
         }
         match child.wait() {
@@ -219,7 +219,7 @@ mod tests {
     #[test]
     fn engine_command_prefers_the_engine_beside_the_app() {
         let dir = tempfile::tempdir().unwrap();
-        let app = dir.path().join("zeron");
+        let app = dir.path().join("zeren");
         std::fs::write(&app, "").unwrap();
         let command = engine_command(&app);
         assert_eq!(command.get_program(), app.as_os_str());
@@ -239,12 +239,12 @@ mod tests {
     #[test]
     fn app_path_is_the_bundle_on_macos_layouts() {
         assert_eq!(
-            app_path(Path::new("/Applications/Zeron.app/Contents/MacOS/zeron")),
-            PathBuf::from("/Applications/Zeron.app")
+            app_path(Path::new("/Applications/Zeren.app/Contents/MacOS/zeren")),
+            PathBuf::from("/Applications/Zeren.app")
         );
         assert_eq!(
-            app_path(Path::new("/home/me/.zeron/app/current/zeron")),
-            PathBuf::from("/home/me/.zeron/app/current/zeron")
+            app_path(Path::new("/home/me/.zeren/app/current/zeren")),
+            PathBuf::from("/home/me/.zeren/app/current/zeren")
         );
     }
 
@@ -264,7 +264,7 @@ mod tests {
     #[test]
     fn a_missing_helper_is_an_error_not_a_hang() {
         let dir = tempfile::tempdir().unwrap();
-        let app = dir.path().join("zeron");
+        let app = dir.path().join("zeren");
         let error = exec_helper(&app, [OsString::from("headless")]);
         assert_eq!(error.kind(), std::io::ErrorKind::NotFound);
     }

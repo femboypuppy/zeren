@@ -4,8 +4,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use futures::future::BoxFuture;
-use zeron_proto::providers::cloud_credentials;
-use zeron_proto::{HarnessId, Model};
+use zeren_proto::providers::cloud_credentials;
+use zeren_proto::{HarnessId, Model};
 
 const DISCOVERY_LIMIT: Duration = Duration::from_secs(120);
 
@@ -109,10 +109,10 @@ pub fn home_env(harness: HarnessId, home: &Path) -> Vec<(String, OsString)> {
             ("AGY_ACP_FORCE_FILE_STORAGE".into(), "1".into()),
             (
                 "SSH_CONNECTION".into(),
-                zeron_harness::acp::ANTIGRAVITY_SSH_FILE_STORAGE_VALUE.into(),
+                zeren_harness::acp::ANTIGRAVITY_SSH_FILE_STORAGE_VALUE.into(),
             ),
             (
-                zeron_harness::acp::ANTIGRAVITY_FORCE_FILE_TOKEN_STORAGE_ENV.into(),
+                zeren_harness::acp::ANTIGRAVITY_FORCE_FILE_TOKEN_STORAGE_ENV.into(),
                 "1".into(),
             ),
         ],

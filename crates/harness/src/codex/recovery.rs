@@ -234,7 +234,7 @@ mod tests {
     fn answer(label: &'static str) -> RequestInputFn {
         Box::new(move |questions| {
             let (tx, rx) = oneshot::channel();
-            assert!(zeron_proto::is_approval(&questions));
+            assert!(zeren_proto::is_approval(&questions));
             assert!(questions[0].question.contains("“Continue”"));
             tx.send(vec![UserInputAnswer {
                 question_id: questions[0].id.clone(),

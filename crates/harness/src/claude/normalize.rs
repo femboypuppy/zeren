@@ -1,5 +1,5 @@
 use serde_json::Value;
-use zeron_proto::{AgentEvent, DoneStatus, HarnessId, TodoItem, TodoStatus, ToolCall, ToolDiff};
+use zeren_proto::{AgentEvent, DoneStatus, HarnessId, TodoItem, TodoStatus, ToolCall, ToolDiff};
 
 use super::wire::{ContentBlock, Frame, MessageFrame, ResultFrame};
 use crate::acp::normalize::file_diff;
@@ -334,7 +334,7 @@ fn tool_result(
                 None => (None, text.as_str()),
             };
             let exit = code.or((!is_error && !background).then_some(0));
-            (zeron_proto::command_output_cap(rest), exit)
+            (zeren_proto::command_output_cap(rest), exit)
         }
         None => (None, None),
     };
@@ -410,7 +410,7 @@ fn is_base64_byte(byte: u8) -> bool {
 }
 
 fn compact_base64(data: &str) -> Option<String> {
-    let limit = zeron_proto::IMAGE_MAX_BYTES.div_ceil(3) * 4;
+    let limit = zeren_proto::IMAGE_MAX_BYTES.div_ceil(3) * 4;
     let mut count = 0usize;
     for byte in data.bytes() {
         if byte.is_ascii_whitespace() {
@@ -438,20 +438,20 @@ fn compact_base64(data: &str) -> Option<String> {
     )
 }
 
-fn push_tool_image(out: &mut Vec<zeron_proto::ToolResultImage>, name: &str, data: &str) {
+fn push_tool_image(out: &mut Vec<zeren_proto::ToolResultImage>, name: &str, data: &str) {
     if out.len() >= MAX_TOOL_RESULT_IMAGES {
         return;
     }
     let Some(data_base64) = compact_base64(data) else {
         return;
     };
-    out.push(zeron_proto::ToolResultImage {
+    out.push(zeren_proto::ToolResultImage {
         name: name.to_owned(),
         data_base64,
     });
 }
 
-fn images_in_content(content: Option<&Value>, name: &str) -> Vec<zeron_proto::ToolResultImage> {
+fn images_in_content(content: Option<&Value>, name: &str) -> Vec<zeren_proto::ToolResultImage> {
     let mut out = Vec::new();
     let Some(blocks) = content.and_then(Value::as_array) else {
         return out;
@@ -483,14 +483,14 @@ fn images_in_content(content: Option<&Value>, name: &str) -> Vec<zeron_proto::To
 fn image_from_tool_use_result(
     value: Option<&Value>,
     name: &str,
-) -> Option<zeron_proto::ToolResultImage> {
+) -> Option<zeren_proto::ToolResultImage> {
     let value = value?;
     if value.get("type").and_then(Value::as_str) != Some("image") {
         return None;
     }
     let data = value.pointer("/file/base64").and_then(Value::as_str)?;
     let data_base64 = compact_base64(data)?;
-    Some(zeron_proto::ToolResultImage {
+    Some(zeren_proto::ToolResultImage {
         name: name.to_owned(),
         data_base64,
     })
@@ -828,7 +828,7 @@ impl Normalizer {
         self.agent_spawn_tools.remove(&fork.chip);
         if !fork.seen.is_empty() && fork.replayed == Some(false) {
             tracing::warn!(
-                target: "zeron_harness::claude",
+                target: "zeren_harness::claude",
                 chip = %fork.chip,
                 "the typed fork's replay repeated no record read off disk; no longer reading forks' transcripts"
             );
@@ -1019,7 +1019,7 @@ impl Normalizer {
                 if f.subtype == "api_retry" {
                     let attempt = f.attempt.unwrap_or(1);
                     tracing::info!(
-                        target: "zeron_harness::claude",
+                        target: "zeren_harness::claude",
                         attempt,
                         max = ?f.max_retries,
                         status = ?f.error_status,
@@ -1300,7 +1300,7 @@ impl Normalizer {
                 let limit = limit.map(|message| AgentEvent::Error { message });
                 self.retry_noticed = false;
                 if f.unreadable {
-                    tracing::warn!(target: "zeron_harness::claude", "unreadable result frame");
+                    tracing::warn!(target: "zeren_harness::claude", "unreadable result frame");
                     let failed = f.is_error && !interrupted;
                     let status = if interrupted {
                         DoneStatus::Interrupted
@@ -1379,7 +1379,7 @@ impl Normalizer {
                         .partition(|m| is_internal_diagnostic(m));
                     for diagnostic in &diagnostics {
                         tracing::debug!(
-                            target: "zeron_harness::claude",
+                            target: "zeren_harness::claude",
                             "internal CLI diagnostic (not surfaced): {diagnostic}"
                         );
                     }
@@ -1503,7 +1503,7 @@ mod tests {
         input: Value,
         content: Value,
         is_error: bool,
-    ) -> zeron_doc::MessagePart {
+    ) -> zeren_doc::MessagePart {
         let mut n = Normalizer::new();
         let mut parts = Vec::new();
         for raw in [
@@ -1516,7 +1516,7 @@ mod tests {
         ] {
             let frame = crate::claude::wire::parse_frame(&raw.to_string()).expect("frame parses");
             for event in n.normalize(frame, false) {
-                zeron_doc::fold_event_into_parts(&mut parts, &event);
+                zeren_doc::fold_event_into_parts(&mut parts, &event);
             }
         }
         parts
@@ -1538,7 +1538,7 @@ mod tests {
             ] {
                 for content in [json!(text), json!([{"type": "text", "text": text}])] {
                     let part = folded_tool(name, input.clone(), content, true);
-                    let zeron_doc::MessagePart::Tool {
+                    let zeren_doc::MessagePart::Tool {
                         review, is_error, ..
                     } = part
                     else {
@@ -1562,7 +1562,7 @@ mod tests {
             + "curl -H 'Authorization: Bearer sk-ant-api03-abcdefghijklmnop' failed";
         let text = format!("Exit code 2\n{body}");
         let part = folded_tool("Bash", json!({"command": "cargo test"}), json!(text), true);
-        let zeron_doc::MessagePart::Tool {
+        let zeren_doc::MessagePart::Tool {
             is_error,
             output: Some(tail),
             output_bytes,
@@ -1595,7 +1595,7 @@ mod tests {
         );
         assert!(matches!(
             &ok,
-            zeron_doc::MessagePart::Tool { output: Some(o), exit_code: Some(0), output_truncated: false, .. }
+            zeren_doc::MessagePart::Tool { output: Some(o), exit_code: Some(0), output_truncated: false, .. }
                 if o == "a.rs\nb.rs"
         ));
         let bg = folded_tool(
@@ -1606,7 +1606,7 @@ mod tests {
         );
         assert!(matches!(
             &bg,
-            zeron_doc::MessagePart::Tool {
+            zeren_doc::MessagePart::Tool {
                 exit_code: None,
                 output: Some(_),
                 ..
@@ -1620,7 +1620,7 @@ mod tests {
         );
         assert!(matches!(
             &killed,
-            zeron_doc::MessagePart::Tool {
+            zeren_doc::MessagePart::Tool {
                 exit_code: Some(137),
                 output: None,
                 ..
@@ -1654,7 +1654,7 @@ mod tests {
         );
         assert!(matches!(
             &part,
-            zeron_doc::MessagePart::Tool {
+            zeren_doc::MessagePart::Tool {
                 output: None,
                 exit_code: None,
                 ..
@@ -1676,7 +1676,7 @@ mod tests {
     }
 
     fn counts(diff: &ToolDiff) -> (String, u64, u64) {
-        let stat = zeron_doc::diff_stat(diff);
+        let stat = zeren_doc::diff_stat(diff);
         (stat.path, stat.additions, stat.deletions)
     }
 
@@ -2171,7 +2171,7 @@ mod tests {
             &ev[..],
             [AgentEvent::ToolResult { image_payloads, .. }] if image_payloads.is_empty()
         ));
-        let mut huge = "A".repeat(zeron_proto::IMAGE_MAX_BYTES.div_ceil(3) * 4 + 1);
+        let mut huge = "A".repeat(zeren_proto::IMAGE_MAX_BYTES.div_ceil(3) * 4 + 1);
         assert!(compact_base64(&huge).is_none());
         huge.clear();
         assert_eq!(compact_base64("aGVs\nbG8=").as_deref(), Some("aGVsbG8="));

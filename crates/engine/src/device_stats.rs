@@ -18,7 +18,7 @@ pub struct DeviceStats {
     pub uptime_seconds: Option<u64>,
     pub load_average: Option<LoadAverage>,
     pub battery: Option<BatteryStats>,
-    pub zeron: ZeronStats,
+    pub zeren: ZerenStats,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -49,7 +49,7 @@ pub struct MemoryStats {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StorageStats {
-    pub zeron_data: Option<VolumeStats>,
+    pub zeren_data: Option<VolumeStats>,
     pub home: Option<VolumeStats>,
     pub volumes: Vec<VolumeStats>,
 }
@@ -91,7 +91,7 @@ pub struct BatteryStats {
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ZeronStats {
+pub struct ZerenStats {
     pub engine_version: String,
     pub build: Option<String>,
 }
@@ -112,7 +112,7 @@ pub async fn current(places: Places) -> DeviceStats {
     let fresh = tokio::task::spawn_blocking(move || collect(&places))
         .await
         .unwrap_or_else(|_| DeviceStats {
-            zeron: zeron(None),
+            zeren: zeren(None),
             ..DeviceStats::default()
         });
     *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = Some((Instant::now(), fresh.clone()));
@@ -127,8 +127,8 @@ fn cached() -> Option<DeviceStats> {
         .map(|(_, stats)| stats.clone())
 }
 
-fn zeron(build: Option<String>) -> ZeronStats {
-    ZeronStats {
+fn zeren(build: Option<String>) -> ZerenStats {
+    ZerenStats {
         engine_version: env!("CARGO_PKG_VERSION").to_string(),
         build,
     }
@@ -215,7 +215,7 @@ pub fn collect(places: &Places) -> DeviceStats {
         uptime_seconds,
         load_average,
         battery: battery(),
-        zeron: zeron(places.build.clone()),
+        zeren: zeren(places.build.clone()),
     }
 }
 
@@ -252,7 +252,7 @@ pub(crate) fn storage(mounted: &[Mounted], places: &Places) -> StorageStats {
             .map(Mounted::report)
     };
     StorageStats {
-        zeron_data: holding(places.data_dir.as_deref()),
+        zeren_data: holding(places.data_dir.as_deref()),
         home: holding(places.home.as_deref()),
         volumes: mounted
             .iter()
@@ -569,7 +569,7 @@ mod tests {
             took < Duration::from_millis(1500),
             "collection took {took:?}"
         );
-        assert_eq!(stats.zeron.engine_version, env!("CARGO_PKG_VERSION"));
+        assert_eq!(stats.zeren.engine_version, env!("CARGO_PKG_VERSION"));
         assert!(stats.collected_at.is_some());
         let os = serde_json::to_value(&stats.os).unwrap();
         assert!(os.get("hostname").is_none(), "no hostname: {os}");
@@ -587,7 +587,7 @@ mod tests {
             assert!(stats.cpu.logical_cores.is_some_and(|n| n > 0), "{stats:?}");
             let data = stats
                 .storage
-                .zeron_data
+                .zeren_data
                 .as_ref()
                 .expect("the temp dir's volume");
             assert!(data.total_bytes >= data.available_bytes);
@@ -605,16 +605,16 @@ mod tests {
         assert!(value["os"]["name"].is_null());
         assert!(value["cpu"]["model"].is_null());
         assert!(value["memory"]["totalBytes"].is_null());
-        assert!(value["storage"]["zeronData"].is_null());
+        assert!(value["storage"]["zerenData"].is_null());
         assert_eq!(value["storage"]["volumes"], serde_json::json!([]));
         assert!(value["gpus"].is_null());
         assert!(value["battery"].is_null());
         assert!(value["loadAverage"].is_null());
         let back: DeviceStats = serde_json::from_value(serde_json::json!({
-            "os": {}, "cpu": {}, "memory": {}, "storage": { "volumes": [] }, "zeron": { "engineVersion": "0.1.0" }
+            "os": {}, "cpu": {}, "memory": {}, "storage": { "volumes": [] }, "zeren": { "engineVersion": "0.1.0" }
         }))
         .unwrap();
-        assert_eq!(back.zeron.engine_version, "0.1.0");
+        assert_eq!(back.zeren.engine_version, "0.1.0");
     }
 
     #[test]
@@ -662,19 +662,19 @@ mod tests {
     fn a_folder_lands_on_the_longest_matching_mount_point() {
         let mounted = [
             volume("/", "apfs", 100, 50),
-            volume("/zeron-test-mount", "ext4", 10, 5),
+            volume("/zeren-test-mount", "ext4", 10, 5),
         ];
         let places = Places {
-            data_dir: Some("/zeron-test-mount/data/zeron".into()),
+            data_dir: Some("/zeren-test-mount/data/zeren".into()),
             home: None,
             build: None,
         };
         let storage = storage(&mounted, &places);
-        let data = storage.zeron_data.expect("a volume");
-        assert!(["/", "/zeron-test-mount"].contains(&data.mount_point.as_str()));
+        let data = storage.zeren_data.expect("a volume");
+        assert!(["/", "/zeren-test-mount"].contains(&data.mount_point.as_str()));
         assert!(storage.home.is_none(), "no home asked about, none answered");
         let none = super::storage(&[], &places);
-        assert!(none.zeron_data.is_none() && none.volumes.is_empty());
+        assert!(none.zeren_data.is_none() && none.volumes.is_empty());
     }
 
     #[cfg(unix)]

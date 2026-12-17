@@ -13,7 +13,7 @@ const MAX_CLAIM_BODY = 1024;
 const PAGE_PATH = /^\/(?:@|%40|c\/)/i;
 const PAGE_NAME = /^\/(?:@|%40|c\/)([^/]*)(?:\/(player|card\.png))?\/?$/i;
 
-const X_SITE = "@zeron";
+const X_SITE = "@zeren";
 
 const PAGE_SOURCES = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'";
 export const PAGE_CSP = `${PAGE_SOURCES}; frame-ancestors 'self'`;
@@ -44,7 +44,7 @@ const missingPage = (): Response =>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex" />
-<title>No card here — Zeron</title>
+<title>No card here — Zeren</title>
 <style>
   body { margin: 0; min-height: 100vh; display: grid; place-items: center; text-align: center;
          background: #0a0a0a; color: #ededed; font: 15px/1.6 ui-sans-serif, system-ui, sans-serif; }

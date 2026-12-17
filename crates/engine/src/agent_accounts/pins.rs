@@ -5,7 +5,7 @@ use std::time::Duration;
 use futures::future::BoxFuture;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use zeron_proto::{AgentAccount, AgentAuthKind, HarnessId};
+use zeren_proto::{AgentAccount, AgentAuthKind, HarnessId};
 
 use super::muse::OWN_LOGIN;
 use super::{AgentAccounts, MuseRunEnvironment, lock, now_ms, str_field, write_file_atomic};
@@ -190,7 +190,7 @@ impl crate::registry::RunEnvironment for PinRunEnvironment {
         &self,
         harness: HarnessId,
         chat_id: Option<&str>,
-        request: &mut zeron_proto::RunRequest,
+        request: &mut zeren_proto::RunRequest,
     ) -> Result<(), String> {
         if pinnable(harness)
             && let Some(chat) = chat_id
@@ -238,7 +238,7 @@ impl crate::registry::RunEnvironment for PinRunEnvironment {
         &self,
         harness: HarnessId,
         credential: &str,
-        windows: Vec<zeron_proto::AgentUsageWindow>,
+        windows: Vec<zeren_proto::AgentUsageWindow>,
         plan_label: Option<String>,
     ) {
         MuseRunEnvironment(self.0.clone())

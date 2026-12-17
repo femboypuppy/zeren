@@ -1,4 +1,4 @@
-use zeron_visual::{Align, Axis, HandlerId, Justify, Node, NodeKind, TextSize, Weight};
+use zeren_visual::{Align, Axis, HandlerId, Justify, Node, NodeKind, TextSize, Weight};
 
 use super::chart;
 use super::paint::{Face, Mark, Paint, Para, TextCtx};
@@ -23,11 +23,11 @@ use metrics::*;
 
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum SurfaceNode {
-    Canvas(zeron_visual::Canvas),
-    Scene(zeron_visual::SceneNode),
-    Shader(zeron_visual::ShaderNode),
+    Canvas(zeren_visual::Canvas),
+    Scene(zeren_visual::SceneNode),
+    Shader(zeren_visual::ShaderNode),
     Chart {
-        chart: Box<zeron_visual::Chart>,
+        chart: Box<zeren_visual::Chart>,
         legend: f32,
     },
 }
@@ -150,7 +150,7 @@ enum Basis {
 }
 
 impl Layouter<'_, '_> {
-    fn text_para(&mut self, text: &zeron_visual::Text) -> Para {
+    fn text_para(&mut self, text: &zeren_visual::Text) -> Para {
         let base = text
             .color
             .map(|c| self.palette.color(c))
@@ -434,7 +434,7 @@ impl Layouter<'_, '_> {
 
     fn stack(
         &mut self,
-        stack: &zeron_visual::Stack,
+        stack: &zeren_visual::Stack,
         key: &str,
         path: &str,
         x: f32,
@@ -463,7 +463,7 @@ impl Layouter<'_, '_> {
 
     fn column(
         &mut self,
-        stack: &zeron_visual::Stack,
+        stack: &zeren_visual::Stack,
         path: &str,
         x: f32,
         y: f32,
@@ -497,7 +497,7 @@ impl Layouter<'_, '_> {
         top - y
     }
 
-    fn bases(&mut self, stack: &zeron_visual::Stack) -> Vec<Basis> {
+    fn bases(&mut self, stack: &zeren_visual::Stack) -> Vec<Basis> {
         stack
             .children
             .iter()
@@ -514,7 +514,7 @@ impl Layouter<'_, '_> {
 
     fn line(
         &mut self,
-        stack: &zeron_visual::Stack,
+        stack: &zeren_visual::Stack,
         path: &str,
         items: &[(usize, f32, f32)],
         y: f32,
@@ -537,7 +537,7 @@ impl Layouter<'_, '_> {
         tallest
     }
 
-    fn justify(stack: &zeron_visual::Stack, x: f32, widths: &[f32], leftover: f32) -> Vec<f32> {
+    fn justify(stack: &zeren_visual::Stack, x: f32, widths: &[f32], leftover: f32) -> Vec<f32> {
         let n = widths.len();
         let (mut at, between) = match stack.justify {
             Justify::Start => (x, 0.0),
@@ -556,7 +556,7 @@ impl Layouter<'_, '_> {
             .collect()
     }
 
-    fn row(&mut self, stack: &zeron_visual::Stack, path: &str, x: f32, y: f32, width: f32) -> f32 {
+    fn row(&mut self, stack: &zeren_visual::Stack, path: &str, x: f32, y: f32, width: f32) -> f32 {
         let n = stack.children.len();
         if n == 0 {
             return 0.0;
@@ -596,7 +596,7 @@ impl Layouter<'_, '_> {
 
     fn wrapped_row(
         &mut self,
-        stack: &zeron_visual::Stack,
+        stack: &zeren_visual::Stack,
         path: &str,
         x: f32,
         y: f32,
@@ -669,7 +669,7 @@ impl Layouter<'_, '_> {
         value: &str,
         label: &str,
         delta: Option<&str>,
-        tone: Option<zeron_visual::Color>,
+        tone: Option<zeren_visual::Color>,
         x: f32,
         y: f32,
     ) -> f32 {
@@ -725,7 +725,7 @@ impl Layouter<'_, '_> {
 
     fn table(
         &mut self,
-        table: &zeron_visual::TableNode,
+        table: &zeren_visual::TableNode,
         path: &str,
         x: f32,
         y: f32,

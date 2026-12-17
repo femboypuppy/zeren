@@ -1,5 +1,5 @@
 export const RELEASES_URL = "https://zeron.sh/releases/";
-export const RELEASE_NOTES_URL = "https://github.com/zeronsh/zeron/releases/latest";
+export const RELEASE_NOTES_URL = "https://github.com/femboypuppy/zeren/releases/latest";
 export const INSTALL_COMMAND = "curl -fsSL https://zeron.sh/install.sh | sh";
 
 export const FALLBACK_VERSION = "0.2.97";
@@ -25,5 +25,5 @@ export const DESKTOP_BUILDS = {
 
 export type BuildId = keyof typeof DESKTOP_BUILDS;
 
-export const ANDROID_APK = `${RELEASES_URL}zeron-android-arm64.apk`;
-export const APP_STORE = "https://apps.apple.com/us/app/zeron-coding-agents/id6803187897";
+export const ANDROID_APK = `${RELEASES_URL}zeren-android-arm64.apk`;
+export const APP_STORE = "https://apps.apple.com/us/app/zeren-coding-agents/id6803187897";

@@ -30,7 +30,7 @@ use futures::StreamExt;
 use futures::stream::BoxStream;
 use serde::Deserialize;
 use tokio::sync::{mpsc, watch};
-use zeron_rpc::{RpcError, RpcReply, methods, parse_params};
+use zeren_rpc::{RpcError, RpcReply, methods, parse_params};
 
 use broker::{CallError, Slot, ToolAnswer, ToolBroker};
 use keys::{CachedKey, KeyCache, KeyDirectory};
@@ -82,22 +82,22 @@ pub(crate) fn sweep_removed(plugins_dir: &Path) {
 }
 pub const MAX_SEND_BYTES: usize = 64 * 1024;
 pub const MAX_CALL_BYTES: usize = 1024 * 1024;
-pub const BUILTIN_AUTHOR: &str = "zeron";
+pub const BUILTIN_AUTHOR: &str = "zeren";
 
-fn check_real_file_typed(path: &Path) -> Result<(), zeron_update::PackageVerifyError> {
+fn check_real_file_typed(path: &Path) -> Result<(), zeren_update::PackageVerifyError> {
     match std::fs::symlink_metadata(path) {
-        Ok(_) if zeron_update::is_real_file(path) => Ok(()),
-        Ok(_) => Err(zeron_update::PackageVerifyError::Integrity(format!(
+        Ok(_) if zeren_update::is_real_file(path) => Ok(()),
+        Ok(_) => Err(zeren_update::PackageVerifyError::Integrity(format!(
             "{} is not a real file",
             path.display()
         ))),
-        Err(err) if zeron_update::is_transient_io_error(&err) => {
-            Err(zeron_update::PackageVerifyError::Transient(format!(
+        Err(err) if zeren_update::is_transient_io_error(&err) => {
+            Err(zeren_update::PackageVerifyError::Transient(format!(
                 "{}: {err}",
                 path.display()
             )))
         }
-        Err(err) => Err(zeron_update::PackageVerifyError::Integrity(format!(
+        Err(err) => Err(zeren_update::PackageVerifyError::Integrity(format!(
             "{}: {err}",
             path.display()
         ))),
@@ -118,11 +118,11 @@ struct BundledInstallSpec {
 }
 
 /// Compile-time canonical SHA-256 digest of the packaged `apps/zgx/plugins-builtin/`
-/// tree (with `apps/zgx/plugins-sdk/zeron.luau` overlaid as each plugin's
-/// `zeron.luau`, excluding dot-named entries), computed by `crates/engine/build.rs`.
+/// tree (with `apps/zgx/plugins-sdk/zeren.luau` overlaid as each plugin's
+/// `zeren.luau`, excluding dot-named entries), computed by `crates/engine/build.rs`.
 /// Used to authenticate `package-manifest.json` before auto-trusting built-ins.
-pub(crate) const EMBEDDED_BUILTIN_PLUGINS_DIGEST: &str = env!("ZERON_BUILTIN_PLUGINS_DIGEST");
-pub(super) const EMBEDDED_BUILTIN_PLUGIN_IDS: &str = env!("ZERON_BUILTIN_PLUGIN_IDS");
+pub(crate) const EMBEDDED_BUILTIN_PLUGINS_DIGEST: &str = env!("ZEREN_BUILTIN_PLUGINS_DIGEST");
+pub(super) const EMBEDDED_BUILTIN_PLUGIN_IDS: &str = env!("ZEREN_BUILTIN_PLUGIN_IDS");
 
 fn embedded_builtin_plugin_ids() -> impl Iterator<Item = String> {
     EMBEDDED_BUILTIN_PLUGIN_IDS
@@ -138,7 +138,7 @@ pub(super) fn builtins_inventory_digest(
 ) -> String {
     use sha2::Digest as _;
     let mut hasher = sha2::Sha256::new();
-    hasher.update(b"zeron-builtins-v1\n");
+    hasher.update(b"zeren-builtins-v1\n");
     for (plugin_id, files) in builtins_sha256 {
         for (rel_path, digest_hex) in files {
             let normalized = digest_hex.to_ascii_lowercase();
@@ -171,67 +171,67 @@ pub(super) fn builtins_inventory_digest(
 /// binary before trusting any built-in plugin, then enforces per-file digest
 /// verification and fails closed on any mismatch.
 ///
-/// Returns a typed [`zeron_update::PackageVerifyError`] distinguishing
+/// Returns a typed [`zeren_update::PackageVerifyError`] distinguishing
 /// confirmed tampering/corruption from transient OS read errors (e.g. Windows
 /// sharing violations or temporary permission locks).
 fn verify_packaged_builtin_package(
     resource_root: &Path,
     os: &str,
     engine_version: &str,
-) -> Result<BuiltinRoot, zeron_update::PackageVerifyError> {
+) -> Result<BuiltinRoot, zeren_update::PackageVerifyError> {
     packaged_layout_matches_typed(resource_root, os, engine_version)?;
-    let Some(manifest) = zeron_update::verify_packaged_resources(
+    let Some(manifest) = zeren_update::verify_packaged_resources(
         resource_root,
-        zeron_update::ManifestPolicy::Required,
+        zeren_update::ManifestPolicy::Required,
     )?
     else {
-        return Err(zeron_update::PackageVerifyError::Integrity(format!(
+        return Err(zeren_update::PackageVerifyError::Integrity(format!(
             "missing required {}",
-            zeron_update::PACKAGE_MANIFEST_FILE
+            zeren_update::PACKAGE_MANIFEST_FILE
         )));
     };
     if manifest.engine_version.trim() != engine_version {
-        return Err(zeron_update::PackageVerifyError::Integrity(format!(
+        return Err(zeren_update::PackageVerifyError::Integrity(format!(
             "package manifest engine_version {:?} does not match {engine_version:?}",
             manifest.engine_version.trim()
         )));
     }
     if EMBEDDED_BUILTIN_PLUGINS_DIGEST.is_empty() {
-        return Err(zeron_update::PackageVerifyError::Integrity(
+        return Err(zeren_update::PackageVerifyError::Integrity(
             "engine binary lacks embedded built-in plugins digest".into(),
         ));
     }
     let manifest_builtins_digest = builtins_inventory_digest(&manifest.builtins_sha256);
     if manifest_builtins_digest != EMBEDDED_BUILTIN_PLUGINS_DIGEST {
-        return Err(zeron_update::PackageVerifyError::Integrity(format!(
+        return Err(zeren_update::PackageVerifyError::Integrity(format!(
             "package manifest built-ins digest {manifest_builtins_digest} does not match embedded engine digest"
         )));
     }
     let candidate = resource_root.join("plugins-builtin");
     let canonical_root = std::fs::canonicalize(resource_root).map_err(|e| {
-        if zeron_update::is_transient_io_error(&e) {
-            zeron_update::PackageVerifyError::Transient(e.to_string())
+        if zeren_update::is_transient_io_error(&e) {
+            zeren_update::PackageVerifyError::Transient(e.to_string())
         } else {
-            zeron_update::PackageVerifyError::Integrity(e.to_string())
+            zeren_update::PackageVerifyError::Integrity(e.to_string())
         }
     })?;
     let canonical_candidate = std::fs::canonicalize(&candidate).map_err(|e| {
-        if zeron_update::is_transient_io_error(&e) {
-            zeron_update::PackageVerifyError::Transient(e.to_string())
+        if zeren_update::is_transient_io_error(&e) {
+            zeren_update::PackageVerifyError::Transient(e.to_string())
         } else {
-            zeron_update::PackageVerifyError::Integrity(e.to_string())
+            zeren_update::PackageVerifyError::Integrity(e.to_string())
         }
     })?;
     if !canonical_candidate.starts_with(&canonical_root) {
-        return Err(zeron_update::PackageVerifyError::Integrity(
+        return Err(zeren_update::PackageVerifyError::Integrity(
             "plugins-builtin escapes packaged resource root".into(),
         ));
     }
     let dir_identity = snapshot::dir_identity_nofollow(&candidate).map_err(|e| {
-        if zeron_update::is_transient_io_error(&e) {
-            zeron_update::PackageVerifyError::Transient(e.to_string())
+        if zeren_update::is_transient_io_error(&e) {
+            zeren_update::PackageVerifyError::Transient(e.to_string())
         } else {
-            zeron_update::PackageVerifyError::Integrity(e.to_string())
+            zeren_update::PackageVerifyError::Integrity(e.to_string())
         }
     })?;
     let allowlist: HashSet<String> = manifest.builtins.keys().cloned().collect();
@@ -253,7 +253,7 @@ fn verify_packaged_builtin_package(
             .get(manifest::MANIFEST_FILE)
             .cloned()
             .ok_or_else(|| {
-                zeron_update::PackageVerifyError::Integrity(format!(
+                zeren_update::PackageVerifyError::Integrity(format!(
                     "package manifest missing digest for {id}/{}",
                     manifest::MANIFEST_FILE
                 ))
@@ -291,7 +291,7 @@ fn detect_bundled_install_for(
 ) -> Option<BundledInstallSpec> {
     match os {
         "macos" => {
-            if exe.file_name()?.to_str()? != "Zeron Engine" {
+            if exe.file_name()?.to_str()? != "Zeren Engine" {
                 return None;
             }
             let macos = exe.parent()?;
@@ -306,7 +306,7 @@ fn detect_bundled_install_for(
             if !bundle.extension().is_some_and(|e| e == "app") {
                 return None;
             }
-            if !zeron_update::is_real_file(&macos.join("zeron")) {
+            if !zeren_update::is_real_file(&macos.join("zeren")) {
                 return None;
             }
             let resource_root = contents.join("Resources");
@@ -318,7 +318,7 @@ fn detect_bundled_install_for(
             })
         }
         "windows" => {
-            if !exe.file_name()?.eq_ignore_ascii_case("zeron.exe") {
+            if !exe.file_name()?.eq_ignore_ascii_case("zeren.exe") {
                 return None;
             }
             let engine_dir = exe.parent()?;
@@ -332,8 +332,8 @@ fn detect_bundled_install_for(
                 return None;
             }
             let install_dir = beta_dir.parent()?;
-            if !zeron_update::is_real_file(&install_dir.join("zeron.exe"))
-                || !zeron_update::is_real_file(&install_dir.join("zeron-update.json"))
+            if !zeren_update::is_real_file(&install_dir.join("zeren.exe"))
+                || !zeren_update::is_real_file(&install_dir.join("zeren-update.json"))
             {
                 return None;
             }
@@ -345,23 +345,23 @@ fn detect_bundled_install_for(
             })
         }
         _ => {
-            if exe.file_name()?.to_str()? != "zeron-engine" {
+            if exe.file_name()?.to_str()? != "zeren-engine" {
                 return None;
             }
             let dir = exe.parent()?;
-            let has_explicit_marker = zeron_update::is_real_file(&dir.join("zgx-package"));
-            let has_desktop_markers = zeron_update::is_real_file(&dir.join("zeron"))
-                && zeron_update::is_real_file(&dir.join("zeron.desktop"));
+            let has_explicit_marker = zeren_update::is_real_file(&dir.join("zgx-package"));
+            let has_desktop_markers = zeren_update::is_real_file(&dir.join("zeren"))
+                && zeren_update::is_real_file(&dir.join("zeren.desktop"));
             // Distinguish zgx Linux desktop packages from legacy (non-zgx)
             // Linux packages built without `ZGX_VERSION`, which also ship
-            // `zeron`, `zeron-engine`, and `zeron.desktop` but no zgx assets.
+            // `zeren`, `zeren-engine`, and `zeren.desktop` but no zgx assets.
             // The explicit `zgx-package` marker establishes a packaged zgx
-            // layout even if `zeron` or `zeron.desktop` was removed, letting
+            // layout even if `zeren` or `zeren.desktop` was removed, letting
             // `packaged_layout_matches_typed` report the missing file as an
             // integrity failure rather than falling back to non-packaged mode.
             let has_zgx_assets = dir.join("ui").exists()
                 || dir.join("plugins-builtin").exists()
-                || dir.join(zeron_update::PACKAGE_MANIFEST_FILE).exists();
+                || dir.join(zeren_update::PACKAGE_MANIFEST_FILE).exists();
             if !(has_explicit_marker || (has_desktop_markers && has_zgx_assets)) {
                 return None;
             }
@@ -375,7 +375,7 @@ fn detect_bundled_install_for(
     }
 }
 
-/// Zeron's own packaged plugins folder + exact allowlist beside this engine
+/// Zeren's own packaged plugins folder + exact allowlist beside this engine
 /// binary, ONLY when `exe` (already canonicalized) belongs to a recognized
 /// desktop package of a matching version whose `package-manifest.json` and
 /// SHA-256 digests pass verification.
@@ -399,45 +399,45 @@ fn packaged_layout_matches_typed(
     resource_root: &Path,
     os: &str,
     engine_version: &str,
-) -> Result<(), zeron_update::PackageVerifyError> {
+) -> Result<(), zeren_update::PackageVerifyError> {
     match os {
         "macos" => {
             let Some("Resources") = resource_root.file_name().and_then(|n| n.to_str()) else {
-                return Err(zeron_update::PackageVerifyError::Integrity(
+                return Err(zeren_update::PackageVerifyError::Integrity(
                     "macOS resource root must be Contents/Resources".into(),
                 ));
             };
             let Some(contents) = resource_root.parent() else {
-                return Err(zeron_update::PackageVerifyError::Integrity(
+                return Err(zeren_update::PackageVerifyError::Integrity(
                     "macOS resource root has no Contents parent".into(),
                 ));
             };
             if contents.file_name().and_then(|n| n.to_str()) != Some("Contents") {
-                return Err(zeron_update::PackageVerifyError::Integrity(
+                return Err(zeren_update::PackageVerifyError::Integrity(
                     "macOS resource root parent must be Contents".into(),
                 ));
             }
             let Some(bundle) = contents.parent() else {
-                return Err(zeron_update::PackageVerifyError::Integrity(
+                return Err(zeren_update::PackageVerifyError::Integrity(
                     "macOS Contents has no .app bundle".into(),
                 ));
             };
             if !bundle.extension().is_some_and(|e| e == "app") {
-                return Err(zeron_update::PackageVerifyError::Integrity(
+                return Err(zeren_update::PackageVerifyError::Integrity(
                     "macOS bundle must end in .app".into(),
                 ));
             }
-            check_real_file_typed(&contents.join("MacOS").join("zeron"))?;
-            match zeron_update::bundle_engine_version_checked(bundle)? {
+            check_real_file_typed(&contents.join("MacOS").join("zeren"))?;
+            match zeren_update::bundle_engine_version_checked(bundle)? {
                 Some(ver) if ver.trim() == engine_version => Ok(()),
-                _ => Err(zeron_update::PackageVerifyError::Integrity(
+                _ => Err(zeren_update::PackageVerifyError::Integrity(
                     "macOS Info.plist engine version does not match".into(),
                 )),
             }
         }
         "windows" => {
             let Some(beta_dir) = resource_root.parent() else {
-                return Err(zeron_update::PackageVerifyError::Integrity(
+                return Err(zeren_update::PackageVerifyError::Integrity(
                     "Windows version folder has no beta parent".into(),
                 ));
             };
@@ -445,24 +445,24 @@ fn packaged_layout_matches_typed(
                 .file_name()
                 .is_some_and(|n| n.eq_ignore_ascii_case("beta"))
             {
-                return Err(zeron_update::PackageVerifyError::Integrity(
+                return Err(zeren_update::PackageVerifyError::Integrity(
                     "Windows resource root parent must be beta".into(),
                 ));
             }
             let Some(install_dir) = beta_dir.parent() else {
-                return Err(zeron_update::PackageVerifyError::Integrity(
+                return Err(zeren_update::PackageVerifyError::Integrity(
                     "Windows beta folder has no install root".into(),
                 ));
             };
-            check_real_file_typed(&install_dir.join("zeron.exe"))?;
-            check_real_file_typed(&install_dir.join("zeron-update.json"))?;
-            check_real_file_typed(&resource_root.join("engine").join("zeron.exe"))?;
+            check_real_file_typed(&install_dir.join("zeren.exe"))?;
+            check_real_file_typed(&install_dir.join("zeren-update.json"))?;
+            check_real_file_typed(&resource_root.join("engine").join("zeren.exe"))?;
             Ok(())
         }
         _ => {
-            check_real_file_typed(&resource_root.join("zeron"))?;
-            check_real_file_typed(&resource_root.join("zeron.desktop"))?;
-            check_real_file_typed(&resource_root.join("zeron-engine"))?;
+            check_real_file_typed(&resource_root.join("zeren"))?;
+            check_real_file_typed(&resource_root.join("zeren.desktop"))?;
+            check_real_file_typed(&resource_root.join("zeren-engine"))?;
             Ok(())
         }
     }
@@ -487,7 +487,7 @@ fn packaged_layout_matches_typed(
 /// Environment opt-in that allows an unpackaged (non-bundled) engine built in
 /// release mode to register a development built-in plugins folder (`dev: true`).
 /// Packaged engines (`bundled_install.is_some()`) always remain verified-only.
-pub(crate) const DEV_BUILTIN_PLUGINS_ENV: &str = "ZERON_DEV_BUILTIN_PLUGINS";
+pub(crate) const DEV_BUILTIN_PLUGINS_ENV: &str = "ZEREN_DEV_BUILTIN_PLUGINS";
 
 fn allow_dev_builtin_registration(
     debug_or_test: bool,
@@ -510,12 +510,12 @@ fn resolve_builtin_registration(
     bundled_package: Option<&BuiltinRoot>,
     existing_packaged: Option<&PackagedBuiltinSpec>,
 ) -> Result<BuiltinRoot, String> {
-    if !dir.is_absolute() || !zeron_update::is_real_dir(dir) {
-        return Err("Zeron's own plugins: that isn't a real folder".into());
+    if !dir.is_absolute() || !zeren_update::is_real_dir(dir) {
+        return Err("Zeren's own plugins: that isn't a real folder".into());
     }
     if dev_mode {
         if !allow_dev || bundled_install.is_some() {
-            return Err("Zeron's own plugins: development folders aren't allowed in release builds".into());
+            return Err("Zeren's own plugins: development folders aren't allowed in release builds".into());
         }
         return Ok(BuiltinRoot {
             dir: dir.to_path_buf(),
@@ -530,7 +530,7 @@ fn resolve_builtin_registration(
             .is_some_and(|id| id == own_spec.dir_identity);
         if !same_dir {
             return Err(
-                "Zeron's own plugins: packaged folder doesn't match this engine's installation"
+                "Zeren's own plugins: packaged folder doesn't match this engine's installation"
                     .into(),
             );
         }
@@ -540,10 +540,10 @@ fn resolve_builtin_registration(
             &own_spec.engine_version,
         )
         .map_err(|_| {
-            "Zeron's own plugins: packaged resources failed integrity verification".to_string()
+            "Zeren's own plugins: packaged resources failed integrity verification".to_string()
         })?;
         if reverified.packaged.as_ref() != Some(own_spec) {
-            return Err("Zeron's own plugins: packaged resources failed integrity verification".into());
+            return Err("Zeren's own plugins: packaged resources failed integrity verification".into());
         }
         return Ok(own.clone());
     }
@@ -554,7 +554,7 @@ fn resolve_builtin_registration(
             .is_some_and(|(a, b)| a == b);
         if !same_install {
             return Err(
-                "Zeron's own plugins: packaged folder doesn't match this engine's installation"
+                "Zeren's own plugins: packaged folder doesn't match this engine's installation"
                     .into(),
             );
         }
@@ -564,12 +564,12 @@ fn resolve_builtin_registration(
             &install.engine_version,
         )
         .map_err(|_| {
-            "Zeron's own plugins: packaged resources failed integrity verification".to_string()
+            "Zeren's own plugins: packaged resources failed integrity verification".to_string()
         })?;
         if let (Some(prev), Some(next)) = (existing_packaged, verified.packaged.as_ref())
             && next != prev
         {
-            return Err("Zeron's own plugins: packaged resources changed after registration".into());
+            return Err("Zeren's own plugins: packaged resources changed after registration".into());
         }
         return Ok(verified);
     }
@@ -580,20 +580,20 @@ fn resolve_builtin_registration(
         dir_name == "plugins-builtin"
     };
     if !name_ok {
-        return Err("Zeron's own plugins: packaged folder must be plugins-builtin".into());
+        return Err("Zeren's own plugins: packaged folder must be plugins-builtin".into());
     }
     let resource_root = dir
         .parent()
-        .ok_or_else(|| "Zeron's own plugins: packaged folder has no resource root".to_string())?;
-    match zeron_update::read_package_manifest_checked(resource_root) {
+        .ok_or_else(|| "Zeren's own plugins: packaged folder has no resource root".to_string())?;
+    match zeren_update::read_package_manifest_checked(resource_root) {
         Ok(Some(_)) => {}
         Ok(None) | Err(_) => {
-            return Err("Zeron's own plugins: package manifest is missing or invalid".into());
+            return Err("Zeren's own plugins: package manifest is missing or invalid".into());
         }
     }
     let verified = verify_packaged_builtin_package(resource_root, os, engine_version).map_err(
         |_| {
-            "Zeron's own plugins: packaged resources don't match this engine version or inventory"
+            "Zeren's own plugins: packaged resources don't match this engine version or inventory"
                 .to_string()
         },
     )?;
@@ -601,7 +601,7 @@ fn resolve_builtin_registration(
         && (next.dir_identity == prev.dir_identity || next.resource_root == prev.resource_root)
         && next != prev
     {
-        return Err("Zeron's own plugins: packaged resources changed after registration".into());
+        return Err("Zeren's own plugins: packaged resources changed after registration".into());
     }
     Ok(verified)
 }
@@ -616,7 +616,7 @@ fn discover_bundled_install() -> (Option<BundledInstallSpec>, Option<BuiltinRoot
     let Some(install) = detect_bundled_install_for(
         &canonical,
         std::env::consts::OS,
-        zeron_update::current_version(),
+        zeren_update::current_version(),
     ) else {
         return (None, None);
     };
@@ -928,7 +928,7 @@ struct Inner {
     #[cfg(test)]
     reinstall_before_move_aside_hook: Mutex<Option<Box<dyn FnOnce() + Send>>>,
     account: Mutex<Option<AccountFn>>,
-    links: Mutex<Option<Arc<zeron_rpc::LinkCache>>>,
+    links: Mutex<Option<Arc<zeren_rpc::LinkCache>>>,
     /// Serializes signing-key rotation/deletion against `auto_resign` manifest
     /// signing and pending-resign acknowledgement so an in-flight watcher
     /// signer can never overwrite a newer signature with a retired key or clear
@@ -1034,10 +1034,10 @@ struct Inner {
     /// Recognized packaged desktop installation location for this engine binary,
     /// retained even if the package was already damaged at startup.
     bundled_install: Option<BundledInstallSpec>,
-    /// Zeron's own packaged built-in root verified from this engine binary at
+    /// Zeren's own packaged built-in root verified from this engine binary at
     /// startup, if intact when the engine started.
     bundled_package: Option<BuiltinRoot>,
-    /// Zeron's own plugins' root and exact allowlist policy, stored together
+    /// Zeren's own plugins' root and exact allowlist policy, stored together
     /// under one lock and updated under `scan_lock` so root and policy never
     /// tear across concurrent registrations and scans.
     builtin_root: Mutex<Option<BuiltinRoot>>,
@@ -1451,7 +1451,7 @@ fn sign_folder_in_pinned_dir(
     dir.write_regular_in_root_io(MANIFEST_FILE, &bytes)
         .map_err(|err| {
             let msg = format!("Couldn't write its zeron-plugin.json: {err}");
-            if zeron_update::is_transient_io_error(&err) {
+            if zeren_update::is_transient_io_error(&err) {
                 SignPinnedError::Transient(msg)
             } else {
                 SignPinnedError::Permanent(msg)
@@ -1647,7 +1647,7 @@ impl Plugins {
             initial_reserved_builtins.extend(spec.allowlist.iter().cloned());
         } else if bundled_install.is_some() {
             initial_reserved_builtins.extend(
-                zeron_update::REQUIRED_BUILTIN_PLUGINS
+                zeren_update::REQUIRED_BUILTIN_PLUGINS
                     .iter()
                     .map(|id| (*id).to_owned()),
             );
@@ -1777,9 +1777,9 @@ impl Plugins {
 
     pub fn follow_agents(
         &self,
-        accounts: watch::Receiver<Option<zeron_proto::AgentAccountsSnapshot>>,
-        sessions: watch::Receiver<Vec<zeron_proto::Session>>,
-        chats: watch::Receiver<Vec<zeron_proto::Chat>>,
+        accounts: watch::Receiver<Option<zeren_proto::AgentAccountsSnapshot>>,
+        sessions: watch::Receiver<Vec<zeren_proto::Session>>,
+        chats: watch::Receiver<Vec<zeren_proto::Chat>>,
     ) {
         let tasks = agents::follow(&self.inner.agents, accounts, sessions, chats);
         lock(&self.inner.tasks).extend(tasks);
@@ -1803,7 +1803,7 @@ impl Plugins {
         *lock(&self.inner.workspace) = Some(workspace);
     }
 
-    pub fn set_links(&self, links: Arc<zeron_rpc::LinkCache>) {
+    pub fn set_links(&self, links: Arc<zeren_rpc::LinkCache>) {
         *lock(&self.inner.links) = Some(links);
     }
 
@@ -2792,7 +2792,7 @@ impl Plugins {
             self.publish_list_locked(&snap);
         }
         if let Some(notify) = lock(&self.inner.notifier).clone() {
-            notify("zeron", title, words, None);
+            notify("zeren", title, words, None);
         }
     }
 
@@ -2851,10 +2851,10 @@ impl Plugins {
                     }
                     builtin_root = slot.clone();
                 }
-                Err(zeron_update::PackageVerifyError::Transient(msg)) => {
+                Err(zeren_update::PackageVerifyError::Transient(msg)) => {
                     startup_install_err = Some(BuiltinScanError::Transient(msg));
                 }
-                Err(zeron_update::PackageVerifyError::Integrity(msg)) => {
+                Err(zeren_update::PackageVerifyError::Integrity(msg)) => {
                     startup_install_err = Some(BuiltinScanError::Integrity(msg));
                 }
             }
@@ -2874,7 +2874,7 @@ impl Plugins {
                             }
                             Err(err)
                                 if err.kind() == std::io::ErrorKind::NotFound
-                                    || zeron_update::is_transient_io_error(&err) =>
+                                    || zeren_update::is_transient_io_error(&err) =>
                             {
                                 return Err(BuiltinScanError::Transient(err.to_string()));
                             }
@@ -2890,10 +2890,10 @@ impl Plugins {
                             &spec.engine_version,
                         ) {
                             return Err(match err {
-                                zeron_update::PackageVerifyError::Transient(msg) => {
+                                zeren_update::PackageVerifyError::Transient(msg) => {
                                     BuiltinScanError::Transient(msg)
                                 }
-                                zeron_update::PackageVerifyError::Integrity(msg) => {
+                                zeren_update::PackageVerifyError::Integrity(msg) => {
                                     BuiltinScanError::Integrity(msg)
                                 }
                             });
@@ -2904,10 +2904,10 @@ impl Plugins {
                             &spec.engine_version,
                         ) {
                             Ok(v) => v,
-                            Err(zeron_update::PackageVerifyError::Transient(msg)) => {
+                            Err(zeren_update::PackageVerifyError::Transient(msg)) => {
                                 return Err(BuiltinScanError::Transient(msg));
                             }
-                            Err(zeron_update::PackageVerifyError::Integrity(msg)) => {
+                            Err(zeren_update::PackageVerifyError::Integrity(msg)) => {
                                 return Err(BuiltinScanError::Integrity(msg));
                             }
                         };
@@ -2932,14 +2932,14 @@ impl Plugins {
                                 )));
                             }
                             match std::fs::symlink_metadata(d) {
-                                Ok(_) if zeron_update::is_real_dir(d) => {}
+                                Ok(_) if zeren_update::is_real_dir(d) => {}
                                 Ok(_) => {
                                     return Err(BuiltinScanError::Integrity(format!(
                                         "linked or non-directory entry in packaged plugins-builtin: {}",
                                         d.display()
                                     )));
                                 }
-                                Err(err) if zeron_update::is_transient_io_error(&err) => {
+                                Err(err) if zeren_update::is_transient_io_error(&err) => {
                                     return Err(BuiltinScanError::Transient(err.to_string()));
                                 }
                                 Err(err) => {
@@ -3157,7 +3157,7 @@ impl Plugins {
             reserved_builtin_ids.extend(spec.allowlist.iter().cloned());
         } else if self.inner.bundled_install.is_some() {
             reserved_builtin_ids.extend(
-                zeron_update::REQUIRED_BUILTIN_PLUGINS
+                zeren_update::REQUIRED_BUILTIN_PLUGINS
                     .iter()
                     .map(|id| (*id).to_owned()),
             );
@@ -3186,7 +3186,7 @@ impl Plugins {
                 }
             };
 
-        // Zeron's own, from the app's folder of them. A folder of yours by
+        // Zeren's own, from the app's folder of them. A folder of yours by
         // the same name gives way, said so.
         let mut transient_builtin_retry = false;
         let (builtin_ok, builtin_integrity_failed) = match builtin_scan {
@@ -3229,7 +3229,7 @@ impl Plugins {
                                     && inspected.files == *expected_file_hashes
                             },
                         );
-                        if !zeron_update::is_real_dir(&inspected.dir) || !files_ok || !digests_ok {
+                        if !zeren_update::is_real_dir(&inspected.dir) || !files_ok || !digests_ok {
                             tracing::warn!(
                                 plugin = %inspected.folder,
                                 "plugins: packaged built-in inspection did not match registered inventory or digests; rejecting built-in scan"
@@ -3959,7 +3959,7 @@ impl Plugins {
         if !self.try_reload_unreadable_state_locked(&io) {
             return Err(failed(STATE_UNREADABLE_ERROR));
         }
-        if zeron_update::is_real_dir(&self.inner.plugins_dir) {
+        if zeren_update::is_real_dir(&self.inner.plugins_dir) {
             self.inner.user_root_initialized.store(true, Ordering::SeqCst);
             return Ok(());
         }
@@ -3986,7 +3986,7 @@ impl Plugins {
         if !self.try_reload_unreadable_state_locked(&io) {
             return Err(failed(STATE_UNREADABLE_ERROR));
         }
-        if zeron_update::is_real_dir(&self.inner.plugins_dir) {
+        if zeren_update::is_real_dir(&self.inner.plugins_dir) {
             self.inner.user_root_initialized.store(true, Ordering::SeqCst);
             return Ok(());
         }
@@ -4186,7 +4186,7 @@ impl Plugins {
             let root = snapshot::PinnedRoot::open_existing(&self.inner.plugins_dir).map_err(|err| {
                 if err.kind() == std::io::ErrorKind::NotFound {
                     PinnedUserRootError::NotFound
-                } else if zeron_update::is_transient_io_error(&err) {
+                } else if zeren_update::is_transient_io_error(&err) {
                     PinnedUserRootError::Transient(err.to_string())
                 } else {
                     PinnedUserRootError::Invalid(err.to_string())
@@ -5363,7 +5363,7 @@ impl Plugins {
         }
     }
 
-    pub fn native_mcp_servers(&self) -> Vec<zeron_proto::McpServer> {
+    pub fn native_mcp_servers(&self) -> Vec<zeren_proto::McpServer> {
         let snap = lock(&self.inner.snapshot);
         snap.entries
             .iter()
@@ -5381,7 +5381,7 @@ impl Plugins {
                         .to_string(),
                     None => mcp.command.clone(),
                 };
-                Some(zeron_proto::McpServer {
+                Some(zeren_proto::McpServer {
                     name: format!("plugin-{}", e.item.id),
                     command,
                     args: mcp.args.clone(),
@@ -5403,7 +5403,7 @@ impl Plugins {
             reviews::Kind::Plugin => "Allowing a plugin",
             reviews::Kind::Template => "Allowing a template",
         };
-        let origin = reviews::Origin::of(&zeron_rpc::caller()).ok_or_else(|| reviews::needed(what))?;
+        let origin = reviews::Origin::of(&zeren_rpc::caller()).ok_or_else(|| reviews::needed(what))?;
         if kind == reviews::Kind::Template && origin != reviews::Origin::Local {
             return Err(reviews::needed(what));
         }
@@ -5430,7 +5430,7 @@ impl Plugins {
         let Some(id) = id else {
             return Err(failed("Only a plugin in your plugins folder can be signed, by its id"));
         };
-        if !zeron_rpc::caller().is_local() {
+        if !zeren_rpc::caller().is_local() {
             return Err(reviews::needed("Signing a plugin"));
         }
         self.rescan().await;
@@ -5455,7 +5455,7 @@ impl Plugins {
             }
             methods::REVIEW_PLUGIN | methods::REVIEW_TEMPLATE => {
                 let p: ReviewParams = parse_params(params)?;
-                let origin = reviews::Origin::of(&zeron_rpc::caller())
+                let origin = reviews::Origin::of(&zeren_rpc::caller())
                     .filter(|origin| method == methods::REVIEW_PLUGIN || *origin == reviews::Origin::Local)
                     .ok_or_else(|| reviews::needed("A review"))?;
                 let review = if method == methods::REVIEW_PLUGIN {
@@ -5483,7 +5483,7 @@ impl Plugins {
             methods::DECIDE_PLUGIN => {
                 let p: DecideParams = parse_params(params)?;
                 self.ensure_state_readable()?;
-                // Allowing is Zeron's consent window's alone: this device's
+                // Allowing is Zeren's consent window's alone: this device's
                 // app's, or another of the account's devices' (its Settings →
                 // Plugins), with a review minted for this plugin as shown,
                 // for whoever decides.
@@ -5560,18 +5560,18 @@ impl Plugins {
                 let p: BuiltinParams = parse_params(params)?;
                 let dir = PathBuf::from(p.dir.trim());
                 if self.inner.shut_down.load(Ordering::SeqCst) {
-                    return Err(failed("Zeron is shutting down"));
+                    return Err(failed("Zeren is shutting down"));
                 }
                 let guard = Arc::clone(&self.inner.scan_lock).lock_owned().await;
                 if self.inner.shut_down.load(Ordering::SeqCst) {
-                    return Err(failed("Zeron is shutting down"));
+                    return Err(failed("Zeren is shutting down"));
                 }
                 let this = self.clone();
                 let dev = p.dev;
                 let dev_env = std::env::var(DEV_BUILTIN_PLUGINS_ENV).ok();
                 let value = tokio::spawn(async move {
                     if this.inner.shut_down.load(Ordering::SeqCst) {
-                        return Err(failed("Zeron is shutting down"));
+                        return Err(failed("Zeren is shutting down"));
                     }
                     let bundled_install = this.inner.bundled_install.clone();
                     let bundled_package = this.inner.bundled_package.clone();
@@ -5590,16 +5590,16 @@ impl Plugins {
                             dev,
                             allow_dev,
                             std::env::consts::OS,
-                            zeron_update::current_version(),
+                            zeren_update::current_version(),
                             bundled_install.as_ref(),
                             bundled_package.as_ref(),
                             existing_packaged.as_ref(),
                         )
                     })
                     .await
-                    .map_err(|_| failed("Zeron's own plugins: couldn't verify folder"))?;
+                    .map_err(|_| failed("Zeren's own plugins: couldn't verify folder"))?;
                     if this.inner.shut_down.load(Ordering::SeqCst) {
-                        return Err(failed("Zeron is shutting down"));
+                        return Err(failed("Zeren is shutting down"));
                     }
                     let root = match resolved {
                         Ok(root) => root,
@@ -5617,7 +5617,7 @@ impl Plugins {
                     Ok(this.list_value())
                 })
                 .await
-                .map_err(|_| failed("Zeron's own plugins: couldn't verify folder"))??;
+                .map_err(|_| failed("Zeren's own plugins: couldn't verify folder"))??;
                 RpcReply::value(&value)
             }
             methods::SET_PLUGIN_OFF => {
@@ -5627,7 +5627,7 @@ impl Plugins {
                 let entry = self
                     .entry(&p.id)
                     .ok_or_else(|| failed(format!("There's no plugin {}", p.id)))?;
-                // Zeron's own: on or off is kept apart from user-plugin grants.
+                // Zeren's own: on or off is kept apart from user-plugin grants.
                 if entry.item.builtin {
                     #[cfg(test)]
                     if let Some(hook) = lock(&self.inner.set_off_before_update_hook).take() {
@@ -5726,7 +5726,7 @@ impl Plugins {
             methods::REMOVE_PLUGIN => {
                 let p: IdParams = parse_params(params)?;
                 let builtin = self.entry(&p.id).is_some_and(|e| e.item.builtin);
-                let dir = match zeron_plugin_guard::path::join(&self.inner.plugins_dir, &p.id) {
+                let dir = match zeren_plugin_guard::path::join(&self.inner.plugins_dir, &p.id) {
                     Ok(dir) if !p.id.starts_with('.') && !p.id.contains('/') => dir,
                     _ => return Err(failed(format!("There's no plugin {}", p.id))),
                 };
@@ -5740,7 +5740,7 @@ impl Plugins {
                 if !builtin {
                     self.ensure_state_readable()?;
                 }
-                if !zeron_update::is_real_dir(&self.inner.plugins_dir) {
+                if !zeren_update::is_real_dir(&self.inner.plugins_dir) {
                     return Err(failed(PLUGINS_ROOT_UNAVAILABLE_ERROR));
                 }
                 let removed = self.inner.plugins_dir.join(REMOVED_DIR);
@@ -5748,7 +5748,7 @@ impl Plugins {
                     Ok(()) => {}
                     Err(err)
                         if err.kind() == std::io::ErrorKind::AlreadyExists
-                            && zeron_update::is_real_dir(&removed) => {}
+                            && zeren_update::is_real_dir(&removed) => {}
                     Err(_) => return Err(failed("Couldn't remove it")),
                 }
                 std::fs::rename(&dir, removed.join(format!("{}-{}", p.id, now_secs())))
@@ -5780,15 +5780,15 @@ impl Plugins {
                     .find(|x| !manifest::KNOWN_PERMISSIONS.contains(&x.as_str()))
                 {
                     return Err(failed(format!(
-                        "\"{unknown}\" isn't a permission Zeron knows"
+                        "\"{unknown}\" isn't a permission Zeren knows"
                     )));
                 }
                 if self.inner.shut_down.load(Ordering::SeqCst) {
-                    return Err(failed("Zeron is shutting down"));
+                    return Err(failed("Zeren is shutting down"));
                 }
                 let scan_guard = Arc::clone(&self.inner.scan_lock).lock_owned().await;
                 if self.inner.shut_down.load(Ordering::SeqCst) {
-                    return Err(failed("Zeron is shutting down"));
+                    return Err(failed("Zeren is shutting down"));
                 }
                 let this = self.clone();
                 let id = p.id.clone();
@@ -5798,7 +5798,7 @@ impl Plugins {
                 tokio::spawn(async move {
                     let scan_guard = scan_guard;
                     if this.inner.shut_down.load(Ordering::SeqCst) {
-                        return Err(failed("Zeron is shutting down"));
+                        return Err(failed("Zeren is shutting down"));
                     }
                     let this_block = this.clone();
                     tokio::task::spawn_blocking(move || -> Result<(), String> {
@@ -5880,11 +5880,11 @@ impl Plugins {
                 }
                 let id = Some(id);
                 if self.inner.shut_down.load(Ordering::SeqCst) {
-                    return Err(failed("Zeron is shutting down"));
+                    return Err(failed("Zeren is shutting down"));
                 }
                 let scan_guard = Arc::clone(&self.inner.scan_lock).lock_owned().await;
                 if self.inner.shut_down.load(Ordering::SeqCst) {
-                    return Err(failed("Zeron is shutting down"));
+                    return Err(failed("Zeren is shutting down"));
                 }
                 let this = self.clone();
                 let id_for_task = id.clone();
@@ -5892,7 +5892,7 @@ impl Plugins {
                 let files = tokio::spawn(async move {
                     let scan_guard = scan_guard;
                     if this.inner.shut_down.load(Ordering::SeqCst) {
-                        return Err(failed("Zeron is shutting down"));
+                        return Err(failed("Zeren is shutting down"));
                     }
                     this.ensure_state_readable()?;
                     if let Some(id) = &id_for_task
@@ -6044,7 +6044,7 @@ impl Plugins {
             }
             methods::WATCH_THEMES => Ok(RpcReply::Stream(self.inner.themes.subscribe(|| {}))),
             method if themes::handles(method) => {
-                if let Some(by) = zeron_rpc::caller().record() {
+                if let Some(by) = zeren_rpc::caller().record() {
                     tracing::info!(method, %by, "themes: asked by an agent");
                 }
                 let (data_dir, asked) = (self.inner.data_dir.clone(), method.to_owned());
@@ -6075,7 +6075,7 @@ impl Plugins {
                 let p: TemplateParams = parse_params(params)?;
                 let dir = self.inner.data_dir.join(TEMPLATES_DIR);
                 let data_dir = self.inner.data_dir.clone();
-                let by = zeron_rpc::caller().record();
+                let by = zeren_rpc::caller().record();
                 if let Some(by) = &by {
                     tracing::info!(method, id = ?p.id, %by, "templates: asked by an agent or another device");
                 }
@@ -6184,11 +6184,11 @@ impl Plugins {
                     )?;
                 }
                 if method == methods::EXPORT_TEMPLATE
-                    && !zeron_rpc::caller().is_local()
+                    && !zeren_rpc::caller().is_local()
                     && p.path.as_deref().is_some_and(|path| !path.trim().is_empty())
                 {
                     return Err(failed(
-                        "Agents export to Zeron's exports folder: leave out `path` (the reply says where it went)",
+                        "Agents export to Zeren's exports folder: leave out `path` (the reply says where it went)",
                     ));
                 }
                 let dir = self.inner.data_dir.join(TEMPLATES_DIR);
@@ -6276,7 +6276,7 @@ impl Plugins {
                     }
                     Err(CallError::NotOpen) => {
                         out["open"] = serde_json::json!(false);
-                        out["note"] = serde_json::json!("Zeron's window isn't open on this device: open it to see where the plugin shows.");
+                        out["note"] = serde_json::json!("Zeren's window isn't open on this device: open it to see where the plugin shows.");
                     }
                     Err(CallError::TimedOut) => {
                         out["open"] = serde_json::json!(true);
@@ -6292,10 +6292,10 @@ impl Plugins {
             methods::DESCRIBE_ELEMENTS => {
                 let path = self.inner.plugins_dir.join(ELEMENTS_FILE);
                 let text = tokio::fs::read_to_string(&path).await.map_err(|_| {
-                    failed("Zeron's window hasn't said where plugins can go yet: open Zeron, then ask again.")
+                    failed("Zeren's window hasn't said where plugins can go yet: open Zeren, then ask again.")
                 })?;
                 let mut map: serde_json::Value = serde_json::from_str(&text)
-                    .map_err(|_| failed("Zeron's map of where plugins can go couldn't be read."))?;
+                    .map_err(|_| failed("Zeren's map of where plugins can go couldn't be read."))?;
                 let (guide, _) = guides::ensure(&self.inner.data_dir);
                 map["guide"] = serde_json::json!(guide.display().to_string());
                 map["guide_summary"] = serde_json::json!(guides::PLUGINS_SUMMARY);
@@ -6470,7 +6470,7 @@ impl Plugins {
         {
             Ok(value) => RpcReply::value(&serde_json::json!({ "ok": true, "value": value })),
             Err(CallError::NotOpen) => Err(failed(format!(
-                "Open Zeron on {} to use {tool}",
+                "Open Zeren on {} to use {tool}",
                 self.device_name(&self.inner.device_id)
             ))),
             Err(CallError::TimedOut) => Err(failed(format!("{plugin_name} didn't answer in time"))),
@@ -6660,7 +6660,7 @@ impl service::Hooks for ServiceHooks {
 
     fn agents(&self, plugin: &str, args: serde_json::Value, done: service::vm::Done) {
         let (Some(inner), Ok(runtime)) = (self.inner.upgrade(), tokio::runtime::Handle::try_current()) else {
-            return done(Err("Zeron is stopping".into()));
+            return done(Err("Zeren is stopping".into()));
         };
         let (agents, plugin) = (inner.agents.clone(), plugin.to_owned());
         drop(inner);
@@ -6704,7 +6704,7 @@ impl service::Hooks for ServiceHooks {
                     runtime.spawn(async move { Plugins { inner }.rescan().await });
                 }
                 Err(format!(
-                    "its files changed since you allowed it ({why}); Zeron is checking it again"
+                    "its files changed since you allowed it ({why}); Zeren is checking it again"
                 ))
             }
         }
@@ -6730,7 +6730,7 @@ impl agents::Sink for AgentSink {
         plugins.inner.channel.push(serde_json::json!({
             "plugin": plugin,
             "from": plugins.here(),
-            "event": format!("zeron:{event}"),
+            "event": format!("zeren:{event}"),
             "here": true,
             "data": { "listener": listener, "data": data },
             "at": crate::now_ms(),
@@ -6861,7 +6861,7 @@ impl Plugins {
             Ok(Ok(value)) => value,
             Ok(Err(RpcError::UnknownMethod(_))) => Refusal::new(
                 reason::OLD_ENGINE,
-                format!("{name} runs a Zeron from before plugins could read usage: update Zeron there"),
+                format!("{name} runs a Zeren from before plugins could read usage: update Zeren there"),
             )
             .to_json(),
             Ok(Err(error)) => {
@@ -7045,7 +7045,7 @@ impl Plugins {
             Ok(Ok(value)) => value,
             Ok(Err(RpcError::UnknownMethod(_))) => Refusal::new(
                 reason::OLD_ENGINE,
-                format!("{name} runs a Zeron from before plugin services: update Zeron there"),
+                format!("{name} runs a Zeren from before plugin services: update Zeren there"),
             )
             .to_json(),
             Ok(Err(RpcError::BadParams(why))) => Refusal::new(reason::BAD_CALL, why).to_json(),
@@ -7173,10 +7173,10 @@ fn author_identity(entry: &Entry) -> Option<String> {
 
 impl Plugins {
     fn trusted_from(&self, claimed: String, unverified: &mut bool) -> String {
-        match zeron_rpc::caller() {
-            zeron_rpc::Caller::Local => claimed,
-            zeron_rpc::Caller::Peer { device: Some(device) } => device,
-            zeron_rpc::Caller::Peer { device: None } | zeron_rpc::Caller::Agent { .. } => {
+        match zeren_rpc::caller() {
+            zeren_rpc::Caller::Local => claimed,
+            zeren_rpc::Caller::Peer { device: Some(device) } => device,
+            zeren_rpc::Caller::Peer { device: None } | zeren_rpc::Caller::Agent { .. } => {
                 *unverified = true;
                 String::new()
             }

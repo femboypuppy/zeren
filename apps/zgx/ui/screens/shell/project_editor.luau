@@ -212,7 +212,7 @@ local function head(): Node
 				relative = true,
 				overflow = "hidden",
 				rounded = "$radius.xl",
-				bg = "$zeron.secondary.bg",
+				bg = "$zeren.secondary.bg",
 				placed_picture(PREVIEW),
 			},
 			tile = ds.Tile {
@@ -500,7 +500,7 @@ local function image_panel(): Node
 		end,
 		border = 1,
 		border_color = function(): string
-			return if dropping:get() then "$accent" else "$zeron.well.edge"
+			return if dropping:get() then "$accent" else "$zeren.well.edge"
 		end,
 		items = "center",
 		justify = "center",

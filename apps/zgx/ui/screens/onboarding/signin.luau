@@ -145,7 +145,7 @@ function M.screen(props: Props?): Node
 			text_size = "$font.size.md",
 			line_height = "$font.line.md",
 			color = function()
-				return if status:get() == "failed" then "$zeron.tone.danger.ink" else "$text.secondary"
+				return if status:get() == "failed" then "$zeren.tone.danger.ink" else "$text.secondary"
 			end,
 		},
 	}

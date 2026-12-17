@@ -179,7 +179,7 @@ pub enum TokenError {
     TemporarilyUnavailable(String),
 }
 
-impl From<TokenError> for zeron_sync::SyncError {
+impl From<TokenError> for zeren_sync::SyncError {
     fn from(error: TokenError) -> Self {
         match error {
             TokenError::SignedOut => Self::Auth("signed out".into()),
@@ -278,8 +278,8 @@ impl HostRelay {
         on_nudge: NudgeHandler,
     ) -> Self {
         let task = tokio::spawn(async move {
-            let mut wake = zeron_sync::wake::subscribe();
-            let mut online = zeron_sync::wake::subscribe_online();
+            let mut wake = zeren_sync::wake::subscribe();
+            let mut online = zeren_sync::wake::subscribe_online();
             let mut token_changes = config.token.subscribe();
             let mut delay = HOST_REJOIN_MIN;
             loop {
@@ -404,7 +404,7 @@ fn reply_frames(conn_id: &str, chunks: bool, text: String) -> Result<Vec<Vec<u8>
         let refusal = serde_json::to_string(&crate::ServerFrame {
             id,
             err: Some(format!(
-                "reply of {} MiB is too large for this device's Zeron over the relay; update it",
+                "reply of {} MiB is too large for this device's Zeren over the relay; update it",
                 text.len() >> 20
             )),
             ..Default::default()
@@ -449,7 +449,7 @@ async fn host_session(
     on_nudge: &NudgeHandler,
     on_connected: Option<&Arc<dyn Fn() + Send + Sync>>,
 ) -> Result<(), RpcError> {
-    let ws = zeron_sync::dial::connect_ws(url)
+    let ws = zeren_sync::dial::connect_ws(url)
         .await
         .map_err(|e| RpcError::Transport(format!("device room unreachable: {e}")))?;
     tracing::info!("device-room: host connected");
@@ -458,7 +458,7 @@ async fn host_session(
     }
     let (out_tx, out_rx) = mpsc::channel::<Vec<u8>>(256);
     let (in_tx, mut in_rx) = mpsc::channel::<Vec<u8>>(1);
-    let transport = zeron_sync::socket::pump_with_timing(
+    let transport = zeren_sync::socket::pump_with_timing(
         ws,
         out_rx,
         in_tx,
@@ -584,7 +584,7 @@ impl DeviceLink {
     }
 
     async fn connect_seen(url: &str) -> Result<(Self, Option<String>), RpcError> {
-        let (ws, headers) = zeron_sync::dial::connect_ws_with_headers(url)
+        let (ws, headers) = zeren_sync::dial::connect_ws_with_headers(url)
             .await
             .map_err(|e| RpcError::Transport(format!("device room unreachable: {e}")))?;
         let stamped = headers
@@ -594,7 +594,7 @@ impl DeviceLink {
         Ok((Self::from_socket(ws), stamped))
     }
 
-    fn from_socket<S>(ws: zeron_sync::socket::Connection<S>) -> Self
+    fn from_socket<S>(ws: zeren_sync::socket::Connection<S>) -> Self
     where
         S: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + Send + 'static,
     {
@@ -607,7 +607,7 @@ impl DeviceLink {
         let used = last_used.clone();
 
         let pump = tokio::spawn(async move {
-            let transport = zeron_sync::socket::pump_with_timing(
+            let transport = zeren_sync::socket::pump_with_timing(
                 ws,
                 wire_rx,
                 wire_in,
@@ -617,7 +617,7 @@ impl DeviceLink {
                 SILENCE_LEASE,
             );
             let protocol = async {
-                let mut ping = zeron_sync::wake::beat_interval(client_ping_interval());
+                let mut ping = zeren_sync::wake::beat_interval(client_ping_interval());
                 let mut last_echo = tokio::time::Instant::now();
                 let mut echo_seen = false;
                 let mut reassembling: Vec<u8> = Vec::new();
@@ -848,8 +848,8 @@ impl LinkCache {
         if tokio::runtime::Handle::try_current().is_ok() {
             let weak = Arc::downgrade(&cache);
             tokio::spawn(async move {
-                let mut wake = zeron_sync::wake::subscribe();
-                let mut online = zeron_sync::wake::subscribe_online();
+                let mut wake = zeren_sync::wake::subscribe();
+                let mut online = zeren_sync::wake::subscribe_online();
                 let mut token_changes = weak
                     .upgrade()
                     .and_then(|cache| cache.config.token.subscribe());
@@ -1238,8 +1238,8 @@ mod tests {
     async fn blocked_relay_upload_closes_link_and_fails_pending_rpc() {
         use tokio_tungstenite::{WebSocketStream, tungstenite::protocol::Role};
         let (client, _peer) = tokio::io::duplex(64);
-        let (client, progress) = zeron_sync::socket::ProgressIo::new(client);
-        let socket = zeron_sync::socket::Connection {
+        let (client, progress) = zeren_sync::socket::ProgressIo::new(client);
+        let socket = zeren_sync::socket::Connection {
             socket: WebSocketStream::from_raw_socket(client, Role::Client, None).await,
             progress,
         };
@@ -1261,8 +1261,8 @@ mod tests {
         use tokio::io::AsyncReadExt;
         use tokio_tungstenite::{WebSocketStream, tungstenite::protocol::Role};
         let (client, mut peer) = tokio::io::duplex(8);
-        let (client, progress) = zeron_sync::socket::ProgressIo::new(client);
-        let socket = zeron_sync::socket::Connection {
+        let (client, progress) = zeren_sync::socket::ProgressIo::new(client);
+        let socket = zeren_sync::socket::Connection {
             socket: WebSocketStream::from_raw_socket(client, Role::Client, None).await,
             progress,
         };

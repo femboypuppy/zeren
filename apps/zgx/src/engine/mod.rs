@@ -90,7 +90,7 @@ pub fn install(cx: &mut WindowContext) {
 pub fn start_ahead() {
     let engine = get();
     if let Ok(config) = &engine.config
-        && !zeron_launch::data_dir_held(&config.data_dir)
+        && !zeren_launch::data_dir_held(&config.data_dir)
     {
         engine.spawner.borrow_mut().start_if_due(config);
     }
@@ -111,8 +111,8 @@ impl Engine {
         let account = crate::auth::endpoint();
         let config = Config::from_env(&account.edge, &account.client, account.port);
         match &config {
-            Ok(config) => eprintln!("zeron-zgx: engine: {}", config.describe()),
-            Err(why) => eprintln!("zeron-zgx: engine: refused ({why}); nothing that needs it works"),
+            Ok(config) => eprintln!("zeren-zgx: engine: {}", config.describe()),
+            Err(why) => eprintln!("zeren-zgx: engine: refused ({why}); nothing that needs it works"),
         }
         Self {
             config,
@@ -235,12 +235,12 @@ impl Engine {
     }
 
     pub fn keeps_chats_local(&self) -> bool {
-        self.data_dir().is_some_and(|dir| zeron_proto::keeps_chats_local(&dir))
+        self.data_dir().is_some_and(|dir| zeren_proto::keeps_chats_local(&dir))
     }
 
     pub fn keep_chats_local(&self, on: bool) -> Result<(), String> {
         let dir = self.data_dir().ok_or("offline")?;
-        zeron_proto::set_keep_chats_local(&dir, on).map_err(|error| error.to_string())?;
+        zeren_proto::set_keep_chats_local(&dir, on).map_err(|error| error.to_string())?;
         self.follow_session();
         Ok(())
     }
@@ -256,15 +256,15 @@ impl Engine {
         };
         self.restarting.set(true);
         if keep_local {
-            eprintln!("zeron-zgx: engine: chats kept on this device; starting it again on the local workspace");
+            eprintln!("zeren-zgx: engine: chats kept on this device; starting it again on the local workspace");
         } else {
-            eprintln!("zeron-zgx: engine: signed in on a local workspace; starting it again to sync");
+            eprintln!("zeren-zgx: engine: signed in on a local workspace; starting it again to sync");
         }
         self.spawn(async move {
             if let Err(error) = rpc.call("StopEngine", json!({})).await
                 && error != "closed"
             {
-                eprintln!("zeron-zgx: engine: didn't stop: {error}");
+                eprintln!("zeren-zgx: engine: didn't stop: {error}");
             }
         });
     }
@@ -282,7 +282,7 @@ impl Engine {
             let token = rpc::read_token(&config.data_dir);
             let stale = refused.as_ref() == Some(&token);
             let mut refused_now = false;
-            if !zeron_launch::data_dir_held(&config.data_dir) {
+            if !zeren_launch::data_dir_held(&config.data_dir) {
                 self.spawner.borrow_mut().start_if_due(config);
             }
             match rpc::connect(config.port, token.clone()).await {
@@ -292,7 +292,7 @@ impl Engine {
                     said_unreachable = false;
                     refused = None;
                     self.answered.set(true);
-                    eprintln!("zeron-zgx: engine: connected");
+                    eprintln!("zeren-zgx: engine: connected");
                     *self.rpc.borrow_mut() = Some(rpc.clone());
                     self.scope.borrow_mut().take();
                     self.restarting.set(false);
@@ -310,7 +310,7 @@ impl Engine {
                     let reason = rpc.pump().await;
                     self.rpc.borrow_mut().take();
                     self.down_since.set(Instant::now());
-                    eprintln!("zeron-zgx: engine: connection ended ({reason})");
+                    eprintln!("zeren-zgx: engine: connection ended ({reason})");
                 }
                 Err(DialError::Refused) => {
                     refused = None;
@@ -322,7 +322,7 @@ impl Engine {
                 Err(DialError::Unauthorized) => {
                     if stale && said.as_deref() != Some(STALE_TOKEN) {
                         eprintln!(
-                            "zeron-zgx: engine: {STALE_TOKEN} ({}): trying it again less often",
+                            "zeren-zgx: engine: {STALE_TOKEN} ({}): trying it again less often",
                             config.data_dir.join("ipc-token").display()
                         );
                         said = Some(STALE_TOKEN.to_string());
@@ -333,7 +333,7 @@ impl Engine {
                 Err(DialError::Other(error)) => {
                     refused = None;
                     if said.as_deref() != Some(&error) {
-                        eprintln!("zeron-zgx: engine: can't connect: {error}");
+                        eprintln!("zeren-zgx: engine: can't connect: {error}");
                         said = Some(error);
                     }
                 }

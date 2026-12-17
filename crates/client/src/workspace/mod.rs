@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 
-use zeron_doc::{RegistryDoc, WorkspaceState};
-use zeron_proto::{CheckoutChangeRequestStatus, SidebarPreferences};
+use zeren_doc::{RegistryDoc, WorkspaceState};
+use zeren_proto::{CheckoutChangeRequestStatus, SidebarPreferences};
 
 pub(crate) use view::{DeriveContext, device_online};
 pub use view::{
@@ -81,7 +81,7 @@ impl WorkspaceStore {
         (state, prefs)
     }
 
-    pub(crate) fn chat(&self, chat_id: &str) -> Option<zeron_proto::Chat> {
+    pub(crate) fn chat(&self, chat_id: &str) -> Option<zeren_proto::Chat> {
         self.state()
             .0
             .chats

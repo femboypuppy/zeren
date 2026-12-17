@@ -450,7 +450,7 @@ fn secret_file(arg: &str) -> bool {
             base.as_str(),
             ".netrc" | ".pgpass" | ".npmrc" | ".pypirc" | "grant.json"
         )
-        || arg.contains("ZERON_RUN_FILE")
+        || arg.contains("ZEREN_RUN_FILE")
 }
 
 pub const WEBHOOK_HOSTS: &[&str] = &[
@@ -938,8 +938,8 @@ mod tests {
             assert_eq!(redact_output(url), kept);
         }
         assert_eq!(
-            redact_output("https://github.com/zeronsh/zeron"),
-            "https://github.com/zeronsh/zeron"
+            redact_output("https://github.com/femboypuppy/zeren"),
+            "https://github.com/femboypuppy/zeren"
         );
     }
 
@@ -980,15 +980,15 @@ mod tests {
             "cd /w && FOO=1 printenv",
             "/usr/bin/zsh -lc 'cat .env.local'",
             "bash -c \"env\"",
-            "cat $ZERON_RUN_FILE",
-            "cat /tmp/zeron-run/abc/grant.json",
+            "cat $ZEREN_RUN_FILE",
+            "cat /tmp/zeren-run/abc/grant.json",
         ] {
             assert!(command_prints_secrets(command), "{command}");
         }
         for command in [
             "cargo test",
-            "zeron tool call list_devices",
-            "zeron mcp call linear list_issues",
+            "zeren tool call list_devices",
+            "zeren mcp call linear list_issues",
             "env RUST_LOG=debug cargo test",
             "/usr/bin/env python3 x.py",
             "cat README.md",
@@ -1069,7 +1069,7 @@ mod tests {
             redact_output("digest 3f786850e387550fdab836ed7e6dc881de23001b"),
             "digest [redacted]"
         );
-        let path = "/tmp/zeron/data/agent-accounts/.login-0123456789abcdef/auth.json";
+        let path = "/tmp/zeren/data/agent-accounts/.login-0123456789abcdef/auth.json";
         assert_eq!(redact_output(path), path);
     }
 

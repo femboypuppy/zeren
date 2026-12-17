@@ -5,11 +5,11 @@ pub mod links;
 
 use std::sync::Mutex;
 
-const DISABLE_ENV: &str = "ZERON_DISABLE_NOTIFICATIONS";
+const DISABLE_ENV: &str = "ZEREN_DISABLE_NOTIFICATIONS";
 
-pub const AGENT_UPDATES_TARGET: &str = "__zeron_agent_updates__";
+pub const AGENT_UPDATES_TARGET: &str = "__zeren_agent_updates__";
 
-pub const LINK_PREFIX: &str = "zeron://notification/";
+pub const LINK_PREFIX: &str = "zeren://notification/";
 
 pub fn link(target: &str) -> String {
     format!("{LINK_PREFIX}{target}")
@@ -272,8 +272,8 @@ mod macos {
     pub(super) fn delegate() -> *mut Object {
         static DELEGATE: OnceLock<usize> = OnceLock::new();
         *DELEGATE.get_or_init(|| unsafe {
-            let mut decl = ClassDecl::new("ZeronNotifyDelegate", class!(NSObject))
-                .expect("ZeronNotifyDelegate registered twice");
+            let mut decl = ClassDecl::new("ZerenNotifyDelegate", class!(NSObject))
+                .expect("ZerenNotifyDelegate registered twice");
             decl.add_method(
                 sel!(userNotificationCenter:shouldPresentNotification:),
                 should_present as extern "C" fn(&Object, Sel, *mut Object, *mut Object) -> BOOL,
@@ -359,7 +359,7 @@ fn post_impl(title: &str, body: &str, _target: Option<&str>) {
     let (title, body) = (title.to_string(), body.to_string());
     std::thread::spawn(move || {
         let result = std::process::Command::new("notify-send")
-            .args(["--app-name=Zeron", "--", &title, &body])
+            .args(["--app-name=Zeren", "--", &title, &body])
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .status();
@@ -390,25 +390,25 @@ mod tests {
 
     #[test]
     fn links_round_trip_their_target() {
-        assert_eq!(link("chat-1"), "zeron://notification/chat-1");
+        assert_eq!(link("chat-1"), "zeren://notification/chat-1");
         assert_eq!(link_target(&link("chat-1")), Some("chat-1"));
         assert_eq!(link_target(LINK_PREFIX), None);
-        assert_eq!(link_target("zeron://chat/x"), None);
+        assert_eq!(link_target("zeren://chat/x"), None);
     }
 
     #[test]
     fn reads_the_bundle_id_from_an_app_plist() {
-        let dir = std::env::temp_dir().join(format!("zeron-notify-{}", std::process::id()));
-        let contents = dir.join("Zeron Dev.app").join("Contents");
+        let dir = std::env::temp_dir().join(format!("zeren-notify-{}", std::process::id()));
+        let contents = dir.join("Zeren Dev.app").join("Contents");
         std::fs::create_dir_all(&contents).unwrap();
         std::fs::write(
             contents.join("Info.plist"),
-            "<dict>\n<key>CFBundleName</key>\n<string>Zeron Dev</string>\n\
+            "<dict>\n<key>CFBundleName</key>\n<string>Zeren Dev</string>\n\
              <key>CFBundleIdentifier</key>\n    <string>sh.zeron.app.dev</string>\n</dict>",
         )
         .unwrap();
         assert_eq!(
-            bundle_id_of(&dir.join("Zeron Dev.app")).as_deref(),
+            bundle_id_of(&dir.join("Zeren Dev.app")).as_deref(),
             Some("sh.zeron.app.dev")
         );
         assert_eq!(bundle_id_of(&dir.join("Missing.app")), None);

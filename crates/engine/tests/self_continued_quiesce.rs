@@ -6,9 +6,9 @@ use futures::StreamExt;
 use futures::stream::BoxStream;
 use tokio::sync::{Mutex, mpsc};
 
-use zeron_engine::{EngineCore, HarnessRegistry};
-use zeron_harness::{Harness, HarnessError, RunControls};
-use zeron_proto::{
+use zeren_engine::{EngineCore, HarnessRegistry};
+use zeren_harness::{Harness, HarnessError, RunControls};
+use zeren_proto::{
     AgentEvent, DoneStatus, HarnessId, Model, ReasoningLevel, RunRequest, SandboxLevel,
     SessionStatus, SteeringMode,
 };
@@ -21,8 +21,8 @@ fn init_env() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         unsafe {
-            std::env::set_var("ZERON_TURN_QUIESCE_MS", QUIESCE_MS.to_string());
-            std::env::set_var("ZERON_SELF_TURN_QUIESCE_MS", SELF_QUIESCE_MS.to_string());
+            std::env::set_var("ZEREN_TURN_QUIESCE_MS", QUIESCE_MS.to_string());
+            std::env::set_var("ZEREN_SELF_TURN_QUIESCE_MS", SELF_QUIESCE_MS.to_string());
         }
     });
 }
@@ -41,7 +41,7 @@ fn run_request(prompt: &str) -> RunRequest {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         attachments: Vec::new(),
         worktree: None,
         resume: None,

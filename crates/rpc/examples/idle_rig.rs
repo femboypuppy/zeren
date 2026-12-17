@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use zeron_rpc::{RpcClient, connect_ipc, methods};
+use zeren_rpc::{RpcClient, connect_ipc, methods};
 
 fn fail(message: &str) -> ! {
     eprintln!("FAIL: {message}");

@@ -81,7 +81,7 @@ export const validateKindFields = (op: Op): string | null => {
   return null;
 };
 
-const CLOUD_AGENT_FIELDS = new Set(["nativeSubagents", "codeMode", "zeronMcpOnly"]);
+const CLOUD_AGENT_FIELDS = new Set(["nativeSubagents", "codeMode", "zerenMcpOnly"]);
 
 export interface ApplyResult {
   row: Row | undefined;

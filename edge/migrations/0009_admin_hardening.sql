@@ -1,4 +1,4 @@
--- Security, atomicity, and concurrency hardening for Zeron Admin:
+-- Security, atomicity, and concurrency hardening for Zeren Admin:
 -- 1. Immutable per-version page asset links (`admin_page_version_assets`) joined on `current_version`.
 -- 2. Encrypted server-side OAuth grant storage (`admin_oauth_codes.encrypted_grant`) for opaque auth codes.
 -- 3. Authoritative OAuth refresh token families (`admin_oauth_refresh_families`) for atomic revocation.

@@ -26,7 +26,7 @@ pub fn install(host: &ScriptHost, platform: Rc<RefCell<Option<PlatformService>>>
 }
 
 pub(crate) fn folder() -> PathBuf {
-    std::env::temp_dir().join("zeron-zgx-pasted")
+    std::env::temp_dir().join("zeren-zgx-pasted")
 }
 
 fn write_png(dir: &Path, w: u32, h: u32, pixels: &[u8]) -> Result<PathBuf, String> {
@@ -71,7 +71,7 @@ mod tests {
 
     #[test]
     fn a_pasted_picture_is_written_as_a_png_of_its_own() {
-        let dir = std::env::temp_dir().join(format!("zeron-zgx-pasted-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("zeren-zgx-pasted-test-{}", std::process::id()));
         let pixels = [255u8, 0, 0, 255, 0, 0, 255, 128];
         let a = write_png(&dir, 2, 1, &pixels).expect("written");
         let b = write_png(&dir, 2, 1, &pixels).expect("written again");

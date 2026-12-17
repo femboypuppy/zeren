@@ -12,7 +12,7 @@ const PROTOCOL_VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const LATEST_PROTOCOL: &str = "2025-06-18";
 
 const INSTRUCTIONS: &str = "\
-Zeron runs coding agents in chats, each on a device and optionally in a project there. \
+Zeren runs coding agents in chats, each on a device and optionally in a project there. \
 These tools find devices, projects, harnesses, models and chats; create chats to delegate \
 work to, on any connected provider (not only your own); and message, wait on, read and \
 answer them, on any of the person's devices. `run_command` runs shell commands on any online \
@@ -33,15 +33,15 @@ const PARALLEL: &str = "For parallel work, start every chat before waiting on an
 (or `wait: false`, then `wait_for_turn`).";
 const DELEGATES: &str = "Work you delegate runs in the background: put a whole task in `create_chat`'s (or, for several \
 at once, `create_chats`') `prompt`, carry on, and when there is nothing else to do, end your turn. Your chat reads as \
-waiting and Zeron wakes you with the results in one message; don't wait for them or poll. Work with your own child \
+waiting and Zeren wakes you with the results in one message; don't wait for them or poll. Work with your own child \
 chats. Start a standalone chat, or act on a chat that isn't your child (`peer: true`), only when the person asks or \
 there is no other way.";
 const DELEGATE: &str = "Another chat delegated this work to you: your final reply goes back to it as your result, by \
 itself, so make that reply complete, and don't message the other chat to report. Ask a question only if you can't go on.";
 
 const SIDE_CHATS_ONLY: &str = "\n\n\
-Your own subagent tools are turned off in Zeron's settings: where you would start a \
-subagent, delegate through Zeron chats instead, with `create_chats` (or `create_chat`).";
+Your own subagent tools are turned off in Zeren's settings: where you would start a \
+subagent, delegate through Zeren chats instead, with `create_chats` (or `create_chat`).";
 
 pub fn cli_instructions(
     waits: bool,
@@ -54,37 +54,37 @@ pub fn cli_instructions(
     let mut out = if sandboxed_bridge {
         if allow_external_pool_calls {
             String::from(
-                "You are running in a Zeron chat (your sandboxed shell cannot reach Zeron's loopback endpoint directly). \
-                 Use the two Zeron MCP tools `zeron_discover` and `zeron_call` for Zeron tools (chats, devices, projects, remote commands, visuals, images, themes, plugins) and connected external MCP servers:\n\
-                 - `zeron_discover` with `{ \"kind\": \"zeron\", \"search\"?, \"tool\"? }` — list Zeron tools or fetch one tool's full schema (fetch `show_visual` before using it)\n\
-                 - `zeron_call` with `{ \"kind\": \"zeron\", \"tool\": \"<name>\", \"arguments\": {...} }` — run a Zeron tool as this chat (e.g. `{\"tool\":\"whoami\"}`)\n\
-                 - `zeron_discover` / `zeron_call` with `{ \"kind\": \"mcp\", \"server\"?, \"tool\"?, \"arguments\"? }` — discover and call external MCP server tools\n\
+                "You are running in a Zeren chat (your sandboxed shell cannot reach Zeren's loopback endpoint directly). \
+                 Use the two Zeren MCP tools `zeren_discover` and `zeren_call` for Zeren tools (chats, devices, projects, remote commands, visuals, images, themes, plugins) and connected external MCP servers:\n\
+                 - `zeren_discover` with `{ \"kind\": \"zeren\", \"search\"?, \"tool\"? }` — list Zeren tools or fetch one tool's full schema (fetch `show_visual` before using it)\n\
+                 - `zeren_call` with `{ \"kind\": \"zeren\", \"tool\": \"<name>\", \"arguments\": {...} }` — run a Zeren tool as this chat (e.g. `{\"tool\":\"whoami\"}`)\n\
+                 - `zeren_discover` / `zeren_call` with `{ \"kind\": \"mcp\", \"server\"?, \"tool\"?, \"arguments\"? }` — discover and call external MCP server tools\n\
                  Chats are named by id, unique id prefix, or exact title; `whoami` gives yours. \
                  Show charts, tables, diagrams, dashboards, or 3D views with `show_visual` (inspect its schema first) and image files with `show_image`, before your final reply. \
-                 The legacy `zeron` MCP tools (`mcp__zeron__*`) have been replaced by `zeron_discover` and `zeron_call` above — the server has not disconnected.",
+                 The legacy `zeren` MCP tools (`mcp__zeren__*`) have been replaced by `zeren_discover` and `zeren_call` above — the server has not disconnected.",
             )
         } else {
             String::from(
-                "You are running in a Zeron chat (your sandboxed shell cannot reach Zeron's loopback endpoint directly). \
-                 Use the two Zeron MCP tools `zeron_discover` and `zeron_call` for Zeron's own tools (chats, devices, projects, remote commands, visuals, images, themes, plugins):\n\
-                 - `zeron_discover` with `{ \"kind\": \"zeron\", \"search\"?, \"tool\"? }` — list Zeron tools or fetch one tool's full schema (fetch `show_visual` before using it)\n\
-                 - `zeron_call` with `{ \"kind\": \"zeron\", \"tool\": \"<name>\", \"arguments\": {...} }` — run a Zeron tool as this chat (e.g. `{\"tool\":\"whoami\"}`)\n\
-                 Connected external MCP servers are attached directly as approval-gated MCP tools — call those tools directly rather than through `zeron_call`.\n\
+                "You are running in a Zeren chat (your sandboxed shell cannot reach Zeren's loopback endpoint directly). \
+                 Use the two Zeren MCP tools `zeren_discover` and `zeren_call` for Zeren's own tools (chats, devices, projects, remote commands, visuals, images, themes, plugins):\n\
+                 - `zeren_discover` with `{ \"kind\": \"zeren\", \"search\"?, \"tool\"? }` — list Zeren tools or fetch one tool's full schema (fetch `show_visual` before using it)\n\
+                 - `zeren_call` with `{ \"kind\": \"zeren\", \"tool\": \"<name>\", \"arguments\": {...} }` — run a Zeren tool as this chat (e.g. `{\"tool\":\"whoami\"}`)\n\
+                 Connected external MCP servers are attached directly as approval-gated MCP tools — call those tools directly rather than through `zeren_call`.\n\
                  Chats are named by id, unique id prefix, or exact title; `whoami` gives yours. \
                  Show charts, tables, diagrams, dashboards, or 3D views with `show_visual` (inspect its schema first) and image files with `show_image`, before your final reply. \
-                 The legacy `zeron` MCP tools (`mcp__zeron__*`) have been replaced by `zeron_discover` and `zeron_call` above — the server has not disconnected.",
+                 The legacy `zeren` MCP tools (`mcp__zeren__*`) have been replaced by `zeren_discover` and `zeren_call` above — the server has not disconnected.",
             )
         }
     } else {
         String::from(
-            "You are running in a Zeron chat. Use the `zeron` CLI in your shell for Zeron tools (chats, devices, projects, remote commands, visuals, images, themes, plugins) and connected external MCP servers — fast and stateless, automatically authenticated as this chat:\n\
-             - `zeron tool list [--search <q>]` — list available Zeron tools\n\
-             - `zeron tool schema <name>` — inspect a tool's full schema and guide (run before `show_visual`)\n\
-             - `zeron tool call <name> --stdin` (preferred for prompts, messages, scripts, or sensitive payloads via heredoc/pipe) or `zeron tool call <name> '<json>'` for tiny calls (e.g. `zeron tool call whoami`)\n\
-             - `zeron mcp servers` / `zeron mcp tools [server] [--search <q>]` / `zeron mcp schema <server> <tool>` / `zeron mcp call <server> <tool> --stdin` — discover and call external MCP server tools\n\
+            "You are running in a Zeren chat. Use the `zeren` CLI in your shell for Zeren tools (chats, devices, projects, remote commands, visuals, images, themes, plugins) and connected external MCP servers — fast and stateless, automatically authenticated as this chat:\n\
+             - `zeren tool list [--search <q>]` — list available Zeren tools\n\
+             - `zeren tool schema <name>` — inspect a tool's full schema and guide (run before `show_visual`)\n\
+             - `zeren tool call <name> --stdin` (preferred for prompts, messages, scripts, or sensitive payloads via heredoc/pipe) or `zeren tool call <name> '<json>'` for tiny calls (e.g. `zeren tool call whoami`)\n\
+             - `zeren mcp servers` / `zeren mcp tools [server] [--search <q>]` / `zeren mcp schema <server> <tool>` / `zeren mcp call <server> <tool> --stdin` — discover and call external MCP server tools\n\
              Chats are named by id, unique id prefix, or exact title; `whoami` gives yours. \
              Show charts, tables, diagrams, dashboards, or 3D views with `show_visual` (inspect its schema first) and image files with `show_image`, before your final reply. \
-             The legacy `zeron` MCP server (`mcp__zeron__*` tools) has been replaced by the `zeron` CLI above — it has not disconnected. If earlier turns in this chat called `zeron` MCP tools, run `zeron tool ...` or `zeron mcp ...` in your shell instead.",
+             The legacy `zeren` MCP server (`mcp__zeren__*` tools) has been replaced by the `zeren` CLI above — it has not disconnected. If earlier turns in this chat called `zeren` MCP tools, run `zeren tool ...` or `zeren mcp ...` in your shell instead.",
         )
     };
     if !external_servers.is_empty() {
@@ -106,9 +106,9 @@ pub fn cli_instructions(
     if waits {
         out.push_str("\n\nBefore ending a turn while background work you'll come back to is still running (tests, a build, a long check), call `wait_on_background` with its task id");
         if sandboxed_bridge {
-            out.push_str(" (`zeron_call { tool: \"wait_on_background\", arguments: { task_ids: [...] } }`)");
+            out.push_str(" (`zeren_call { tool: \"wait_on_background\", arguments: { task_ids: [...] } }`)");
         } else {
-            out.push_str(" (`zeron tool call wait_on_background '{\"task_ids\":[...]}'`)");
+            out.push_str(" (`zeren tool call wait_on_background '{\"task_ids\":[...]}'`)");
         }
         out.push_str(" so this chat reads as waiting rather than finished; never for a dev server or a watcher.");
     }
@@ -168,9 +168,9 @@ pub(crate) fn instructions(
     } else {
         format!(
             "\n\nConnected external MCP servers: {}.\n\
-             Use the `zeron` CLI in your shell for external MCP tools (fast, stateless): \
-             `zeron mcp tools [server] [--search <q>]`, `zeron mcp schema <server> <tool>`, \
-             `zeron mcp call <server> <tool> '<json>'`. \
+             Use the `zeren` CLI in your shell for external MCP tools (fast, stateless): \
+             `zeren mcp tools [server] [--search <q>]`, `zeren mcp schema <server> <tool>`, \
+             `zeren mcp call <server> <tool> '<json>'`. \
              Without shell access, use `mcp_tools` and `mcp_call`.",
             external_servers.join(", ")
         )
@@ -389,7 +389,7 @@ pub(crate) async fn handle_request_with_context(
                     "protocolVersion": version,
                     "capabilities": { "tools": { "listChanged": true } },
                     "serverInfo": {
-                        "name": "zeron",
+                        "name": "zeren",
                         "version": env!("CARGO_PKG_VERSION"),
                     },
                     "instructions": instructions_for_mode(
@@ -607,11 +607,11 @@ pub(crate) fn error_response(id: Value, code: i64, message: &str) -> Value {
 mod tests {
     use super::*;
 
-    use crate::zeron::{Origin, Zeron};
+    use crate::zeren::{Origin, Zeren};
     use async_trait::async_trait;
     use futures::StreamExt;
     use std::time::Duration;
-    use zeron_rpc::{RpcError, RpcReply, RpcService, memory_client, methods};
+    use zeren_rpc::{RpcError, RpcReply, RpcService, memory_client, methods};
 
     struct Watching;
 
@@ -640,7 +640,7 @@ mod tests {
     }
 
     fn watching_tools() -> Arc<Tools> {
-        Arc::new(Tools::new(Arc::new(Zeron::with_client(
+        Arc::new(Tools::new(Arc::new(Zeren::with_client(
             memory_client(Arc::new(Watching)),
             Origin::default(),
         ))))
@@ -775,7 +775,7 @@ mod tests {
         assert!(both.ends_with("with `create_chats` (or `create_chat`)."));
         let with_ext = instructions(false, false, crate::Delegation::Off, &["linear".into(), "slack".into()]);
         assert!(with_ext.contains("Connected external MCP servers: linear, slack."));
-        assert!(with_ext.contains("zeron mcp tools"));
+        assert!(with_ext.contains("zeren mcp tools"));
         assert!(with_ext.contains("mcp_tools"));
     }
 }

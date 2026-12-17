@@ -14,7 +14,7 @@ return ui.column {
 	h_full = true,
 	relative = true,
 	bg = function(): string
-		return if material.frosted:get() then "$zeron.window" else "$background"
+		return if material.frosted:get() then "$zeren.window" else "$background"
 	end,
 	consent.View(),
 	ui.div { absolute = true, left = 0, right = 0, top = 0, h = "$space.7", window_drag = true },

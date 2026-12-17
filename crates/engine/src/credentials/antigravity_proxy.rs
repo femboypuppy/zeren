@@ -135,7 +135,7 @@ impl AntigravityProxy {
                                 res = handle_connection(stream, state) => {
                                     if let Err(err) = res {
                                         tracing::debug!(
-                                            target: "zeron_engine::credentials::antigravity_proxy",
+                                            target: "zeren_engine::credentials::antigravity_proxy",
                                             %err,
                                             "Antigravity CCPA auth proxy connection ended with error"
                                         );
@@ -548,7 +548,7 @@ async fn resolve_upstream_and_grant(
     match probe_load_code_assist(state, &grant.access_token, headers).await {
         Ok(Ok(resolved)) => {
             tracing::debug!(
-                target: "zeron_engine::credentials::antigravity_proxy",
+                target: "zeren_engine::credentials::antigravity_proxy",
                 endpoint = %resolved,
                 generation = grant.generation,
                 probe_epoch,
@@ -560,7 +560,7 @@ async fn resolve_upstream_and_grant(
         }
         Ok(Err(status)) if status == reqwest::StatusCode::UNAUTHORIZED && allow_refresh => {
             tracing::info!(
-                target: "zeron_engine::credentials::antigravity_proxy",
+                target: "zeren_engine::credentials::antigravity_proxy",
                 "loadCodeAssist returned 401; forcing vault refresh for Antigravity token"
             );
             match state
@@ -571,7 +571,7 @@ async fn resolve_upstream_and_grant(
                 GrantOutcome::Granted(fresh) => {
                     if fresh.slot != state.expected_slot {
                         tracing::warn!(
-                            target: "zeron_engine::credentials::antigravity_proxy",
+                            target: "zeren_engine::credentials::antigravity_proxy",
                             expected_slot = ?state.expected_slot,
                             new_slot = ?fresh.slot,
                             "forced vault refresh switched Antigravity slot during loadCodeAssist; aborting in-flight request"
@@ -601,14 +601,14 @@ async fn resolve_upstream_and_grant(
         }
         Ok(Err(status)) => {
             tracing::debug!(
-                target: "zeron_engine::credentials::antigravity_proxy",
+                target: "zeren_engine::credentials::antigravity_proxy",
                 %status,
                 "loadCodeAssist returned non-2xx; defaulting to daily CCPA endpoint"
             );
         }
         Err(err) => {
             tracing::debug!(
-                target: "zeron_engine::credentials::antigravity_proxy",
+                target: "zeren_engine::credentials::antigravity_proxy",
                 %err,
                 "loadCodeAssist failed; defaulting to daily CCPA endpoint"
             );
@@ -777,7 +777,7 @@ async fn handle_connection(stream: TcpStream, state: Arc<ProxyState>) -> std::io
 
     if grant.slot != state.expected_slot {
         tracing::warn!(
-            target: "zeron_engine::credentials::antigravity_proxy",
+            target: "zeren_engine::credentials::antigravity_proxy",
             expected_slot = ?state.expected_slot,
             actual_slot = ?grant.slot,
             "Antigravity Vault slot changed since this CCPA proxy URL was issued; refusing request"
@@ -812,7 +812,7 @@ async fn handle_connection(stream: TcpStream, state: Arc<ProxyState>) -> std::io
 
     if resp.status() == reqwest::StatusCode::UNAUTHORIZED {
         tracing::info!(
-            target: "zeron_engine::credentials::antigravity_proxy",
+            target: "zeren_engine::credentials::antigravity_proxy",
             "CCPA returned 401; forcing vault refresh for Antigravity token"
         );
         if let GrantOutcome::Granted(fresh) = state
@@ -822,7 +822,7 @@ async fn handle_connection(stream: TcpStream, state: Arc<ProxyState>) -> std::io
         {
             if fresh.slot != state.expected_slot {
                 tracing::warn!(
-                    target: "zeron_engine::credentials::antigravity_proxy",
+                    target: "zeren_engine::credentials::antigravity_proxy",
                     expected_slot = ?state.expected_slot,
                     new_slot = ?fresh.slot,
                     "forced vault refresh switched Antigravity slot during CCPA 401 retry; aborting"

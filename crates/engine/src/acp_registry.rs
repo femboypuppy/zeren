@@ -5,9 +5,9 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use zeron_harness::acp_registry::{self as reg, Entry, Readiness};
-use zeron_proto::{HarnessId, RegistryAgent};
-use zeron_rpc::{RpcError, RpcReply, methods};
+use zeren_harness::acp_registry::{self as reg, Entry, Readiness};
+use zeren_proto::{HarnessId, RegistryAgent};
+use zeren_rpc::{RpcError, RpcReply, methods};
 
 use crate::registry::HarnessRegistry;
 
@@ -139,9 +139,9 @@ pub(crate) fn handles(method: &str) -> bool {
 const SIGN_IN_FRESH: std::time::Duration = std::time::Duration::from_secs(5 * 60);
 
 fn sign_ins()
--> &'static Mutex<std::collections::HashMap<RegistryAgent, (std::time::Instant, zeron_harness::acp::RegistrySignIn)>> {
+-> &'static Mutex<std::collections::HashMap<RegistryAgent, (std::time::Instant, zeren_harness::acp::RegistrySignIn)>> {
     static SIGN_INS: OnceLock<
-        Mutex<std::collections::HashMap<RegistryAgent, (std::time::Instant, zeron_harness::acp::RegistrySignIn)>>,
+        Mutex<std::collections::HashMap<RegistryAgent, (std::time::Instant, zeren_harness::acp::RegistrySignIn)>>,
     > = OnceLock::new();
     SIGN_INS.get_or_init(Default::default)
 }
@@ -150,9 +150,9 @@ pub(crate) fn forget_sign_in(agent: RegistryAgent) {
     sign_ins().lock().unwrap_or_else(PoisonError::into_inner).remove(&agent);
 }
 
-fn harness_of(agent: RegistryAgent) -> Result<zeron_harness::AcpHarness, RpcError> {
+fn harness_of(agent: RegistryAgent) -> Result<zeren_harness::AcpHarness, RpcError> {
     let record = reg::record(agent).ok_or_else(|| RpcError::Failed(format!("{} isn't added here", agent.registry_id())))?;
-    Ok(zeron_harness::AcpHarness::registry(agent, &record.name))
+    Ok(zeren_harness::AcpHarness::registry(agent, &record.name))
 }
 
 #[derive(Deserialize)]
@@ -460,7 +460,7 @@ impl AcpRegistry {
                 };
                 Listing {
                     id: e.id.clone(),
-                    harness: format!("{}{}", zeron_proto::REGISTRY_SLUG_PREFIX, e.id),
+                    harness: format!("{}{}", zeren_proto::REGISTRY_SLUG_PREFIX, e.id),
                     name: e.name.clone(),
                     version: e.version.clone(),
                     description: e.description.clone(),
@@ -487,7 +487,7 @@ impl AcpRegistry {
             }
             out.push(Listing {
                 id: record.id.clone(),
-                harness: format!("{}{}", zeron_proto::REGISTRY_SLUG_PREFIX, record.id),
+                harness: format!("{}{}", zeren_proto::REGISTRY_SLUG_PREFIX, record.id),
                 name: record.name.clone(),
                 version: record.version.clone(),
                 description: record.description.clone(),
@@ -513,7 +513,7 @@ impl AcpRegistry {
 
     async fn add(&self, id: &str) -> Result<reg::Record, RpcError> {
         if reg::built_in(id).is_some() {
-            return Err(RpcError::Failed("Zeron drives this agent itself".into()));
+            return Err(RpcError::Failed("Zeren drives this agent itself".into()));
         }
         let mut entry = self.cache().entries.iter().find(|e| e.id == id).cloned();
         if entry.is_none() {

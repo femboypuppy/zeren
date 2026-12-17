@@ -2,7 +2,7 @@ use async_trait::async_trait;
 use futures::StreamExt;
 use futures::stream::BoxStream;
 
-use zeron_proto::{
+use zeren_proto::{
     AccessMode, AgentEvent, DoneStatus, HarnessId, Model, ReasoningLevel, RunRequest, SteeringMode,
     UserInputQuestion,
 };
@@ -51,7 +51,7 @@ fn longthread_events(count: usize) -> Vec<AgentEvent> {
         let id = format!("toolu_long_{n:04}");
         events.push(AgentEvent::ToolCall {
             id: id.clone(),
-            call: zeron_proto::ToolCall::ReadFile {
+            call: zeren_proto::ToolCall::ReadFile {
                 path: "/private/tmp/ademark-recording/arena/src/invoices.ts".into(),
             },
         });
@@ -185,7 +185,7 @@ fn fanout_spawns(count: usize) -> Vec<AgentEvent> {
         let prompt = format!("{description} and report anything that breaks its invariants.");
         events.push(AgentEvent::ToolCall {
             id: fanout_id(i),
-            call: zeron_proto::ToolCall::Unknown {
+            call: zeren_proto::ToolCall::Unknown {
                 name: format!("Agent: {description}"),
                 input: Some(serde_json::json!({
                     "description": description,
@@ -300,7 +300,7 @@ impl Harness for MockHarness {
     }
     fn steer_stops_tool(&self) -> bool {
         long_tool_mode()
-            && !std::env::var("ZERON_MOCK_STEER_WAITS")
+            && !std::env::var("ZEREN_MOCK_STEER_WAITS")
                 .ok()
                 .is_some_and(|v| !v.is_empty() && v != "0")
     }
@@ -353,13 +353,13 @@ impl Harness for MockHarness {
         request: RunRequest,
         controls: RunControls,
     ) -> Result<BoxStream<'static, Result<AgentEvent, HarnessError>>, HarnessError> {
-        let delay_ms = std::env::var("ZERON_MOCK_DELAY_MS")
+        let delay_ms = std::env::var("ZEREN_MOCK_DELAY_MS")
             .ok()
             .and_then(|v| v.parse::<u64>().ok())
             .unwrap_or(0);
         let delay = std::time::Duration::from_millis(delay_ms);
 
-        let question_mode = std::env::var("ZERON_MOCK_QUESTION")
+        let question_mode = std::env::var("ZEREN_MOCK_QUESTION")
             .ok()
             .is_some_and(|v| !v.is_empty() && v != "0");
         if question_mode {
@@ -427,7 +427,7 @@ impl Harness for MockHarness {
                     if crate::approval::approved(&question, &answers) {
                         let _ = tx.send(AgentEvent::ToolCall {
                             id: "mock-approved-tool".into(),
-                            call: zeron_proto::ToolCall::Exec {
+                            call: zeren_proto::ToolCall::Exec {
                                 command: "cargo test --workspace".into(),
                             },
                         });
@@ -459,7 +459,7 @@ impl Harness for MockHarness {
             return Ok(stream.boxed());
         }
 
-        if std::env::var("ZERON_MOCK_BACKGROUND")
+        if std::env::var("ZEREN_MOCK_BACKGROUND")
             .ok()
             .is_some_and(|v| !v.is_empty() && v != "0")
         {
@@ -533,15 +533,15 @@ impl Harness for MockHarness {
             return Ok(stream.boxed());
         }
 
-        let repeat = std::env::var("ZERON_MOCK_REPEAT")
+        let repeat = std::env::var("ZEREN_MOCK_REPEAT")
             .ok()
             .and_then(|v| v.parse::<usize>().ok())
             .unwrap_or(1)
             .max(1);
-        let mock_error = std::env::var("ZERON_MOCK_ERROR")
+        let mock_error = std::env::var("ZEREN_MOCK_ERROR")
             .ok()
             .is_some_and(|v| !v.is_empty() && v != "0");
-        let mock_table = std::env::var("ZERON_MOCK_TABLE")
+        let mock_table = std::env::var("ZEREN_MOCK_TABLE")
             .ok()
             .is_some_and(|v| !v.is_empty() && v != "0");
         let done_ix = self
@@ -553,7 +553,7 @@ impl Harness for MockHarness {
         let error_event = mock_error.then(|| AgentEvent::Error {
             message: "Claude usage limit reached — try again after the limit resets.".into(),
         });
-        let mock_code = std::env::var("ZERON_MOCK_CODE")
+        let mock_code = std::env::var("ZEREN_MOCK_CODE")
             .ok()
             .is_some_and(|v| !v.is_empty() && v != "0");
         let code_event = mock_code.then(|| AgentEvent::TextDelta {
@@ -593,7 +593,7 @@ impl Harness for MockHarness {
                 | Sync | Session-room fan-out | 18ms |\n\n"
                 .into(),
         });
-        let mock_mend = std::env::var("ZERON_MOCK_MEND")
+        let mock_mend = std::env::var("ZEREN_MOCK_MEND")
             .ok()
             .is_some_and(|v| !v.is_empty() && v != "0");
         let mend_event = mock_mend.then(|| AgentEvent::TextDelta {
@@ -608,7 +608,7 @@ impl Harness for MockHarness {
             )
             .into(),
         });
-        let mock_thinking = std::env::var("ZERON_MOCK_THINKING")
+        let mock_thinking = std::env::var("ZEREN_MOCK_THINKING")
             .ok()
             .is_some_and(|v| !v.is_empty() && v != "0");
         let thinking_events = mock_thinking
@@ -633,7 +633,7 @@ impl Harness for MockHarness {
                     },
                     AgentEvent::ToolCall {
                         id: "mock-think-tool".into(),
-                        call: zeron_proto::ToolCall::Exec {
+                        call: zeren_proto::ToolCall::Exec {
                             command: "rg -n walletInsufficient apps/word/src | wc -l".into(),
                         },
                     },
@@ -650,7 +650,7 @@ impl Harness for MockHarness {
             })
             .into_iter()
             .flatten();
-        let mock_subagent = std::env::var("ZERON_MOCK_SUBAGENT")
+        let mock_subagent = std::env::var("ZEREN_MOCK_SUBAGENT")
             .ok()
             .is_some_and(|v| !v.is_empty() && v != "0");
         let subagent_events = mock_subagent
@@ -661,7 +661,7 @@ impl Harness for MockHarness {
                 };
                 let spawn = |id: &str, description: &str, prompt: &str| AgentEvent::ToolCall {
                     id: id.into(),
-                    call: zeron_proto::ToolCall::Unknown {
+                    call: zeren_proto::ToolCall::Unknown {
                         name: format!("Agent: {description}"),
                         input: Some(serde_json::json!({
                             "description": description,
@@ -720,7 +720,7 @@ impl Harness for MockHarness {
                         "mock-sub-1",
                         AgentEvent::ToolCall {
                             id: "sub1-grep".into(),
-                            call: zeron_proto::ToolCall::Exec {
+                            call: zeren_proto::ToolCall::Exec {
                                 command: "grep -rn fold_event_into_parts crates".into(),
                             },
                         },
@@ -759,8 +759,8 @@ impl Harness for MockHarness {
                         "mock-sub-2",
                         AgentEvent::ToolCall {
                             id: "sub2-burst".into(),
-                            call: zeron_proto::ToolCall::Exec {
-                                command: "cargo test -p zeron-doc cadence_burst -- --nocapture".into(),
+                            call: zeren_proto::ToolCall::Exec {
+                                command: "cargo test -p zeren-doc cadence_burst -- --nocapture".into(),
                             },
                         },
                     ),
@@ -788,8 +788,8 @@ impl Harness for MockHarness {
                         "mock-sub-2",
                         AgentEvent::ToolCall {
                             id: "sub2-steer-burst".into(),
-                            call: zeron_proto::ToolCall::Exec {
-                                command: "cargo test -p zeron-doc cadence_steer -- --nocapture"
+                            call: zeren_proto::ToolCall::Exec {
+                                command: "cargo test -p zeren-doc cadence_steer -- --nocapture"
                                     .into(),
                             },
                         },
@@ -822,7 +822,7 @@ impl Harness for MockHarness {
                 [
                     AgentEvent::ToolCall {
                         id: "mock-code-tool".into(),
-                        call: zeron_proto::ToolCall::Exec {
+                        call: zeren_proto::ToolCall::Exec {
                             command: "set -e\nfixture_in_original=0\ngrep -rn \"veil\" crates/ui/src | wc -l".into(),
                         },
                     },
@@ -839,7 +839,7 @@ impl Harness for MockHarness {
             })
             .into_iter()
             .flatten();
-        let mock_todo = std::env::var("ZERON_MOCK_TODO")
+        let mock_todo = std::env::var("ZEREN_MOCK_TODO")
             .ok()
             .is_some_and(|v| !v.is_empty() && v != "0");
         let todo_events = mock_todo
@@ -854,19 +854,19 @@ impl Harness for MockHarness {
                     "Run the unit tests",
                     "Write the design note",
                 ];
-                let list = |active: usize| zeron_proto::ToolCall::Todo {
+                let list = |active: usize| zeren_proto::ToolCall::Todo {
                     items: STEPS
                         .iter()
                         .enumerate()
                         .map(|(ix, text)| {
-                            zeron_proto::TodoItem::new(
+                            zeren_proto::TodoItem::new(
                                 *text,
                                 match ix.cmp(&active) {
-                                    std::cmp::Ordering::Less => zeron_proto::TodoStatus::Completed,
+                                    std::cmp::Ordering::Less => zeren_proto::TodoStatus::Completed,
                                     std::cmp::Ordering::Equal => {
-                                        zeron_proto::TodoStatus::InProgress
+                                        zeren_proto::TodoStatus::InProgress
                                     }
-                                    std::cmp::Ordering::Greater => zeron_proto::TodoStatus::Pending,
+                                    std::cmp::Ordering::Greater => zeren_proto::TodoStatus::Pending,
                                 },
                             )
                         })
@@ -913,7 +913,7 @@ impl Harness for MockHarness {
             .chain(tail.iter().cloned())
             .map(Ok)
             .collect();
-        let chunk_chars = std::env::var("ZERON_MOCK_CHARS")
+        let chunk_chars = std::env::var("ZEREN_MOCK_CHARS")
             .ok()
             .and_then(|v| v.parse::<usize>().ok())
             .filter(|&n| n > 0);
@@ -948,7 +948,7 @@ impl Harness for MockHarness {
                 })
                 .collect(),
         };
-        let sub_delay_ms = std::env::var("ZERON_MOCK_SUBAGENT_DELAY_MS")
+        let sub_delay_ms = std::env::var("ZEREN_MOCK_SUBAGENT_DELAY_MS")
             .ok()
             .and_then(|v| v.parse::<u64>().ok());
         if delay_ms == 0 && sub_delay_ms.is_none() {
@@ -986,14 +986,14 @@ const BACKGROUND_PROCESSES: [(&str, &str, &str, i64, &[&str]); 3] = [
     ),
     (
         "mock-bg-watch",
-        "cargo watch -x 'test -p zeron-doc'",
+        "cargo watch -x 'test -p zeren-doc'",
         "Re-run the doc tests on change",
         187,
         &[
-            "[Running 'cargo test -p zeron-doc']",
-            "   Compiling zeron-doc v0.2.129 (/work/crates/doc)",
+            "[Running 'cargo test -p zeren-doc']",
+            "   Compiling zeren-doc v0.2.129 (/work/crates/doc)",
             "    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.81s",
-            "     Running unittests src/lib.rs (target/debug/deps/zeron_doc-3f1c)",
+            "     Running unittests src/lib.rs (target/debug/deps/zeren_doc-3f1c)",
             "test result: ok. 412 passed; 0 failed; 0 ignored; finished in 1.92s",
             "[Finished running. Exit status: 0]",
         ],
@@ -1041,7 +1041,7 @@ fn background_run(
             tokio::time::sleep(pause).await;
             let _ = tx.send(AgentEvent::ToolCall {
                 id: format!("{id}-call"),
-                call: zeron_proto::ToolCall::Exec {
+                call: zeren_proto::ToolCall::Exec {
                     command: command.into(),
                 },
             });
@@ -1054,7 +1054,7 @@ fn background_run(
                 diff: None,
                 exit_code: None,
             });
-            listed.push(zeron_proto::BackgroundTask {
+            listed.push(zeren_proto::BackgroundTask {
                 id: id.into(),
                 command: command.into(),
                 description: Some(description.into()),
@@ -1158,7 +1158,7 @@ fn heard(words: &str, attached: &[String]) -> String {
 
 fn long_tool_mode() -> bool {
     cfg!(unix)
-        && std::env::var("ZERON_MOCK_LONG_TOOL")
+        && std::env::var("ZEREN_MOCK_LONG_TOOL")
             .ok()
             .is_some_and(|v| !v.is_empty() && v != "0")
 }
@@ -1174,11 +1174,11 @@ fn long_tool_run(
         turn,
         ..
     } = controls;
-    let secs: u64 = std::env::var("ZERON_MOCK_TOOL_SECS")
+    let secs: u64 = std::env::var("ZEREN_MOCK_TOOL_SECS")
         .ok()
         .and_then(|v| v.parse().ok())
         .unwrap_or(120);
-    let pid_dir = std::env::var_os("ZERON_MOCK_PID_DIR").map(std::path::PathBuf::from);
+    let pid_dir = std::env::var_os("ZEREN_MOCK_PID_DIR").map(std::path::PathBuf::from);
     let slug: String = first
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
@@ -1229,7 +1229,7 @@ fn long_tool_run(
                 let id = format!("mock-long-bg-{calls}");
                 let _ = tx.send(AgentEvent::ToolCall {
                     id: id.clone(),
-                    call: zeron_proto::ToolCall::Exec {
+                    call: zeren_proto::ToolCall::Exec {
                         command: "sleep 600 &".into(),
                     },
                 });
@@ -1251,7 +1251,7 @@ fn long_tool_run(
                     image_payloads: Vec::new(),
                     exit_code: None,
                 });
-                turn.set_background_processes(vec![zeron_proto::BackgroundTask {
+                turn.set_background_processes(vec![zeren_proto::BackgroundTask {
                     id: "mock-long-bg".into(),
                     command: "sleep 600".into(),
                     description: Some("A background process that outlives the turn".into()),
@@ -1267,7 +1267,7 @@ fn long_tool_run(
             let id = format!("mock-long-fg-{calls}");
             let _ = tx.send(AgentEvent::ToolCall {
                 id: id.clone(),
-                call: zeron_proto::ToolCall::Exec {
+                call: zeren_proto::ToolCall::Exec {
                     command: format!("sleep {secs}"),
                 },
             });
@@ -1394,7 +1394,7 @@ mod tests {
                 matches!(
                     event,
                     AgentEvent::ToolCall {
-                        call: zeron_proto::ToolCall::ReadFile { .. },
+                        call: zeren_proto::ToolCall::ReadFile { .. },
                         ..
                     }
                 )

@@ -25,7 +25,7 @@ function M.load(module: string): (any, string?)
 		return found, nil
 	end
 	local why = tostring(found)
-	print(`zeron-zgx: {module} didn't load: {why}`)
+	print(`zeren-zgx: {module} didn't load: {why}`)
 	failed(module, why)
 	return nil, why
 end
@@ -100,7 +100,7 @@ local Screen = ui.component(function(props: ScreenProps): Node
 		return node
 	end
 	local reason = tostring(node)
-	print(`zeron-zgx: {module} didn't build: {reason}`)
+	print(`zeren-zgx: {module} didn't build: {reason}`)
 	failed(module, reason)
 	return instead(name, module, reason)
 end)

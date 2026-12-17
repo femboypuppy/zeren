@@ -1733,7 +1733,7 @@ export const tryCarryReviewAcrossRebaseService = async (
     `carry:v2:${options.repo.toLowerCase()}:${options.prNumber}:${currentHeadSha}:${currentBaseSha}`
   );
   const reviewId = `rev_carry_${carryKeyHash.replace(/[^A-Za-z0-9]/g, "").slice(0, 20)}`;
-  const reviewMarker = `<!-- zeron-review-id:${reviewId} -->`;
+  const reviewMarker = `<!-- zeren-review-id:${reviewId} -->`;
 
   const carriedCoverage: ReviewCoverage = {
     requestedMode: priorCoverage?.requestedMode ?? priorMode,

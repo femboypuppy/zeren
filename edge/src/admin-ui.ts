@@ -44,11 +44,11 @@ const FALLBACK_HTML = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Zeron Admin</title>
+<title>Zeren Admin</title>
 </head>
 <body style="margin:0;background:#08080a;color:#ededef;font-family:-apple-system,BlinkMacSystemFont,sans-serif;display:grid;place-items:center;min-height:100vh">
 <div style="max-width:420px;padding:24px;border:1px solid rgba(255,255,255,.1);border-radius:10px;background:#0e0e10">
-  <h1 style="margin:0 0 8px;font-size:15px">Zeron Admin</h1>
+  <h1 style="margin:0 0 8px;font-size:15px">Zeren Admin</h1>
   <p style="margin:0;font-size:13px;color:rgba(237,237,239,.64)">Admin web assets are not attached to this environment. Run <code>npm run admin-assets</code> in <code>edge/</code>.</p>
 </div>
 </body>

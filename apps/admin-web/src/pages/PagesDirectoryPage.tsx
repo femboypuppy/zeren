@@ -386,7 +386,7 @@ export function PagesDirectoryPage(props: PagesDirectoryPageProps) {
                 <div class="empty-desc">
                   {hasActiveFilters()
                     ? "Try clearing your search or visibility filters."
-                    : "Publish editorial reports, postmortems, or interactive briefs from any agent connected to the Zeron Admin MCP."}
+                    : "Publish editorial reports, postmortems, or interactive briefs from any agent connected to the Zeren Admin MCP."}
                 </div>
                 <Show
                   when={!hasActiveFilters()}

@@ -12,7 +12,7 @@ function M.lead(icon: any): Node
 		items = "center",
 		justify = "center",
 		rounded = "$radius.lg",
-		bg = "$zeron.secondary.bg",
+		bg = "$zeren.secondary.bg",
 		color = "$text.secondary",
 		ds.Icon { name = icon, size = 16 },
 	}

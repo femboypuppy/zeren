@@ -1,8 +1,8 @@
 use futures::StreamExt;
 use std::time::Duration;
 use tokio::sync::{mpsc, oneshot};
-use zeron_harness::{CancellationToken, CursorHarness, Harness, RunControls, SteerMessage};
-use zeron_proto::{AgentEvent, DoneStatus, RunRequest, SandboxLevel};
+use zeren_harness::{CancellationToken, CursorHarness, Harness, RunControls, SteerMessage};
+use zeren_proto::{AgentEvent, DoneStatus, RunRequest, SandboxLevel};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
@@ -20,7 +20,7 @@ async fn main() -> anyhow::Result<()> {
         sandbox: SandboxLevel::DangerFullAccess, auto_approve: true,
         access: Default::default(), plan: false,
  code_mode: false,
- zeron_mcp_only: false,
+ zeren_mcp_only: false,
         attachments: vec![], worktree: None, resume: None,
         env: Default::default(),
         extra_mcp: Vec::new(),

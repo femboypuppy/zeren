@@ -35,7 +35,7 @@ local function about(e: state.Entry): string
 	if e.status and e.status.ok == false then
 		return e.status.message or ui.t("themes.page.needs_fixing"):get()
 	end
-	if e.id == "zeron" then
+	if e.id == "zeren" then
 		return ui.t("themes.page.about.default"):get()
 	end
 	local light, dark = state.has(e, "light") ~= nil, state.has(e, "dark") ~= nil
@@ -219,7 +219,7 @@ local function controls(e: state.Entry, now: State<any>): Node
 	end
 	local more: Node
 	if #groups == 0 then
-		more = ui.div { w = "$zeron.icon_button.sm", h = "$zeron.icon_button.sm", shrink = 0 }
+		more = ui.div { w = "$zeren.icon_button.sm", h = "$zeren.icon_button.sm", shrink = 0 }
 	else
 		local anchor = ds.IconButton {
 			icon = "more-horizontal",

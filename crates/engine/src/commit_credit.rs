@@ -85,7 +85,7 @@ impl CommitCredit {
     pub fn set(&self, enabled: bool) -> Result<CommitCreditStatus, EngineError> {
         if self.cloud {
             return Err(EngineError::Other(
-                "Cloud machines always credit Zeron in their commits.".into(),
+                "Cloud machines always credit Zeren in their commits.".into(),
             ));
         }
         let next = Stored { enabled };
@@ -143,8 +143,8 @@ fn add_git_config(env: &mut BTreeMap<String, String>, key: &str, value: &str) {
 fn wrapper_script() -> String {
     format!(
         r#"#!/bin/sh
-# Zeron: run this repository's own hook, then credit Zeron in the commit.
-# Written by the Zeron engine (commit_credit.rs); safe to delete.
+# Zeren: run this repository's own hook, then credit Zeren in the commit.
+# Written by the Zeren engine (commit_credit.rs); safe to delete.
 name=$(basename "$0")
 here=$(cd "$(dirname "$0")" && pwd -P)
 common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
@@ -222,7 +222,7 @@ mod tests {
     }
 
     #[test]
-    fn agent_commits_credit_zeron_and_keep_the_repositorys_hooks() {
+    fn agent_commits_credit_zeren_and_keep_the_repositorys_hooks() {
         let data = tempfile::tempdir().unwrap();
         let repo = tempfile::tempdir().unwrap();
         let none = BTreeMap::new();

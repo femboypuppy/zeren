@@ -4,10 +4,10 @@ use std::{
     sync::Arc,
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
-use zeron_harness::{
+use zeren_harness::{
     CatalogFailure, CatalogFailureCode, Harness, HarnessError, ModelCatalog, ModelContext,
 };
-use zeron_proto::Model;
+use zeren_proto::Model;
 
 const SCHEMA: u32 = 3;
 
@@ -250,7 +250,7 @@ async fn list_inner_with_claude_config(
             tracing::warn!(code = %failure.code, error = %failure, "Model discovery context unavailable");
             HarnessError::from(failure)
         })?;
-    if initial.is_none() && !force && harness.id() == zeron_proto::HarnessId::ClaudeCode {
+    if initial.is_none() && !force && harness.id() == zeren_proto::HarnessId::ClaudeCode {
         initial = harness
             .resolve_model_context(Duration::from_millis(1500))
             .await
@@ -260,7 +260,7 @@ async fn list_inner_with_claude_config(
                 HarnessError::from(failure)
             })?;
     }
-    if harness.id() == zeron_proto::HarnessId::ClaudeCode
+    if harness.id() == zeren_proto::HarnessId::ClaudeCode
         && initial.as_ref().is_some_and(|ctx| !ctx.cacheable)
     {
         let seed_root = root.to_path_buf();
@@ -283,7 +283,7 @@ async fn list_inner_with_claude_config(
         }
     }
     let Some(context) = initial else {
-        if harness.id() == zeron_proto::HarnessId::ClaudeCode {
+        if harness.id() == zeren_proto::HarnessId::ClaudeCode {
             let result = tokio::spawn({
                 let harness = harness.clone();
                 async move {
@@ -300,7 +300,7 @@ async fn list_inner_with_claude_config(
                 move || {
                     harness
                         .executable_path()
-                        .and_then(|path| zeron_harness::binary_version(&path))
+                        .and_then(|path| zeren_harness::binary_version(&path))
                 }
             })
             .await
@@ -483,7 +483,7 @@ async fn list_inner_with_claude_config(
         }
         Some(Ok(RefreshOutcome::Done(Ok(catalog)))) if !catalog.models.is_empty() => catalog,
         Some(Ok(RefreshOutcome::Done(Err(error)))) if !CatalogFailure::classify(&error).allows_stale() => {
-            if harness.id() == zeron_proto::HarnessId::ClaudeCode
+            if harness.id() == zeren_proto::HarnessId::ClaudeCode
                 && CatalogFailure::classify(&error) == CatalogFailureCode::AuthRequired
             {
                 ModelCatalog {
@@ -539,7 +539,7 @@ mod tests {
         forced: std::sync::atomic::AtomicBool,
         cached: std::sync::atomic::AtomicBool,
         failure: std::sync::Mutex<String>,
-        harness: zeron_proto::HarnessId,
+        harness: zeren_proto::HarnessId,
     }
     impl Probe {
         fn new() -> Arc<Self> {
@@ -550,14 +550,14 @@ mod tests {
                 forced: false.into(),
                 cached: false.into(),
                 failure: std::sync::Mutex::new("offline".into()),
-                harness: zeron_proto::HarnessId::Codex,
+                harness: zeren_proto::HarnessId::Codex,
             })
         }
     }
     use std::sync::atomic::Ordering::SeqCst;
     #[async_trait::async_trait]
     impl Harness for Probe {
-        fn id(&self) -> zeron_proto::HarnessId {
+        fn id(&self) -> zeren_proto::HarnessId {
             self.harness
         }
         fn display_name(&self) -> &str {
@@ -566,10 +566,10 @@ mod tests {
         fn supports_steering(&self) -> bool {
             false
         }
-        fn steering_mode(&self) -> zeron_proto::SteeringMode {
-            zeron_proto::SteeringMode::TurnBoundary
+        fn steering_mode(&self) -> zeren_proto::SteeringMode {
+            zeren_proto::SteeringMode::TurnBoundary
         }
-        fn reasoning_levels(&self) -> &[zeron_proto::ReasoningLevel] {
+        fn reasoning_levels(&self) -> &[zeren_proto::ReasoningLevel] {
             &[]
         }
         fn model_context(&self) -> Result<Option<ModelContext>, HarnessError> {
@@ -602,10 +602,10 @@ mod tests {
         }
         async fn run(
             &self,
-            _: zeron_proto::RunRequest,
-            _: zeron_harness::RunControls,
+            _: zeren_proto::RunRequest,
+            _: zeren_harness::RunControls,
         ) -> Result<
-            futures::stream::BoxStream<'static, Result<zeron_proto::AgentEvent, HarnessError>>,
+            futures::stream::BoxStream<'static, Result<zeren_proto::AgentEvent, HarnessError>>,
             HarnessError,
         > {
             unreachable!()
@@ -679,7 +679,7 @@ mod tests {
     async fn logged_out_claude_uses_curated_rows_instead_of_disk() {
         let dir = tempfile::tempdir().unwrap();
         let mut probe = Probe::new();
-        Arc::get_mut(&mut probe).unwrap().harness = zeron_proto::HarnessId::ClaudeCode;
+        Arc::get_mut(&mut probe).unwrap().harness = zeren_proto::HarnessId::ClaudeCode;
         list(dir.path(), probe.clone(), false).await.unwrap();
         probe.fail.store(true, SeqCst);
         *probe.failure.lock().unwrap() = "authentication required".into();
@@ -796,8 +796,8 @@ mod tests {
         }
         #[async_trait::async_trait]
         impl Harness for UnverifiedProbe {
-            fn id(&self) -> zeron_proto::HarnessId {
-                zeron_proto::HarnessId::ClaudeCode
+            fn id(&self) -> zeren_proto::HarnessId {
+                zeren_proto::HarnessId::ClaudeCode
             }
             fn display_name(&self) -> &str {
                 "Claude"
@@ -805,10 +805,10 @@ mod tests {
             fn supports_steering(&self) -> bool {
                 false
             }
-            fn steering_mode(&self) -> zeron_proto::SteeringMode {
-                zeron_proto::SteeringMode::TurnBoundary
+            fn steering_mode(&self) -> zeren_proto::SteeringMode {
+                zeren_proto::SteeringMode::TurnBoundary
             }
-            fn reasoning_levels(&self) -> &[zeron_proto::ReasoningLevel] {
+            fn reasoning_levels(&self) -> &[zeren_proto::ReasoningLevel] {
                 &[]
             }
             fn model_context(&self) -> Result<Option<ModelContext>, HarnessError> {
@@ -875,10 +875,10 @@ mod tests {
             }
             async fn run(
                 &self,
-                _: zeron_proto::RunRequest,
-                _: zeron_harness::RunControls,
+                _: zeren_proto::RunRequest,
+                _: zeren_harness::RunControls,
             ) -> Result<
-                futures::stream::BoxStream<'static, Result<zeron_proto::AgentEvent, HarnessError>>,
+                futures::stream::BoxStream<'static, Result<zeren_proto::AgentEvent, HarnessError>>,
                 HarnessError,
             > {
                 unreachable!()
@@ -1046,8 +1046,8 @@ mod tests {
         }
         #[async_trait::async_trait]
         impl Harness for RaceProbe {
-            fn id(&self) -> zeron_proto::HarnessId {
-                zeron_proto::HarnessId::ClaudeCode
+            fn id(&self) -> zeren_proto::HarnessId {
+                zeren_proto::HarnessId::ClaudeCode
             }
             fn display_name(&self) -> &str {
                 "Claude"
@@ -1055,10 +1055,10 @@ mod tests {
             fn supports_steering(&self) -> bool {
                 false
             }
-            fn steering_mode(&self) -> zeron_proto::SteeringMode {
-                zeron_proto::SteeringMode::TurnBoundary
+            fn steering_mode(&self) -> zeren_proto::SteeringMode {
+                zeren_proto::SteeringMode::TurnBoundary
             }
-            fn reasoning_levels(&self) -> &[zeron_proto::ReasoningLevel] {
+            fn reasoning_levels(&self) -> &[zeren_proto::ReasoningLevel] {
                 &[]
             }
             fn model_context(&self) -> Result<Option<ModelContext>, HarnessError> {
@@ -1095,10 +1095,10 @@ mod tests {
             }
             async fn run(
                 &self,
-                _: zeron_proto::RunRequest,
-                _: zeron_harness::RunControls,
+                _: zeren_proto::RunRequest,
+                _: zeren_harness::RunControls,
             ) -> Result<
-                futures::stream::BoxStream<'static, Result<zeron_proto::AgentEvent, HarnessError>>,
+                futures::stream::BoxStream<'static, Result<zeren_proto::AgentEvent, HarnessError>>,
                 HarnessError,
             > {
                 unreachable!()
@@ -1142,8 +1142,8 @@ mod tests {
         }
         #[async_trait::async_trait]
         impl Harness for OrderedCommitProbe {
-            fn id(&self) -> zeron_proto::HarnessId {
-                zeron_proto::HarnessId::ClaudeCode
+            fn id(&self) -> zeren_proto::HarnessId {
+                zeren_proto::HarnessId::ClaudeCode
             }
             fn display_name(&self) -> &str {
                 "Claude"
@@ -1151,10 +1151,10 @@ mod tests {
             fn supports_steering(&self) -> bool {
                 false
             }
-            fn steering_mode(&self) -> zeron_proto::SteeringMode {
-                zeron_proto::SteeringMode::TurnBoundary
+            fn steering_mode(&self) -> zeren_proto::SteeringMode {
+                zeren_proto::SteeringMode::TurnBoundary
             }
-            fn reasoning_levels(&self) -> &[zeron_proto::ReasoningLevel] {
+            fn reasoning_levels(&self) -> &[zeren_proto::ReasoningLevel] {
                 &[]
             }
             fn model_context(&self) -> Result<Option<ModelContext>, HarnessError> {
@@ -1191,10 +1191,10 @@ mod tests {
             }
             async fn run(
                 &self,
-                _: zeron_proto::RunRequest,
-                _: zeron_harness::RunControls,
+                _: zeren_proto::RunRequest,
+                _: zeren_harness::RunControls,
             ) -> Result<
-                futures::stream::BoxStream<'static, Result<zeron_proto::AgentEvent, HarnessError>>,
+                futures::stream::BoxStream<'static, Result<zeren_proto::AgentEvent, HarnessError>>,
                 HarnessError,
             > {
                 unreachable!()
@@ -1272,8 +1272,8 @@ mod tests {
         }
         #[async_trait::async_trait]
         impl Harness for PostCommitSwitchProbe {
-            fn id(&self) -> zeron_proto::HarnessId {
-                zeron_proto::HarnessId::ClaudeCode
+            fn id(&self) -> zeren_proto::HarnessId {
+                zeren_proto::HarnessId::ClaudeCode
             }
             fn display_name(&self) -> &str {
                 "Claude"
@@ -1281,10 +1281,10 @@ mod tests {
             fn supports_steering(&self) -> bool {
                 false
             }
-            fn steering_mode(&self) -> zeron_proto::SteeringMode {
-                zeron_proto::SteeringMode::TurnBoundary
+            fn steering_mode(&self) -> zeren_proto::SteeringMode {
+                zeren_proto::SteeringMode::TurnBoundary
             }
-            fn reasoning_levels(&self) -> &[zeron_proto::ReasoningLevel] {
+            fn reasoning_levels(&self) -> &[zeren_proto::ReasoningLevel] {
                 &[]
             }
             fn model_context(&self) -> Result<Option<ModelContext>, HarnessError> {
@@ -1303,10 +1303,10 @@ mod tests {
             }
             async fn run(
                 &self,
-                _: zeron_proto::RunRequest,
-                _: zeron_harness::RunControls,
+                _: zeren_proto::RunRequest,
+                _: zeren_harness::RunControls,
             ) -> Result<
-                futures::stream::BoxStream<'static, Result<zeron_proto::AgentEvent, HarnessError>>,
+                futures::stream::BoxStream<'static, Result<zeren_proto::AgentEvent, HarnessError>>,
                 HarnessError,
             > {
                 unreachable!()
@@ -1329,8 +1329,8 @@ mod tests {
         }
         #[async_trait::async_trait]
         impl Harness for VersionRaceProbe {
-            fn id(&self) -> zeron_proto::HarnessId {
-                zeron_proto::HarnessId::ClaudeCode
+            fn id(&self) -> zeren_proto::HarnessId {
+                zeren_proto::HarnessId::ClaudeCode
             }
             fn display_name(&self) -> &str {
                 "Claude"
@@ -1338,10 +1338,10 @@ mod tests {
             fn supports_steering(&self) -> bool {
                 false
             }
-            fn steering_mode(&self) -> zeron_proto::SteeringMode {
-                zeron_proto::SteeringMode::TurnBoundary
+            fn steering_mode(&self) -> zeren_proto::SteeringMode {
+                zeren_proto::SteeringMode::TurnBoundary
             }
-            fn reasoning_levels(&self) -> &[zeron_proto::ReasoningLevel] {
+            fn reasoning_levels(&self) -> &[zeren_proto::ReasoningLevel] {
                 &[]
             }
             fn executable_path(&self) -> Option<PathBuf> {
@@ -1366,10 +1366,10 @@ mod tests {
             }
             async fn run(
                 &self,
-                _: zeron_proto::RunRequest,
-                _: zeron_harness::RunControls,
+                _: zeren_proto::RunRequest,
+                _: zeren_harness::RunControls,
             ) -> Result<
-                futures::stream::BoxStream<'static, Result<zeron_proto::AgentEvent, HarnessError>>,
+                futures::stream::BoxStream<'static, Result<zeren_proto::AgentEvent, HarnessError>>,
                 HarnessError,
             > {
                 unreachable!()
@@ -1398,8 +1398,8 @@ mod tests {
         }
         #[async_trait::async_trait]
         impl Harness for BindingTransitionProbe {
-            fn id(&self) -> zeron_proto::HarnessId {
-                zeron_proto::HarnessId::ClaudeCode
+            fn id(&self) -> zeren_proto::HarnessId {
+                zeren_proto::HarnessId::ClaudeCode
             }
             fn display_name(&self) -> &str {
                 "Claude"
@@ -1407,10 +1407,10 @@ mod tests {
             fn supports_steering(&self) -> bool {
                 false
             }
-            fn steering_mode(&self) -> zeron_proto::SteeringMode {
-                zeron_proto::SteeringMode::TurnBoundary
+            fn steering_mode(&self) -> zeren_proto::SteeringMode {
+                zeren_proto::SteeringMode::TurnBoundary
             }
-            fn reasoning_levels(&self) -> &[zeron_proto::ReasoningLevel] {
+            fn reasoning_levels(&self) -> &[zeren_proto::ReasoningLevel] {
                 &[]
             }
             fn model_context(&self) -> Result<Option<ModelContext>, HarnessError> {
@@ -1455,10 +1455,10 @@ mod tests {
             }
             async fn run(
                 &self,
-                _: zeron_proto::RunRequest,
-                _: zeron_harness::RunControls,
+                _: zeren_proto::RunRequest,
+                _: zeren_harness::RunControls,
             ) -> Result<
-                futures::stream::BoxStream<'static, Result<zeron_proto::AgentEvent, HarnessError>>,
+                futures::stream::BoxStream<'static, Result<zeren_proto::AgentEvent, HarnessError>>,
                 HarnessError,
             > {
                 unreachable!()
@@ -1512,8 +1512,8 @@ mod tests {
         }
         #[async_trait::async_trait]
         impl Harness for OpaqueStartupProbe {
-            fn id(&self) -> zeron_proto::HarnessId {
-                zeron_proto::HarnessId::ClaudeCode
+            fn id(&self) -> zeren_proto::HarnessId {
+                zeren_proto::HarnessId::ClaudeCode
             }
             fn display_name(&self) -> &str {
                 "Claude"
@@ -1521,16 +1521,16 @@ mod tests {
             fn supports_steering(&self) -> bool {
                 false
             }
-            fn steering_mode(&self) -> zeron_proto::SteeringMode {
-                zeron_proto::SteeringMode::TurnBoundary
+            fn steering_mode(&self) -> zeren_proto::SteeringMode {
+                zeren_proto::SteeringMode::TurnBoundary
             }
-            fn reasoning_levels(&self) -> &[zeron_proto::ReasoningLevel] {
+            fn reasoning_levels(&self) -> &[zeren_proto::ReasoningLevel] {
                 &[]
             }
             fn model_context(&self) -> Result<Option<ModelContext>, HarnessError> {
                 let creds = self.credentials.lock().unwrap().clone();
                 if let Some((acct, org)) =
-                    zeron_harness::model_context::verified_claude_binding_for_test(&creds)
+                    zeren_harness::model_context::verified_claude_binding_for_test(&creds)
                 {
                     let org_tag = org.as_deref().unwrap_or("none");
                     Ok(Some(ModelContext {
@@ -1574,10 +1574,10 @@ mod tests {
             }
             async fn run(
                 &self,
-                _: zeron_proto::RunRequest,
-                _: zeron_harness::RunControls,
+                _: zeren_proto::RunRequest,
+                _: zeren_harness::RunControls,
             ) -> Result<
-                futures::stream::BoxStream<'static, Result<zeron_proto::AgentEvent, HarnessError>>,
+                futures::stream::BoxStream<'static, Result<zeren_proto::AgentEvent, HarnessError>>,
                 HarnessError,
             > {
                 unreachable!()
@@ -1602,11 +1602,11 @@ mod tests {
             }
             let slot = serde_json::json!({
                 "id": name,
-                "harness": zeron_proto::HarnessId::ClaudeCode,
+                "harness": zeren_proto::HarnessId::ClaudeCode,
                 "accountKey": account_key,
                 "profile": {
                     "email": format!("{account_key}@example.com"),
-                    "authKind": zeron_proto::AgentAuthKind::Oauth
+                    "authKind": zeren_proto::AgentAuthKind::Oauth
                 },
                 "credentials": {
                     "claudeAiOauth": {
@@ -1655,7 +1655,7 @@ mod tests {
             }
         });
         assert!(
-            zeron_harness::model_context::verified_claude_binding_for_test(&verified_creds)
+            zeren_harness::model_context::verified_claude_binding_for_test(&verified_creds)
                 .is_none()
         );
         std::fs::write(
@@ -1733,7 +1733,7 @@ mod tests {
             "slot whose organization scope differs from active config must not be seeded or hit disk cache"
         );
         assert!(
-            zeron_harness::model_context::verified_claude_binding_for_test(&mismatch_creds)
+            zeren_harness::model_context::verified_claude_binding_for_test(&mismatch_creds)
                 .is_none()
         );
 
@@ -1771,7 +1771,7 @@ mod tests {
             "unverified legacy slot must not be seeded"
         );
         assert!(
-            zeron_harness::model_context::verified_claude_binding_for_test(&legacy_creds).is_none()
+            zeren_harness::model_context::verified_claude_binding_for_test(&legacy_creds).is_none()
         );
     }
 }

@@ -35,7 +35,7 @@ fn path(data_dir: &Path) -> PathBuf {
 }
 
 pub fn load(data_dir: &Path) -> BackgroundSettings {
-    zeron_harness::bounded_file::read(&path(data_dir), 64 * 1024)
+    zeren_harness::bounded_file::read(&path(data_dir), 64 * 1024)
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or_default()

@@ -1,4 +1,4 @@
--- Each time a settings page opens, a visit (screens/visits, as setup's steps have them): what a page asks Zeron as it opens (your profile, the members, this Mac's
+-- Each time a settings page opens, a visit (screens/visits, as setup's steps have them): what a page asks Zeren as it opens (your profile, the members, this Mac's
 
 local route = require("@app/screens/shell/route")
 local Visits = require("@app/screens/visits")

@@ -114,7 +114,7 @@ route.open_session("chat-1")
 return ui.row {
 	w_full = true,
 	h_full = true,
-	bg = "$zeron.window",
+	bg = "$zeren.window",
 	ui.overlay {
 		id = "parity-page",
 		w = W,

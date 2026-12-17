@@ -1,7 +1,7 @@
 use futures::StreamExt;
 use tokio::sync::mpsc;
-use zeron_harness::{CancellationToken, Harness, OpencodeHarness, RunControls};
-use zeron_proto::{AgentEvent, RunRequest, SandboxLevel};
+use zeren_harness::{CancellationToken, Harness, OpencodeHarness, RunControls};
+use zeren_proto::{AgentEvent, RunRequest, SandboxLevel};
 
 #[tokio::main]
 async fn main() {
@@ -42,7 +42,7 @@ async fn main() {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         attachments: Vec::new(),
         resume: None,
         worktree: None,
@@ -70,7 +70,7 @@ async fn main() {
                         .into_iter()
                         .map(|question| {
                             eprintln!("PERMISSION Yes (once): {}", question.question);
-                            zeron_proto::UserInputAnswer {
+                            zeren_proto::UserInputAnswer {
                                 question_id: question.id,
                                 labels: vec!["Yes".into()],
                             }
@@ -135,9 +135,9 @@ async fn main() {
     };
     eprintln!("--- done: {status:?} text={text:?} tools={tools}");
     match status {
-        Some(zeron_proto::DoneStatus::Completed)
+        Some(zeren_proto::DoneStatus::Completed)
             if !expect_interrupt && !text.trim().is_empty() => {}
-        Some(zeron_proto::DoneStatus::Interrupted) if expect_interrupt => {}
+        Some(zeren_proto::DoneStatus::Interrupted) if expect_interrupt => {}
         _ => std::process::exit(1),
     }
 }

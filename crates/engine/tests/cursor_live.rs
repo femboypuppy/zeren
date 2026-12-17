@@ -1,15 +1,15 @@
 use std::{sync::Arc, time::Duration};
-use zeron_doc::{
+use zeren_doc::{
     MessagePart, MessageRole, MessageStatus, SessionCommandPayload, SessionMessageEntry,
 };
-use zeron_engine::{EngineCore, HarnessRegistry};
-use zeron_harness::CursorHarness;
-use zeron_proto::{HarnessId, RunRequest, SandboxLevel};
+use zeren_engine::{EngineCore, HarnessRegistry};
+use zeren_harness::CursorHarness;
+use zeren_proto::{HarnessId, RunRequest, SandboxLevel};
 
 const CHAT: &str = "cursor-live-audit";
 fn setup(path: &std::path::Path) -> EngineCore {
     assert!(
-        std::env::var_os("ZERON_CURSOR_STATE_DIR").is_some(),
+        std::env::var_os("ZEREN_CURSOR_STATE_DIR").is_some(),
         "use isolated Cursor state"
     );
     let registry = HarnessRegistry::new();
@@ -83,7 +83,7 @@ fn start(core: &EngineCore, cwd: &std::path::Path, prompt: String) {
                     access: Default::default(),
                     plan: false,
                     code_mode: false,
-                    zeron_mcp_only: false,
+                    zeren_mcp_only: false,
                     attachments: vec![],
                     worktree: None,
                     resume: None,
@@ -136,11 +136,11 @@ async fn remote_steer_batch_reaches_real_muse_with_every_message() {
         .unwrap()
         .as_millis() as i64;
     for (i, token) in tokens.iter().enumerate().skip(1) {
-        handle.doc().queue_command(&zeron_doc::SessionCommandEntry {
+        handle.doc().queue_command(&zeren_doc::SessionCommandEntry {
             id: format!("remote-{i}"),
             payload: SessionCommandPayload::Steer {prompt: format!("Remember {token}. Reply with the immediately previous user token and this token. Do not use tools."), message_id: Some(format!("message-{i}"))},
             issued_by: "remote-viewer".into(), issued_at: now + i as i64,
-            based_on: None, expires_at: None, status: zeron_doc::SessionCommandStatus::Pending, resolution: None,
+            based_on: None, expires_at: None, status: zeren_doc::SessionCommandStatus::Pending, resolution: None,
         }).unwrap();
     }
     core.doc_host.drain_commands(&handle).await;
@@ -196,7 +196,7 @@ async fn send_now_keeps_the_interrupted_user_message() {
 #[tokio::test]
 #[ignore = "real authenticated Muse Spark; consumes quota"]
 async fn send_now_during_startup_keeps_the_interrupted_user_message() {
-    let rounds = std::env::var("ZERON_CURSOR_EARLY_ROUNDS")
+    let rounds = std::env::var("ZEREN_CURSOR_EARLY_ROUNDS")
         .ok()
         .map(|v| v.parse::<usize>().unwrap())
         .unwrap_or(1);
@@ -257,7 +257,7 @@ async fn send_now_recall(stage: u8) {
                     .ok()
                     .is_some_and(|(events, _)| {
                         events.iter().any(|e| {
-                            matches!(e.event, zeron_proto::AgentEvent::SessionStarted { .. })
+                            matches!(e.event, zeren_proto::AgentEvent::SessionStarted { .. })
                         })
                     })
             },
@@ -328,7 +328,7 @@ async fn startup_steering_burst_retains_all_interrupted_messages() {
                     .unwrap()
                     .0
                     .iter()
-                    .filter(|e| matches!(e.event, zeron_proto::AgentEvent::SessionStarted { .. }))
+                    .filter(|e| matches!(e.event, zeren_proto::AgentEvent::SessionStarted { .. }))
                     .count()
                     == i + 1
             },

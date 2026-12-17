@@ -3,8 +3,8 @@ use std::{
     sync::{Arc, Mutex},
     time::Duration,
 };
-use zeron_preview::{PreviewService, Scope};
-use zeron_proto::{ORIGIN_ENV, chat_origin, terminal_origin};
+use zeren_preview::{PreviewService, Scope};
+use zeren_proto::{ORIGIN_ENV, chat_origin, terminal_origin};
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 struct Child(std::process::Child);
 impl Drop for Child {
@@ -112,7 +112,7 @@ async fn only_agent_started_http_processes_are_exposed_and_removals_are_live() {
     tokio::time::sleep(Duration::from_secs(5)).await;
     wait(&service, Some(local.0.id())).await;
     let found = &service.catalog().snapshot().services[0];
-    assert!(found.zeron_owned);
+    assert!(found.zeren_owned);
     assert_eq!(found.chat_id.as_deref(), Some(chat_a.as_str()));
     assert_eq!(std::path::Path::new(&found.cwd), a.canonicalize().unwrap());
     assert!(found.started_at > 0);

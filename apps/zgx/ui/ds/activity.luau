@@ -341,7 +341,7 @@ local function thought_row(
 	resized: ((size: { w: number, h: number }) -> ())?
 ): Node
 	local id = key_of(now())
-	local line = ui.theme.get("zeron.prose.small.line") :: number
+	local line = ui.theme.get("zeren.prose.small.line") :: number
 	local folded_h = THOUGHT_LINES * line
 	local body = ui.ref()
 	local function is_open(): boolean
@@ -400,7 +400,7 @@ local function thought_row(
 			pointer_events = "none",
 			draw = function(c, _, h)
 				if below() then
-					c:rect(TRUNK - 0.5, 0, 1, h, "$zeron.tree")
+					c:rect(TRUNK - 0.5, 0, 1, h, "$zeren.tree")
 				end
 			end,
 		},
@@ -618,7 +618,7 @@ local function row(
 			w_full = true,
 			min_w = 0,
 			h = ROW - 2,
-			pl = "$zeron.space.snug",
+			pl = "$zeren.space.snug",
 			pr = "$space.2",
 			gap = "$space.2",
 			items = "center",
@@ -753,7 +753,7 @@ local function row(
 			w_full = true,
 			min_w = 0,
 			h = ROW - 2,
-			pl = "$zeron.space.snug",
+			pl = "$zeren.space.snug",
 			pr = "$space.1",
 			gap = "$space.2",
 			items = "center",
@@ -858,14 +858,14 @@ local function row(
 			w = BRANCH_END + 1,
 			pointer_events = "none",
 			draw = function(c, _, h)
-				c:fill(branch_of(h, below()), "$zeron.tree")
+				c:fill(branch_of(h, below()), "$zeren.tree")
 			end,
 		},
 		ui.column {
 			w_full = true,
 			pl = ui.raw(BRANCH_END, "past the tree's branch"),
 			pb = function(): string | number
-				return if showing() then "$zeron.space.tight" else 0
+				return if showing() then "$zeren.space.tight" else 0
 			end,
 			ui.column {
 				w_full = true,
@@ -874,10 +874,10 @@ local function row(
 				overflow = "hidden",
 				border = 1,
 				border_color = function(): string
-					return if showing() then "$zeron.prose.code.edge" else "#00000000"
+					return if showing() then "$zeren.prose.code.edge" else "#00000000"
 				end,
 				bg = function(): string
-					return if showing() then "$zeron.prose.code.bg" else "#00000000"
+					return if showing() then "$zeren.prose.code.bg" else "#00000000"
 				end,
 				if t.kind == "exec"
 					then ui.show(showing, expanded_exec_header, standard_header)
@@ -1117,7 +1117,7 @@ return ui.component(function(props: Props): Node
 		local listed: { string } = {}
 		local arriving: { [string]: boolean } = {}
 		local was_mounted = false
-		local line = ui.theme.get("zeron.prose.small.line") :: number
+		local line = ui.theme.get("zeren.prose.small.line") :: number
 		local first_folded = THOUGHT_LINES * line + (ROW - line)
 		local function height_of(t: Tool): number
 			local h = MEASURED[`{own_key}:{key_of(t)}`]

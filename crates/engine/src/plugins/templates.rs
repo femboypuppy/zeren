@@ -4,8 +4,8 @@ use std::path::{Component, Path, PathBuf};
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-pub const ZERON: &str = "zeron";
-pub const ZERON_DIR: &str = ".zeron";
+pub const ZEREN: &str = "zeren";
+pub const ZEREN_DIR: &str = ".zeren";
 pub const MANIFEST: &str = "zeron-template.json";
 pub const HASHES: &str = ".hashes.json";
 pub const CATALOG: &str = ".catalog.json";
@@ -17,7 +17,7 @@ pub const PREVIEW: &str = "preview.png";
 pub const REMOVED: &str = ".removed";
 const LUAURC: &str = ".luaurc";
 
-const NOT_SET_UP: &str = "Zeron hasn't set up its templates yet. Open Zeron once, then try again.";
+const NOT_SET_UP: &str = "Zeren hasn't set up its templates yet. Open Zeren once, then try again.";
 
 pub const MAP: &str = "\
 app.luau is the root: it builds the window from the rest.
@@ -27,9 +27,9 @@ screens/files is the files pane.
 ds/ is the design system: tokens.luau, themes/*.json, and the components.
 assets/ holds icons and art.
 Elements are named by id and class (id = \"…\", class = \"…\"): plugins place their nodes by those (describe_elements lists them), so keep the names to keep plugins working.
-screens/plugins and account/ always load Zeron's own, whatever the template has.
-Each saved edit shows live while Zeron is open and this template is in use.
-A file with an error falls back to Zeron's own for that file; template_status gives the error.";
+screens/plugins and account/ always load Zeren's own, whatever the template has.
+Each saved edit shows live while Zeren is open and this template is in use.
+A file with an error falls back to Zeren's own for that file; template_status gives the error.";
 
 #[derive(Debug, Default, Deserialize)]
 struct Manifest {
@@ -42,7 +42,7 @@ struct Manifest {
     #[serde(default)]
     version: Option<String>,
     #[serde(default)]
-    zeron_version: Option<String>,
+    zeren_version: Option<String>,
     #[serde(default)]
     builtin_template: Option<String>,
 }
@@ -65,7 +65,7 @@ pub fn valid_id(id: &str) -> bool {
 }
 
 pub fn inside(dir: &Path, rel: &str) -> Option<PathBuf> {
-    if !zeron_plugin_guard::path::is_safe(rel) {
+    if !zeren_plugin_guard::path::is_safe(rel) {
         return None;
     }
     let path = Path::new(rel);
@@ -110,17 +110,17 @@ fn is_real_dir(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|m| m.is_dir())
 }
 
-fn zeron_dir(dir: &Path) -> Result<PathBuf, String> {
-    let zeron = dir.join(ZERON_DIR);
-    if zeron.is_dir() {
-        Ok(zeron)
+fn zeren_dir(dir: &Path) -> Result<PathBuf, String> {
+    let zeren = dir.join(ZEREN_DIR);
+    if zeren.is_dir() {
+        Ok(zeren)
     } else {
         Err(NOT_SET_UP.into())
     }
 }
 
 pub(super) fn template_dir(dir: &Path, id: &str) -> Option<PathBuf> {
-    if !valid_id(id) || id == ZERON {
+    if !valid_id(id) || id == ZEREN {
         return None;
     }
     let path = dir.join(id);
@@ -174,8 +174,8 @@ pub fn app_files(root: &Path, skip: &[&str]) -> Vec<String> {
     out
 }
 
-fn zeron_files(zeron: &Path) -> Vec<String> {
-    app_files(zeron, &[MANIFEST, HASHES, CATALOG])
+fn zeren_files(zeren: &Path) -> Vec<String> {
+    app_files(zeren, &[MANIFEST, HASHES, CATALOG])
 }
 
 pub(super) fn own_files(template: &Path) -> Vec<String> {
@@ -189,7 +189,7 @@ pub fn active(dir: &Path) -> String {
     if template_dir(dir, &id).is_some() {
         id
     } else {
-        ZERON.into()
+        ZEREN.into()
     }
 }
 
@@ -252,11 +252,11 @@ fn entry(
     id: &str,
     folder: &Path,
     active: &str,
-    zeron_version: &str,
+    zeren_version: &str,
 ) -> Value {
     let manifest: Manifest = read_json(&folder.join(MANIFEST));
-    let builtin = id == ZERON || official(id, folder, &manifest);
-    let made_for = manifest.zeron_version.clone().unwrap_or_default();
+    let builtin = id == ZEREN || official(id, folder, &manifest);
+    let made_for = manifest.zeren_version.clone().unwrap_or_default();
     let health = health(dir, id);
     let (status, error) = if let Some(root) = health.root {
         ("broken", Some(root))
@@ -267,7 +267,7 @@ fn entry(
             n => format!("{rel}: {error} (and {n} more)"),
         };
         ("errors", Some(error))
-    } else if !builtin && version_out_of_date(&made_for, zeron_version) {
+    } else if !builtin && version_out_of_date(&made_for, zeren_version) {
         ("out_of_date", None)
     } else {
         ("ok", None)
@@ -278,7 +278,7 @@ fn entry(
         "description": manifest.description.unwrap_or_default(),
         "author": manifest.author.unwrap_or_default(),
         "version": manifest.version.unwrap_or_default(),
-        "zeron_version": made_for,
+        "zeren_version": made_for,
         "builtin": builtin,
         "active": id == active,
         "status": status,
@@ -298,10 +298,10 @@ fn entry(
 }
 
 pub fn list(dir: &Path) -> Result<Value, String> {
-    let zeron = zeron_dir(dir)?;
+    let zeren = zeren_dir(dir)?;
     let active = active(dir);
-    let zeron_manifest: Manifest = read_json(&zeron.join(MANIFEST));
-    let now = zeron_manifest.zeron_version.unwrap_or_default();
+    let zeren_manifest: Manifest = read_json(&zeren.join(MANIFEST));
+    let now = zeren_manifest.zeren_version.unwrap_or_default();
     let mut rest: Vec<Value> = installed(dir)
         .into_iter()
         .map(|id| {
@@ -318,7 +318,7 @@ pub fn list(dir: &Path) -> Result<Value, String> {
         };
         key(a).cmp(&key(b))
     });
-    let mut templates = vec![entry(dir, ZERON, &zeron, &active, &now)];
+    let mut templates = vec![entry(dir, ZEREN, &zeren, &active, &now)];
     templates.extend(rest);
     Ok(json!({ "dir": dir.display().to_string(), "active": active, "templates": templates }))
 }
@@ -334,12 +334,12 @@ fn copy_file(from_root: &Path, to_root: &Path, rel: &str) -> Result<(), String> 
     std::fs::write(&to, bytes).map_err(|e| format!("Couldn't copy {rel}: {e}"))
 }
 
-fn fill(tmp: &Path, zeron: &Path, from: Option<&Path>, id: &str, name: &str, guide: &Path) -> Result<(), String> {
-    let zeron_manifest: Manifest = read_json(&zeron.join(MANIFEST));
-    let hashes: BTreeMap<String, String> = read_json(&zeron.join(HASHES));
+fn fill(tmp: &Path, zeren: &Path, from: Option<&Path>, id: &str, name: &str, guide: &Path) -> Result<(), String> {
+    let zeren_manifest: Manifest = read_json(&zeren.join(MANIFEST));
+    let hashes: BTreeMap<String, String> = read_json(&zeren.join(HASHES));
     let mut base = BTreeMap::new();
-    for rel in zeron_files(zeron) {
-        copy_file(zeron, tmp, &rel)?;
+    for rel in zeren_files(zeren) {
+        copy_file(zeren, tmp, &rel)?;
         if let Some(hash) = hashes.get(&rel) {
             base.insert(rel, hash.clone());
         }
@@ -360,7 +360,7 @@ fn fill(tmp: &Path, zeron: &Path, from: Option<&Path>, id: &str, name: &str, gui
         "description": "",
         "author": "you",
         "version": "1.0.0",
-        "zeron_version": zeron_manifest.zeron_version.unwrap_or_default(),
+        "zeren_version": zeren_manifest.zeren_version.unwrap_or_default(),
     });
     let pretty = |v: &Value| serde_json::to_vec_pretty(v).unwrap_or_default();
     std::fs::write(tmp.join(MANIFEST), pretty(&manifest))
@@ -377,8 +377,8 @@ pub fn create(dir: &Path, id: &str, name: &str, from: Option<&str>, guide: &Path
             "{id:?} can't be a template's id: use 2 to 40 lowercase letters, digits and dashes, starting with a letter or digit."
         ));
     }
-    if id == ZERON {
-        return Err("zeron is the default template's id. Pick another one.".into());
+    if id == ZEREN {
+        return Err("zeren is the default template's id. Pick another one.".into());
     }
     let target = dir.join(id);
     if std::fs::symlink_metadata(&target).is_ok() {
@@ -386,12 +386,12 @@ pub fn create(dir: &Path, id: &str, name: &str, from: Option<&str>, guide: &Path
             "There's already a template {id}. Pick another id, or delete it first."
         ));
     }
-    let zeron = zeron_dir(dir)?;
+    let zeren = zeren_dir(dir)?;
     let from = from
         .map(str::trim)
         .filter(|f| !f.is_empty())
-        .unwrap_or(ZERON);
-    let from_dir = if from == ZERON {
+        .unwrap_or(ZEREN);
+    let from_dir = if from == ZEREN {
         None
     } else {
         Some(
@@ -408,7 +408,7 @@ pub fn create(dir: &Path, id: &str, name: &str, from: Option<&str>, guide: &Path
     let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(&tmp)
         .map_err(|e| format!("Couldn't make the template's folder: {e}"))?;
-    let made = fill(&tmp, &zeron, from_dir.as_deref(), id, name, guide).and_then(|()| {
+    let made = fill(&tmp, &zeren, from_dir.as_deref(), id, name, guide).and_then(|()| {
         std::fs::rename(&tmp, &target)
             .map_err(|e| format!("Couldn't put the template in place: {e}"))
     });
@@ -426,7 +426,7 @@ pub fn create(dir: &Path, id: &str, name: &str, from: Option<&str>, guide: &Path
 
 pub fn use_template(dir: &Path, id: &str, by: Option<&Value>) -> Result<Value, String> {
     let id = id.trim();
-    if id != ZERON && template_dir(dir, id).is_none() {
+    if id != ZEREN && template_dir(dir, id).is_none() {
         return Err(format!(
             "There's no template {id}. list_templates names them."
         ));
@@ -443,7 +443,7 @@ pub fn use_template(dir: &Path, id: &str, by: Option<&Value>) -> Result<Value, S
         }
     }
     set_active(dir, id)?;
-    let mut reply = json!({ "active": id, "preview": id != ZERON });
+    let mut reply = json!({ "active": id, "preview": id != ZEREN });
     if let Some(by) = by {
         reply["by"] = by.clone();
     }
@@ -451,16 +451,16 @@ pub fn use_template(dir: &Path, id: &str, by: Option<&Value>) -> Result<Value, S
 }
 
 pub fn status(dir: &Path, id: &str) -> Result<Value, String> {
-    let zeron = zeron_dir(dir)?;
-    let folder = if id == ZERON {
-        zeron.clone()
+    let zeren = zeren_dir(dir)?;
+    let folder = if id == ZEREN {
+        zeren.clone()
     } else {
         template_dir(dir, id)
             .ok_or_else(|| format!("There's no template {id}. list_templates names them."))?
     };
     let health = health(dir, id);
-    let theirs = zeron_files(&zeron);
-    let (files, inherits, stale) = if id == ZERON {
+    let theirs = zeren_files(&zeren);
+    let (files, inherits, stale) = if id == ZEREN {
         (theirs.len(), 0, Vec::new())
     } else {
         let mine = own_files(&folder);
@@ -468,7 +468,7 @@ pub fn status(dir: &Path, id: &str) -> Result<Value, String> {
             .iter()
             .filter(|rel| mine.binary_search(rel).is_err())
             .count();
-        let hashes: BTreeMap<String, String> = read_json(&zeron.join(HASHES));
+        let hashes: BTreeMap<String, String> = read_json(&zeren.join(HASHES));
         (mine.len(), inherits, out_of_date(&folder, &hashes))
     };
     let mut out = json!({
@@ -486,7 +486,7 @@ pub fn status(dir: &Path, id: &str) -> Result<Value, String> {
 }
 
 pub fn delete(dir: &Path, id: &str) -> Result<Value, String> {
-    if id == ZERON {
+    if id == ZEREN {
         return Err("The default template can't be deleted.".into());
     }
     let folder = template_dir(dir, id)
@@ -494,7 +494,7 @@ pub fn delete(dir: &Path, id: &str) -> Result<Value, String> {
     let manifest: Manifest = read_json(&folder.join(MANIFEST));
     if official(id, &folder, &manifest) {
         let name = manifest.name.unwrap_or_else(|| id.to_owned());
-        return Err(format!("{name} comes with Zeron and can't be deleted."));
+        return Err(format!("{name} comes with Zeren and can't be deleted."));
     }
     let was_active = active(dir) == id;
     let removed = dir.join(REMOVED);
@@ -508,14 +508,14 @@ pub fn delete(dir: &Path, id: &str) -> Result<Value, String> {
     }
     std::fs::rename(&folder, &to).map_err(|e| format!("Couldn't set {id} aside: {e}"))?;
     if was_active {
-        set_active(dir, ZERON)?;
+        set_active(dir, ZEREN)?;
     }
     Ok(json!({ "deleted": id, "active": active(dir) }))
 }
 
 pub fn describe(dir: &Path) -> Result<Value, String> {
-    let zeron = zeron_dir(dir)?;
-    let catalog: BTreeMap<String, Value> = read_json(&zeron.join(CATALOG));
+    let zeren = zeren_dir(dir)?;
+    let catalog: BTreeMap<String, Value> = read_json(&zeren.join(CATALOG));
     let screens = catalog
         .get("screens")
         .cloned()
@@ -541,9 +541,9 @@ mod tests {
         std::fs::write(path, text).unwrap();
     }
 
-    fn with_zeron(name: &str) -> PathBuf {
+    fn with_zeren(name: &str) -> PathBuf {
         let d = dir(name);
-        let z = d.join(ZERON_DIR);
+        let z = d.join(ZEREN_DIR);
         write(&z.join("app.luau"), "-- app");
         write(&z.join(".luaurc"), "{}");
         write(&z.join("screens/shell/sidebar.luau"), "-- sidebar");
@@ -552,7 +552,7 @@ mod tests {
         write(&z.join("ds/.DS_Store"), "junk");
         write(
             &z.join(MANIFEST),
-            r#"{"id":"zeron","name":"Zeron","description":"Zeron's own.","author":"Zeron","version":"1","zeron_version":"0.9.0"}"#,
+            r#"{"id":"zeren","name":"Zeren","description":"Zeren's own.","author":"Zeren","version":"1","zeren_version":"0.9.0"}"#,
         );
         write(
             &z.join(HASHES),
@@ -565,8 +565,8 @@ mod tests {
         d
     }
 
-    fn zeron_hashes(d: &Path, json: &str) {
-        write(&d.join(ZERON_DIR).join(HASHES), json);
+    fn zeren_hashes(d: &Path, json: &str) {
+        write(&d.join(ZEREN_DIR).join(HASHES), json);
     }
 
     fn ids(list: &Value) -> Vec<String> {
@@ -579,25 +579,25 @@ mod tests {
     }
 
     #[test]
-    fn plugins_templates_list_puts_zeron_first() {
-        let d = with_zeron("list");
+    fn plugins_templates_list_puts_zeren_first() {
+        let d = with_zeren("list");
         create(&d, "zz-top", "Alpha", None, Path::new("docs/templates.md")).unwrap();
         create(&d, "aaa", "Zulu", None, Path::new("docs/templates.md")).unwrap();
         write(&d.join("aaa").join(PREVIEW), "png");
         let list = list(&d).unwrap();
-        assert_eq!(ids(&list), ["zeron", "zz-top", "aaa"]);
-        assert_eq!(list["active"], "zeron");
+        assert_eq!(ids(&list), ["zeren", "zz-top", "aaa"]);
+        assert_eq!(list["active"], "zeren");
         assert_eq!(list["dir"], d.display().to_string());
-        let zeron = &list["templates"][0];
-        assert_eq!(zeron["builtin"], true);
-        assert_eq!(zeron["active"], true);
-        assert_eq!(zeron["name"], "Zeron");
-        assert_eq!(zeron["status"], "ok");
-        assert_eq!(zeron["dir"], d.join(ZERON_DIR).display().to_string());
+        let zeren = &list["templates"][0];
+        assert_eq!(zeren["builtin"], true);
+        assert_eq!(zeren["active"], true);
+        assert_eq!(zeren["name"], "Zeren");
+        assert_eq!(zeren["status"], "ok");
+        assert_eq!(zeren["dir"], d.join(ZEREN_DIR).display().to_string());
         let aaa = &list["templates"][2];
         assert_eq!(aaa["builtin"], false);
         assert_eq!(aaa["author"], "you");
-        assert_eq!(aaa["zeron_version"], "0.9.0");
+        assert_eq!(aaa["zeren_version"], "0.9.0");
         assert_eq!(
             aaa["preview"],
             d.join("aaa").join(PREVIEW).display().to_string()
@@ -607,13 +607,13 @@ mod tests {
         assert!(
             super::list(&dir("list-empty"))
                 .unwrap_err()
-                .contains("Open Zeron once")
+                .contains("Open Zeren once")
         );
     }
 
     #[test]
-    fn plugins_templates_create_from_zeron_is_a_full_copy() {
-        let d = with_zeron("create");
+    fn plugins_templates_create_from_zeren_is_a_full_copy() {
+        let d = with_zeren("create");
         let made = create(&d, "mine", "Mine", None, Path::new("docs/templates.md")).unwrap();
         let t = d.join("mine");
         assert_eq!(made["id"], "mine");
@@ -644,7 +644,7 @@ mod tests {
             serde_json::from_slice(&std::fs::read(t.join(MANIFEST)).unwrap()).unwrap();
         assert_eq!(
             manifest,
-            json!({ "id": "mine", "name": "Mine", "description": "", "author": "you", "version": "1.0.0", "zeron_version": "0.9.0" })
+            json!({ "id": "mine", "name": "Mine", "description": "", "author": "you", "version": "1.0.0", "zeren_version": "0.9.0" })
         );
         let base: Value = serde_json::from_slice(&std::fs::read(t.join(BASE)).unwrap()).unwrap();
         assert_eq!(base["app.luau"], "a1");
@@ -664,7 +664,7 @@ mod tests {
 
     #[test]
     fn plugins_templates_create_from_another_overlays_it() {
-        let d = with_zeron("overlay");
+        let d = with_zeren("overlay");
         create(&d, "first", "First", None, Path::new("docs/templates.md")).unwrap();
         let first = d.join("first");
         write(&first.join("app.luau"), "-- first's app");
@@ -709,7 +709,7 @@ mod tests {
 
     #[test]
     fn plugins_templates_bad_and_taken_ids_are_refused() {
-        let d = with_zeron("ids");
+        let d = with_zeren("ids");
         for bad in [
             "",
             "a",
@@ -723,7 +723,7 @@ mod tests {
         ] {
             assert!(create(&d, bad, "Bad", None, Path::new("docs/templates.md")).is_err(), "{bad:?}");
         }
-        assert!(create(&d, "zeron", "Zeron", None, Path::new("docs/templates.md")).is_err());
+        assert!(create(&d, "zeren", "Zeren", None, Path::new("docs/templates.md")).is_err());
         assert!(valid_id("ab") && valid_id(&"x".repeat(40)) && valid_id("0-day"));
         create(&d, "mine", "Mine", None, Path::new("docs/templates.md")).unwrap();
         assert!(
@@ -736,7 +736,7 @@ mod tests {
 
     #[test]
     fn plugins_templates_use_writes_active() {
-        let d = with_zeron("use");
+        let d = with_zeren("use");
         create(&d, "mine", "Mine", None, Path::new("docs/templates.md")).unwrap();
         assert_eq!(
             use_template(&d, "mine", None).unwrap(),
@@ -754,17 +754,17 @@ mod tests {
 
         let bare = dir("use-bare");
         assert_eq!(
-            use_template(&bare, "zeron", None).unwrap(),
-            json!({ "active": "zeron", "preview": false })
+            use_template(&bare, "zeren", None).unwrap(),
+            json!({ "active": "zeren", "preview": false })
         );
-        assert_eq!(std::fs::read_to_string(bare.join(ACTIVE)).unwrap(), "zeron");
+        assert_eq!(std::fs::read_to_string(bare.join(ACTIVE)).unwrap(), "zeren");
         std::fs::write(bare.join(ACTIVE), "  \n").unwrap();
-        assert_eq!(active(&bare), "zeron");
+        assert_eq!(active(&bare), "zeren");
     }
 
     #[test]
     fn plugins_templates_status_reports_errors_staleness_and_inheritance() {
-        let d = with_zeron("status");
+        let d = with_zeren("status");
         create(&d, "mine", "Mine", None, Path::new("docs/templates.md")).unwrap();
         create(&d, "slim", "Slim", None, Path::new("docs/templates.md")).unwrap();
         create(&d, "dead", "Dead", None, Path::new("docs/templates.md")).unwrap();
@@ -772,7 +772,7 @@ mod tests {
         use_template(&d, "mine", None).unwrap();
         write(
             &d.join("slim").join(MANIFEST),
-            r#"{"id":"slim","name":"Slim","author":"you","version":"1.0.0","zeron_version":"0.8.0"}"#,
+            r#"{"id":"slim","name":"Slim","author":"you","version":"1.0.0","zeren_version":"0.8.0"}"#,
         );
         for rel in ["ds/tokens.luau", "screens/chat/init.luau", ".luaurc"] {
             std::fs::remove_file(d.join("slim").join(rel)).unwrap();
@@ -781,7 +781,7 @@ mod tests {
             &d.join(STATUS),
             r#"{"mine":{"files":{"screens/shell/sidebar.luau":"sidebar.luau:3: attempt to index nil"}},"dead":{"root":"app.luau:1: syntax error"}}"#,
         );
-        zeron_hashes(
+        zeren_hashes(
             &d,
             r#"{"app.luau":"a1",".luaurc":"r1","screens/shell/sidebar.luau":"s2","ds/tokens.luau":"t2"}"#,
         );
@@ -811,9 +811,9 @@ mod tests {
             status(&d, "dead").unwrap()["root_error"],
             "app.luau:1: syntax error"
         );
-        let zeron = status(&d, "zeron").unwrap();
+        let zeren = status(&d, "zeren").unwrap();
         assert_eq!(
-            (zeron["files"].as_u64(), zeron["inherits"].as_u64()),
+            (zeren["files"].as_u64(), zeren["inherits"].as_u64()),
             (Some(5), Some(0))
         );
         assert!(status(&d, "nope").is_err());
@@ -838,30 +838,30 @@ mod tests {
                 .contains("attempt to index nil")
         );
         assert_eq!(of("slim")["status"], "out_of_date");
-        assert_eq!(of("slim")["zeron_version"], "0.8.0");
+        assert_eq!(of("slim")["zeren_version"], "0.8.0");
         assert_eq!(of("fresh")["status"], "ok");
         assert_eq!(
             status(&d, "fresh").unwrap()["out_of_date"],
             json!(["ds/tokens.luau", "screens/shell/sidebar.luau"])
         );
-        assert_eq!(of("zeron")["status"], "ok");
+        assert_eq!(of("zeren")["status"], "ok");
         assert!(version_out_of_date("0.8.0", "0.9.0"));
         assert!(!version_out_of_date("", "0.9.0") && !version_out_of_date("0.0.0", "0.9.0"));
     }
 
     #[test]
     fn plugins_templates_delete_sets_aside_and_resets_active() {
-        let d = with_zeron("delete");
+        let d = with_zeren("delete");
         create(&d, "mine", "Mine", None, Path::new("docs/templates.md")).unwrap();
         create(&d, "other", "Other", None, Path::new("docs/templates.md")).unwrap();
         use_template(&d, "mine", None).unwrap();
         assert!(
-            delete(&d, "zeron")
+            delete(&d, "zeren")
                 .unwrap_err()
                 .contains("can't be deleted")
         );
         assert!(delete(&d, "nope").is_err());
-        assert!(delete(&d, "../.zeron").is_err());
+        assert!(delete(&d, "../.zeren").is_err());
 
         assert_eq!(
             delete(&d, "other").unwrap(),
@@ -869,9 +869,9 @@ mod tests {
         );
         assert_eq!(
             delete(&d, "mine").unwrap(),
-            json!({ "deleted": "mine", "active": "zeron" })
+            json!({ "deleted": "mine", "active": "zeren" })
         );
-        assert_eq!(std::fs::read_to_string(d.join(ACTIVE)).unwrap(), "zeron");
+        assert_eq!(std::fs::read_to_string(d.join(ACTIVE)).unwrap(), "zeren");
         assert!(!d.join("mine").exists());
         let removed: Vec<String> = std::fs::read_dir(d.join(REMOVED))
             .unwrap()
@@ -886,22 +886,22 @@ mod tests {
                 .join("app.luau")
                 .is_file()
         );
-        assert_eq!(ids(&list(&d).unwrap()), ["zeron"]);
-        assert!(d.join(ZERON_DIR).join("app.luau").is_file());
+        assert_eq!(ids(&list(&d).unwrap()), ["zeren"]);
+        assert!(d.join(ZEREN_DIR).join("app.luau").is_file());
     }
 
     #[test]
     fn plugins_templates_an_official_template_is_built_in() {
-        let d = with_zeron("official");
+        let d = with_zeren("official");
         let marked = |id: &str| {
             write(
                 &d.join(id).join(MANIFEST),
-                &format!(r#"{{"id":"{id}","name":"Zeron v2","author":"Zeron","builtin_template":"zeron-v2"}}"#),
+                &format!(r#"{{"id":"{id}","name":"Zeren v2","author":"Zeren","builtin_template":"zeren-v2"}}"#),
             );
             write(&d.join(id).join("screens/shell/page.luau"), "-- v2");
         };
-        marked("zeron-v2");
-        marked("zeron-v2-2");
+        marked("zeren-v2");
+        marked("zeren-v2-2");
         marked("my-v2");
         marked("posing");
         write(&d.join("posing").join(".imported.json"), r#"{"key":"k","author":{"kind":"unknown"}}"#);
@@ -909,19 +909,19 @@ mod tests {
         let builtin = |id: &str| {
             list["templates"].as_array().unwrap().iter().find(|t| t["id"] == id).unwrap()["builtin"].clone()
         };
-        assert_eq!(builtin("zeron-v2"), true);
-        assert_eq!(builtin("zeron-v2-2"), true);
+        assert_eq!(builtin("zeren-v2"), true);
+        assert_eq!(builtin("zeren-v2-2"), true);
         assert_eq!(builtin("my-v2"), false);
         assert_eq!(builtin("posing"), false);
-        assert!(delete(&d, "zeron-v2").unwrap_err().contains("Zeron v2 comes with Zeron and can't be deleted"));
-        assert!(d.join("zeron-v2").is_dir());
+        assert!(delete(&d, "zeren-v2").unwrap_err().contains("Zeren v2 comes with Zeren and can't be deleted"));
+        assert!(d.join("zeren-v2").is_dir());
         assert!(delete(&d, "my-v2").is_ok());
         assert!(delete(&d, "posing").is_ok());
     }
 
     #[test]
     fn plugins_templates_describe_app() {
-        let d = with_zeron("describe");
+        let d = with_zeren("describe");
         let described = describe(&d).unwrap();
         assert_eq!(
             described["screens"][0]["module"],
@@ -965,11 +965,11 @@ mod tests {
     #[test]
     fn plugins_templates_symlinks_are_never_followed() {
         use std::os::unix::fs::symlink;
-        let d = with_zeron("links");
+        let d = with_zeren("links");
         let outside = dir("links-outside");
         write(&outside.join("secret.luau"), "-- secret");
         write(&outside.join("deep/x.luau"), "-- deep");
-        let z = d.join(ZERON_DIR);
+        let z = d.join(ZEREN_DIR);
         symlink(outside.join("secret.luau"), z.join("screens/secret.luau")).unwrap();
         symlink(outside.join("deep"), z.join("ds/deep")).unwrap();
 
@@ -988,7 +988,7 @@ mod tests {
         );
         assert!(std::fs::symlink_metadata(d.join("mine/screens/secret.luau")).is_err());
 
-        let elsewhere = with_zeron("links-elsewhere");
+        let elsewhere = with_zeren("links-elsewhere");
         create(&elsewhere, "real", "Real", None, Path::new("docs/templates.md")).unwrap();
         symlink(elsewhere.join("real"), d.join("linked")).unwrap();
         assert!(use_template(&d, "linked", None).is_err());

@@ -8,7 +8,7 @@ export interface AdminUser {
   userId: string;
   email: string;
   name: string | null;
-  /** Listed in ZERON_SUPERADMIN: may manage user accounts. */
+  /** Listed in ZEREN_SUPERADMIN: may manage user accounts. */
   superadmin?: boolean;
 }
 

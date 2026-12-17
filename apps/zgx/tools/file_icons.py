@@ -63,7 +63,7 @@ def main():
         return {k: ids[v] for k, v in table.items() if v in ids}
 
     with open(OUT_MAP, "w") as f:
-        f.write("-- Written by tools/file_icons.py from Zeron's Symbols theme\n")
+        f.write("-- Written by tools/file_icons.py from Zeren's Symbols theme\n")
         f.write("-- (crates/ui/src/file-icons.json). Don't edit; run the script again.\n")
         f.write("-- Each name is an icon's path under assets/icons/files/<light|dark>/.\n\n")
         f.write("return {\n")

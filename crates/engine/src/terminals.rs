@@ -12,8 +12,8 @@ use portable_pty::{CommandBuilder, native_pty_system};
 mod windows;
 use tokio::sync::{mpsc, watch};
 
-use zeron_doc::TERMINAL_OUTPUT_BATCH_MS;
-use zeron_proto::{TerminalActivity, TerminalEvent, TerminalSession, TerminalStatus};
+use zeren_doc::TERMINAL_OUTPUT_BATCH_MS;
+use zeren_proto::{TerminalActivity, TerminalEvent, TerminalSession, TerminalStatus};
 
 pub mod link;
 mod program_status;
@@ -254,7 +254,7 @@ impl Terminals {
         self.inner.opened_tx.subscribe()
     }
 
-    pub(crate) fn refresh_seen(&self, chats: &[zeron_proto::Chat]) {
+    pub(crate) fn refresh_seen(&self, chats: &[zeren_proto::Chat]) {
         let mut changed = false;
         for session in lock(&self.inner.sessions).values() {
             let mut session = lock(session);
@@ -369,8 +369,8 @@ impl Terminals {
         let id = new_id();
         let mut environment = environment.clone();
         environment.insert(
-            zeron_proto::ORIGIN_ENV.to_owned(),
-            zeron_proto::terminal_origin(&id),
+            zeren_proto::ORIGIN_ENV.to_owned(),
+            zeren_proto::terminal_origin(&id),
         );
         let environment = &environment;
 
@@ -379,11 +379,11 @@ impl Terminals {
         #[cfg(not(windows))]
         let (initial_script, bootstrap) = if let Some(command) = command {
             let (suffix, source) = match shell_name.as_str() {
-                "fish" => (".fish", "source \"$ZERON_ACTION_SCRIPT\"\r"),
-                _ => (".sh", ". \"$ZERON_ACTION_SCRIPT\"\r"),
+                "fish" => (".fish", "source \"$ZEREN_ACTION_SCRIPT\"\r"),
+                _ => (".sh", ". \"$ZEREN_ACTION_SCRIPT\"\r"),
             };
             let mut script = tempfile::Builder::new()
-                .prefix("zeron-action-")
+                .prefix("zeren-action-")
                 .suffix(suffix)
                 .tempfile()?;
             script.write_all(command.as_bytes())?;
@@ -410,12 +410,12 @@ impl Terminals {
             cmd.cwd(cwd);
             cmd.env("TERM", "xterm-256color");
             cmd.env("COLORTERM", "truecolor");
-            cmd.env("TERM_PROGRAM", "Zeron");
+            cmd.env("TERM_PROGRAM", "Zeren");
             for (name, value) in environment {
                 cmd.env(name, value);
             }
             if let Some(script) = initial_script.as_ref() {
-                cmd.env("ZERON_ACTION_SCRIPT", script.path());
+                cmd.env("ZEREN_ACTION_SCRIPT", script.path());
             }
             let child = pair
                 .slave
@@ -856,7 +856,7 @@ async fn reaper_task(inner: Weak<TerminalsInner>) {
     let Some(mut opened) = inner.upgrade().map(|inner| inner.opened_tx.subscribe()) else {
         return;
     };
-    let mut tick = zeron_sync::wake::beat_interval(REAPER_INTERVAL);
+    let mut tick = zeren_sync::wake::beat_interval(REAPER_INTERVAL);
     loop {
         opened.borrow_and_update();
         let Some(none) = inner
@@ -890,7 +890,7 @@ mod windows_tests {
 
     use base64::Engine as _;
     use base64::engine::general_purpose::STANDARD as BASE64;
-    use zeron_proto::TerminalEvent;
+    use zeren_proto::TerminalEvent;
 
     use super::Terminals;
 
@@ -1549,7 +1549,7 @@ mod initial_command_tests {
                     root.path().to_str().unwrap(),
                     80,
                     24,
-                    Some("/nonexistent/zeron-test-shell"),
+                    Some("/nonexistent/zeren-test-shell"),
                     &HashMap::new(),
                     Some("echo test"),
                 )

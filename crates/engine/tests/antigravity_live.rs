@@ -4,12 +4,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use zeron_doc::{
+use zeren_doc::{
     MessagePart, MessageRole, MessageStatus, SessionCommandPayload, SessionMessageEntry,
 };
-use zeron_engine::{EngineCore, HarnessRegistry};
-use zeron_harness::{AcpHarness, Harness};
-use zeron_proto::{
+use zeren_engine::{EngineCore, HarnessRegistry};
+use zeren_harness::{AcpHarness, Harness};
+use zeren_proto::{
     AccessMode, HarnessId, ReasoningLevel, RunRequest, SandboxLevel, SessionStatus,
 };
 
@@ -49,14 +49,14 @@ fn antigravity_binary() -> PathBuf {
     let home = std::env::var("HOME").expect("HOME set");
     for version in ["1.5.24", "1.5.15"] {
         let unified = PathBuf::from(&home)
-            .join(".zeron/adapters/antigravity-acp")
+            .join(".zeren/adapters/antigravity-acp")
             .join(version)
             .join("antigravity");
         if unified.exists() {
             return unified;
         }
     }
-    PathBuf::from(home).join(".zeron/adapters/antigravity-acp/1.5.0/agy_acp_server.par")
+    PathBuf::from(home).join(".zeren/adapters/antigravity-acp/1.5.0/agy_acp_server.par")
 }
 
 fn prepare_isolated_gemini_home(tmp: &tempfile::TempDir) -> PathBuf {
@@ -126,7 +126,7 @@ fn make_request(
         access: AccessMode::FullAccess,
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         attachments: Vec::new(),
         worktree: None,
         resume: None,
@@ -543,7 +543,7 @@ async fn antigravity_live_neon_streams_reasoning_summaries() {
     assert!(bin.is_file(), "missing Antigravity binary at {}", bin.display());
 
     let tmp = tempfile::tempdir().expect("tempdir");
-    let data_dir = tmp.path().join("zeron-data");
+    let data_dir = tmp.path().join("zeren-data");
     let work_dir = tmp.path().join("work");
     std::fs::create_dir_all(&work_dir).expect("mkdir work");
     let gemini_home = prepare_isolated_gemini_home(&tmp);
@@ -612,11 +612,11 @@ async fn antigravity_live_unified_cli_install_paste_login_and_refresh() {
     let tmp = tempfile::tempdir().expect("tempdir");
     let adapters_dir = tmp.path().join("adapters");
     std::fs::create_dir_all(&adapters_dir).expect("mkdir adapters");
-    let _adapters_guard = EnvGuard::set("ZERON_ADAPTERS_DIR", &adapters_dir);
+    let _adapters_guard = EnvGuard::set("ZEREN_ADAPTERS_DIR", &adapters_dir);
 
     eprintln!("[1/4] Fetching live Antigravity manifest & installing verified release...");
     let client = reqwest::Client::new();
-    let release = zeron_harness::acp::fetch_antigravity_release(&client)
+    let release = zeren_harness::acp::fetch_antigravity_release(&client)
         .await
         .expect("live Antigravity release manifest fetch");
     eprintln!("Fetched release {}", release.version);
@@ -625,7 +625,7 @@ async fn antigravity_live_unified_cli_install_paste_login_and_refresh() {
         "expected release {} to be installable on this platform",
         release.version
     );
-    let installed_bin = zeron_harness::acp::install_antigravity_release(&release)
+    let installed_bin = zeren_harness::acp::install_antigravity_release(&release)
         .await
         .expect("live Antigravity release install");
     assert!(
@@ -634,7 +634,7 @@ async fn antigravity_live_unified_cli_install_paste_login_and_refresh() {
         installed_bin.display()
     );
     assert!(
-        zeron_harness::acp::is_unified_antigravity_cli(&installed_bin),
+        zeren_harness::acp::is_unified_antigravity_cli(&installed_bin),
         "installed binary {} should be recognized as unified CLI",
         installed_bin.display()
     );
@@ -665,9 +665,9 @@ async fn antigravity_live_unified_cli_install_paste_login_and_refresh() {
 
     eprintln!("[3/4] Testing live isolated OAuth token refresh...");
     let isolated_home = prepare_isolated_gemini_home(&tmp);
-    zeron_harness::acp::ensure_antigravity_oauth_token(&isolated_home)
+    zeren_harness::acp::ensure_antigravity_oauth_token(&isolated_home)
         .expect("migrate isolated antigravity oauth token");
-    let migrated_path = zeron_harness::acp::antigravity_oauth_token_file(&isolated_home);
+    let migrated_path = zeren_harness::acp::antigravity_oauth_token_file(&isolated_home);
     let mut doc: serde_json::Value = serde_json::from_str(
         &std::fs::read_to_string(&migrated_path).expect("read migrated token"),
     )
@@ -692,14 +692,14 @@ async fn antigravity_live_unified_cli_install_paste_login_and_refresh() {
 
     eprintln!("[4/4] Testing live AgentAccounts usage probe with unified CLI auto-refresh...");
     let accounts_root = tmp.path().join("accounts-root");
-    let config = zeron_engine::AgentAccountsConfig::isolated(&accounts_root);
+    let config = zeren_engine::AgentAccountsConfig::isolated(&accounts_root);
     let agy_home = config.antigravity_home.clone().expect("antigravity_home");
-    let oauth_dest = zeron_harness::acp::antigravity_oauth_token_file(&agy_home);
+    let oauth_dest = zeren_harness::acp::antigravity_oauth_token_file(&agy_home);
     std::fs::create_dir_all(oauth_dest.parent().unwrap()).expect("mkdir agy_home");
     std::fs::write(&oauth_dest, serde_json::to_string_pretty(&doc).unwrap())
         .expect("write expired unified token");
 
-    let accounts = zeron_engine::AgentAccounts::new(config);
+    let accounts = zeren_engine::AgentAccounts::new(config);
     let snap = accounts.list(true).await.expect("live accounts.list(true)");
     let agy_rows: Vec<_> = snap
         .accounts

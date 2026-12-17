@@ -56,41 +56,41 @@ ZGX_CORE = [
 ]
 
 BROAD: dict[str, list[str]] = {
-    "core": CARGO + ["crates/**", "apps/zeron/**", "scripts/ci/**", ".github/actions/linux-ci/**",
+    "core": CARGO + ["crates/**", "apps/zeren/**", "scripts/ci/**", ".github/actions/linux-ci/**",
                      ".github/workflows/ui-tests.yml"],
     "cursor": CARGO + ["crates/harness/**", "crates/doc/**", "crates/engine/**",
                        "scripts/*cursor-sdk*", ".github/workflows/cursor-*.yml"],
     "edge": ["edge/**", ".github/workflows/preview-tests.yml"],
     "installer": ["edge/src/install.sh", "scripts/package-linux.sh", "scripts/test-linux-desktop-entry.sh",
-                  "scripts/ci/apt-install.sh", "dist/zeron.desktop", "dist/zeron.png",
+                  "scripts/ci/apt-install.sh", "dist/zeren.desktop", "dist/zeren.png",
                   ".github/workflows/linux-installer.yml"],
     "voice": CARGO + VOICE_PATHS,
-    "windows": CARGO + ["crates/**", "apps/zeron/**", "dist/windows/**", "scripts/test-windows-*.ps1",
+    "windows": CARGO + ["crates/**", "apps/zeren/**", "dist/windows/**", "scripts/test-windows-*.ps1",
                         "scripts/package-windows.ps1", ".github/actions/windows-ci-setup/**",
                         ".github/workflows/windows.yml"],
-    "macos": CARGO + ["crates/**", "apps/zeron/**", "dist/macos/Info.plist", ".github/workflows/macos.yml"],
+    "macos": CARGO + ["crates/**", "apps/zeren/**", "dist/macos/Info.plist", ".github/workflows/macos.yml"],
     "ios": CARGO + MOBILE_CORE + ["apps/ios/**", "scripts/ios/**", ".github/workflows/macos.yml"],
-    "android": CARGO + ["apps/android/**", "crates/**", "scripts/android/**", "apps/ios/Zeron/Fonts/**",
-                        "apps/ios/Zeron/Assets.xcassets/**", ".github/workflows/android.yml"],
+    "android": CARGO + ["apps/android/**", "crates/**", "scripts/android/**", "apps/ios/Zeren/Fonts/**",
+                        "apps/ios/Zeren/Assets.xcassets/**", ".github/workflows/android.yml"],
     "zgx": CARGO + ZGX_PATHS + ZGX_CORE,
 }
 
 FAST_PATHS: dict[str, list[str]] = {
     "voice": VOICE_PATHS,
-    "windows": CARGO + ["apps/zeron/**", "dist/windows/**", "scripts/test-windows-*.ps1",
+    "windows": CARGO + ["apps/zeren/**", "dist/windows/**", "scripts/test-windows-*.ps1",
                         "scripts/package-windows.ps1", ".github/actions/windows-ci-setup/**",
                         ".github/workflows/windows.yml", "crates/update/**", "crates/cli/**",
                         "crates/launch/**"],
-    "macos": CARGO + ["apps/zeron/**", "crates/update/**", "crates/cli/**", "crates/launch/**",
+    "macos": CARGO + ["apps/zeren/**", "crates/update/**", "crates/cli/**", "crates/launch/**",
                       "crates/preview/**", "crates/text/**",
                       "dist/macos/Info.plist", ".github/workflows/macos.yml"],
     "android": CARGO + ["apps/android/**", "scripts/android/**", "crates/mobile/**", "crates/mobile-bindgen/**",
-                        "apps/ios/Zeron/Fonts/**", "apps/ios/Zeron/Assets.xcassets/**",
+                        "apps/ios/Zeren/Fonts/**", "apps/ios/Zeren/Assets.xcassets/**",
                         ".github/workflows/android.yml"],
 }
 
 JOB_PATHS: dict[tuple[str, str], list[str]] = {
-    ("windows", "app"): CARGO + ["apps/zeron/**", "dist/windows/**", "scripts/test-windows-*.ps1",
+    ("windows", "app"): CARGO + ["apps/zeren/**", "dist/windows/**", "scripts/test-windows-*.ps1",
                                  "scripts/package-windows.ps1", ".github/actions/windows-ci-setup/**",
                                  ".github/workflows/windows.yml", "crates/update/**"],
     ("ios", "ios-tests"): CARGO + ["apps/ios/**", "scripts/ios/**", "crates/mobile/**", "crates/mobile-bindgen/**",
@@ -316,7 +316,7 @@ def main() -> int:
 
     mobile = None
     try:
-        mobile = [d + "/**" for d in sorted(reuse.Workspace(".").closure(["zeron-mobile"]))] + ["crates/mobile-bindgen/**"]
+        mobile = [d + "/**" for d in sorted(reuse.Workspace(".").closure(["zeren-mobile"]))] + ["crates/mobile-bindgen/**"]
     except (OSError, ValueError, KeyError) as error:
         print(f"::warning::could not read the workspace ({error}); using the static mobile core list")
     zgx = None

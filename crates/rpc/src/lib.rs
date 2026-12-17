@@ -51,8 +51,8 @@ pub mod methods {
     pub const SET_NATIVE_SUBAGENTS: &str = "SetNativeSubagents";
     pub const GET_CODE_MODE: &str = "GetCodeMode";
     pub const SET_CODE_MODE: &str = "SetCodeMode";
-    pub const GET_ZERON_MCP_ONLY: &str = "GetZeronMcpOnly";
-    pub const SET_ZERON_MCP_ONLY: &str = "SetZeronMcpOnly";
+    pub const GET_ZEREN_MCP_ONLY: &str = "GetZerenMcpOnly";
+    pub const SET_ZEREN_MCP_ONLY: &str = "SetZerenMcpOnly";
     pub const SET_HARNESS_ENABLED: &str = "SetHarnessEnabled";
     pub const LIST_MODELS: &str = "ListModels";
     pub const LIST_SKILLS: &str = "ListSkills";

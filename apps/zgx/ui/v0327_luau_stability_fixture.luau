@@ -78,7 +78,7 @@ local MODELS: { ds.Model } = {
 	{ value = "opus", label = "Opus 5.5", harness = "claude", efforts = { "low", "medium", "high" } },
 }
 local PROJECTS: { Composer.Project } = {
-	{ value = "zeron", label = "zeron-desktop-monorepo", hue = "violet" },
+	{ value = "zeren", label = "zeren-desktop-monorepo", hue = "violet" },
 }
 local BRANCHES = {
 	{ value = "main", label = "main" },
@@ -125,7 +125,7 @@ local composer_access = ui.state("v0327_composer_access", "full" :: string?)
 local composer_plan = ui.state("v0327_composer_plan", false)
 local composer_model = ui.state("v0327_composer_model", "opus" :: string?)
 local composer_effort = ui.state("v0327_composer_effort", "high" :: string?)
-local composer_project = ui.state("v0327_composer_project", "zeron" :: string?)
+local composer_project = ui.state("v0327_composer_project", "zeren" :: string?)
 local composer_device = ui.state("v0327_composer_device", "dev-1" :: string?)
 local composer_devices = ui.state("v0327_composer_devices", DEVICES)
 local composer_checkout = ui.state("v0327_composer_checkout", "worktree" :: string?)

@@ -5,7 +5,7 @@ ds.setup()
 
 local n = ui.state("test_long_n", 2000)
 
-local WHO = { "wing", "gael", "alex", "dependabot", "release", "fix", "feat", "zeron" }
+local WHO = { "wing", "gael", "alex", "dependabot", "release", "fix", "feat", "zeren" }
 local WHAT = { "dropdown", "composer", "engine", "relay", "cloud", "sidebar", "transcript", "perf", "scroll", "billing" }
 local function refs(count: number): { Dropdown.Item }
 	local out: { Dropdown.Item } = {}

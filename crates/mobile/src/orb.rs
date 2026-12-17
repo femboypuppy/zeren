@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use zeron_orb::{OrbAnimator, OrbSize, OrbState, engine::Frame};
+use zeren_orb::{OrbAnimator, OrbSize, OrbState, engine::Frame};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum OrbPreset {

@@ -1,4 +1,4 @@
-local zeron = require("./zeron")("account-rotate")
+local zeren = require("./zeren")("account-rotate")
 
 local PROVIDER = "claude-code"
 local BELOW = 10
@@ -12,8 +12,8 @@ local function least_left(row: any): number
 end
 
 local function next_account(): (string?, string?)
-	local accounts = zeron.accounts({ provider = PROVIDER }):await()
-	local usage = zeron.usage({ provider = PROVIDER }):await()
+	local accounts = zeren.accounts({ provider = PROVIDER }):await()
+	local usage = zeren.usage({ provider = PROVIDER }):await()
 	local left: { [string]: number } = {}
 	for _, row in usage do
 		left[row.account] = least_left(row)
@@ -33,18 +33,18 @@ local function next_account(): (string?, string?)
 	return nil, nil
 end
 
-zeron.on("usage.threshold", function(e)
+zeren.on("usage.threshold", function(e)
 	local account, email = next_account()
 	if not account then
-		zeron.emit("stuck", { remaining = e.remaining, window = e.window })
+		zeren.emit("stuck", { remaining = e.remaining, window = e.window })
 		return
 	end
-	local done = zeron.switch_account({ provider = PROVIDER, account = account, when_idle = true }):await()
-	zeron.emit("rotating", { status = done.status, to = email or account, window = e.window, remaining = e.remaining })
+	local done = zeren.switch_account({ provider = PROVIDER, account = account, when_idle = true }):await()
+	zeren.emit("rotating", { status = done.status, to = email or account, window = e.window, remaining = e.remaining })
 end, { below = BELOW, provider = PROVIDER })
 
-zeron.on("account.switched", function(e)
+zeren.on("account.switched", function(e)
 	if e.by and e.by.plugin == "account-rotate" then
-		zeron.emit("rotated", { to = e.email or e.account })
+		zeren.emit("rotated", { to = e.email or e.account })
 	end
 end, { provider = PROVIDER })

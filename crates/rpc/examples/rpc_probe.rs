@@ -1,9 +1,9 @@
-use zeron_rpc::{connect_ws, ipc_auth};
+use zeren_rpc::{connect_ws, ipc_auth};
 
 fn data_dir() -> Option<std::path::PathBuf> {
-    std::env::var_os("ZERON_DATA_DIR")
+    std::env::var_os("ZEREN_DATA_DIR")
         .map(std::path::PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|home| std::path::Path::new(&home).join(".zeron")))
+        .or_else(|| std::env::var_os("HOME").map(|home| std::path::Path::new(&home).join(".zeren")))
 }
 
 #[tokio::main]

@@ -58,7 +58,7 @@ export interface Env {
    * key id. Unset ⇒ session notifications are decided and logged, not sent. */
   APNS_KEY_P8?: string;
   APNS_KEY_ID?: string;
-  /** Apple team id and the app's bundle id (defaults: the Zeron iOS app). */
+  /** Apple team id and the app's bundle id (defaults: the Zeren iOS app). */
   APNS_TEAM_ID?: string;
   APNS_TOPIC?: string;
 
@@ -74,7 +74,7 @@ export interface Env {
   CLOUD_SLEEP?: Workflow<LifecycleParams>;
   CLOUD_DELETE?: Workflow<LifecycleParams>;
   ACCOUNT_PURGE?: Workflow<AccountPurgeParams>;
-  /** zeron-vault's `VaultApi` entrypoint (service binding; no HTTP). */
+  /** zeren-vault's `VaultApi` entrypoint (service binding; no HTTP). */
   VAULT?: VaultRpc;
   /** Provider for NEW Cloud sandboxes (cloud/providers): "boat" (default)
    * or "fake" (in-memory, local dev only). */
@@ -148,7 +148,7 @@ export interface Env {
    * Unset ⇒ nobody (everyone under AUTH_MODE=dev). Set as a Worker secret/var
    * in Cloudflare so access changes take effect immediately without a deploy. */
   ADMIN_ACCESS?: string;
-  ZERON_SUPERADMIN?: string;
+  ZEREN_SUPERADMIN?: string;
   /** HMAC signing secret for `admin.zeron.sh` session cookies (wrangler secret).
    * When unset, derives a domain-separated key from WORKOS_API_KEY / ADMIN_TOKEN. */
   ADMIN_SESSION_SECRET?: string;
@@ -161,7 +161,7 @@ export interface Env {
   GITHUB_WEBHOOK_SECRET?: string;
   /** Optional registered OpenAI "Sign in with ChatGPT" OAuth client ID (`oaiapp_...`) for
    * 1-click web callback on `admin.zeron.sh/connections/chatgpt/siwc/callback`. When unset,
-   * Zeron Admin uses OpenAI's official `dynamic_agent_client` SIWC registration flow. */
+   * Zeren Admin uses OpenAI's official `dynamic_agent_client` SIWC registration flow. */
   OPENAI_SIWC_CLIENT_ID?: string;
   /** Optional confidential client secret for a pre-registered Sign in with ChatGPT web app. */
   OPENAI_SIWC_CLIENT_SECRET?: string;

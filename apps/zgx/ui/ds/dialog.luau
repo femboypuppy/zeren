@@ -84,10 +84,10 @@ local function stage(props: { open: State<boolean>, label: Label, dismissable: b
 		placement = props.placement,
 		p = 0,
 		gap = 0,
-		rounded = "$zeron.dialog.radius",
+		rounded = "$zeren.dialog.radius",
 		bg = "#00000000",
 		border = 0,
-		shadow = "$zeron.dialog.stage",
+		shadow = "$zeren.dialog.stage",
 		dismiss_on_backdrop = props.dismissable,
 		build = function()
 			return ui.column {
@@ -103,10 +103,10 @@ end
 local function panel(props: ContainerProps): ContainerProps
 	glass.style(props, "menu")
 	props.bg = function()
-		return if material.menus_see_through() then "$zeron.dialog.tint" else "$zeron.dialog.solid"
+		return if material.menus_see_through() then "$zeren.dialog.tint" else "$zeren.dialog.solid"
 	end
-	props.rounded = "$zeron.dialog.radius"
-	props.shadow = "$zeron.dialog.shadow"
+	props.rounded = "$zeren.dialog.radius"
+	props.shadow = "$zeren.dialog.shadow"
 	return props
 end
 
@@ -185,10 +185,10 @@ local DialogBody = ui.component(function(args: { props: DialogProps, close: () -
 		end,
 		ui.column {
 			on_resize = measured(head_h),
-			gap = "$zeron.space.tight",
+			gap = "$zeren.space.tight",
 			shrink = 0,
 			if props.icon
-				then ui.div { pb = "$zeron.space.tight", color = "$text.secondary", Icon { name = props.icon, size = 20 } }
+				then ui.div { pb = "$zeren.space.tight", color = "$text.secondary", Icon { name = props.icon, size = 20 } }
 				else nil,
 			ui.text { props.title, literal = true, heading = 2, text_size = "$font.size.lg", line_height = "$font.line.lg", weight = "$font.weight.semibold", color = "$text.primary", wrap = true },
 			if props.body
@@ -302,7 +302,7 @@ M.Dialog = ui.component(function(props: DialogProps): Node
 		label = props.title,
 		dismissable = props.dismissable ~= false,
 		hold = props.hold,
-		w = `$zeron.dialog.{props.size or "sm"}`,
+		w = `$zeren.dialog.{props.size or "sm"}`,
 		panel = function(phase: State<number>): Node
 			return DialogBody { props = props, close = close, phase = phase }
 		end,
@@ -328,7 +328,7 @@ M.Sheet = ui.component(function(props: SheetProps): Node
 	for _, c in ipairs(props :: any) do
 		table.insert(children, c)
 	end
-	local width = props.size or (ui.theme.get("zeron.dialog.sheet") :: number)
+	local width = props.size or (ui.theme.get("zeren.dialog.sheet") :: number)
 	local box = ui.ref()
 	local foot = ui.use_state(nil :: number?)
 	if not bottom then
@@ -362,7 +362,7 @@ M.Sheet = ui.component(function(props: SheetProps): Node
 		open = open,
 		label = props.title,
 		dismissable = true,
-		w = if bottom then "$zeron.dialog.lg" else width,
+		w = if bottom then "$zeren.dialog.lg" else width,
 		h = height,
 		ref = box,
 		placement = { x = if bottom then "center" else "end", y = "end", inset = EDGE },
@@ -392,7 +392,7 @@ M.Sheet = ui.component(function(props: SheetProps): Node
 					ui.column {
 						grow = 1,
 						min_w = 0,
-						gap = "$zeron.space.tight",
+						gap = "$zeren.space.tight",
 						ui.text { props.title, literal = true, heading = 2, text_size = "$font.size.lg", line_height = "$font.line.lg", weight = "$font.weight.semibold", color = "$text.primary" },
 						if props.description
 							then ui.text { props.description, literal = true, text_size = "$font.size.md", line_height = 20, color = "$text.secondary", wrap = true }

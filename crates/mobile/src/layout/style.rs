@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
-use zeron_text::{FaceId, FontBook, FontMetrics, StyleId, StyleOptions};
+use zeren_text::{FaceId, FontBook, FontMetrics, StyleId, StyleOptions};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, uniffi::Enum)]
 pub enum FaceRole {
@@ -137,7 +137,7 @@ pub(crate) struct Typography {
 impl Typography {
     pub fn new(
         faces: &[(FaceRole, &'static [u8])],
-        fallback: Option<Arc<dyn zeron_text::FallbackMeasurer>>,
+        fallback: Option<Arc<dyn zeren_text::FallbackMeasurer>>,
         registry: Arc<Mutex<HashMap<u16, StyleDesc>>>,
     ) -> Self {
         let mut book = FontBook::new();

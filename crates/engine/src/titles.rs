@@ -3,8 +3,8 @@ use std::sync::{Arc, Mutex};
 
 use futures::StreamExt;
 
-use zeron_harness::{CancellationToken, RunControls, SteerMessage};
-use zeron_proto::{
+use zeren_harness::{CancellationToken, RunControls, SteerMessage};
+use zeren_proto::{
     AgentEvent, DoneStatus, HarnessId, Model, ReasoningLevel, RunRequest, SandboxLevel,
     UserInputAnswer, UserInputQuestion,
 };
@@ -107,7 +107,7 @@ impl TitleGenerator {
         }
 
         if let (Some(chat_cwd), Some(branch)) = (&latest.cwd, &latest.branch)
-            && branch.starts_with("zeron/")
+            && branch.starts_with("zeren/")
         {
             match self
                 .inner
@@ -141,16 +141,16 @@ impl TitleGenerator {
         let settings = self.inner.registry.title_settings();
         let enabled = self.inner.registry.enabled_set();
         let harness_id = settings.harness.or_else(|| {
-            if zeron_harness::supports_titles(harness_id) {
+            if zeren_harness::supports_titles(harness_id) {
                 Some(harness_id)
             } else {
                 enabled
                     .iter()
                     .copied()
-                    .find(|id| zeron_harness::supports_titles(*id))
+                    .find(|id| zeren_harness::supports_titles(*id))
             }
         })?;
-        if !zeron_harness::supports_titles(harness_id) {
+        if !zeren_harness::supports_titles(harness_id) {
             return None;
         }
         let execution_lease = Arc::new(self.inner.registry.execution_lease(harness_id).await);
@@ -178,7 +178,7 @@ impl TitleGenerator {
         };
         let title_prompt = format!(
             "{}\n\nSession request (JSON string):\n{}",
-            zeron_harness::TITLE_INSTRUCTIONS,
+            zeren_harness::TITLE_INSTRUCTIONS,
             serde_json::to_string(prompt).ok()?
         );
         for attempt in 0..=RETRY_DELAYS_MS.len() {
@@ -195,7 +195,7 @@ impl TitleGenerator {
                 access: Default::default(),
                 plan: false,
                 code_mode: false,
-                zeron_mcp_only: false,
+                zeren_mcp_only: false,
                 attachments: Vec::new(),
                 resume: None,
                 worktree: None,
@@ -299,7 +299,7 @@ fn clean_title(raw: &str) -> String {
 }
 
 async fn collect_text(
-    harness: &dyn zeron_harness::Harness,
+    harness: &dyn zeren_harness::Harness,
     request: RunRequest,
     execution_lease: Option<Arc<tokio::sync::OwnedRwLockReadGuard<()>>>,
 ) -> Result<String, EngineError> {
@@ -358,7 +358,7 @@ async fn collect_text(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zeron_proto::Model;
+    use zeren_proto::Model;
 
     fn model(id: &str, label: &str) -> Model {
         Model {
@@ -387,14 +387,14 @@ mod tests {
 
     #[tokio::test]
     async fn tool_use_rejects_the_title_instead_of_accepting_coding_output() {
-        let harness = zeron_harness::mock::MockHarness {
+        let harness = zeren_harness::mock::MockHarness {
             script: vec![
                 AgentEvent::TextDelta {
                     text: "I will change your code".into(),
                 },
                 AgentEvent::ToolCall {
                     id: "tool".into(),
-                    call: zeron_proto::ToolCall::Unknown {
+                    call: zeren_proto::ToolCall::Unknown {
                         name: "write".into(),
                         input: None,
                     },
@@ -414,7 +414,7 @@ mod tests {
             access: Default::default(),
             plan: false,
             code_mode: false,
-            zeron_mcp_only: false,
+            zeren_mcp_only: false,
             resume: None,
             attachments: vec![],
             worktree: None,
@@ -435,7 +435,7 @@ mod tests {
     struct RecordingTitleHarness(std::sync::Mutex<Vec<RunRequest>>);
 
     #[async_trait::async_trait]
-    impl zeron_harness::Harness for RecordingTitleHarness {
+    impl zeren_harness::Harness for RecordingTitleHarness {
         fn id(&self) -> HarnessId {
             HarnessId::ClaudeCode
         }
@@ -445,13 +445,13 @@ mod tests {
         fn supports_steering(&self) -> bool {
             false
         }
-        fn steering_mode(&self) -> zeron_proto::SteeringMode {
-            zeron_proto::SteeringMode::TurnBoundary
+        fn steering_mode(&self) -> zeren_proto::SteeringMode {
+            zeren_proto::SteeringMode::TurnBoundary
         }
         fn reasoning_levels(&self) -> &[ReasoningLevel] {
             &[]
         }
-        async fn models(&self) -> Result<Vec<Model>, zeron_harness::HarnessError> {
+        async fn models(&self) -> Result<Vec<Model>, zeren_harness::HarnessError> {
             panic!("an explicit title model should bypass catalog discovery")
         }
         async fn run(
@@ -459,8 +459,8 @@ mod tests {
             _: RunRequest,
             _: RunControls,
         ) -> Result<
-            futures::stream::BoxStream<'static, Result<AgentEvent, zeron_harness::HarnessError>>,
-            zeron_harness::HarnessError,
+            futures::stream::BoxStream<'static, Result<AgentEvent, zeren_harness::HarnessError>>,
+            zeren_harness::HarnessError,
         > {
             panic!("title generation must never call the coding entry point")
         }
@@ -469,8 +469,8 @@ mod tests {
             request: RunRequest,
             _: RunControls,
         ) -> Result<
-            futures::stream::BoxStream<'static, Result<AgentEvent, zeron_harness::HarnessError>>,
-            zeron_harness::HarnessError,
+            futures::stream::BoxStream<'static, Result<AgentEvent, zeren_harness::HarnessError>>,
+            zeren_harness::HarnessError,
         > {
             assert!(std::path::Path::new(&request.cwd).is_dir());
             self.0.lock().unwrap().push(request);

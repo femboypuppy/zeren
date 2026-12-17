@@ -121,7 +121,7 @@ export const handleAttachmentBlob = async (
 
 const BLOB_REV_RE = /^[1-9][0-9]{0,19}$/;
 const MAX_TOOL_BLOB_CAS_ATTEMPTS = 4;
-const TOOL_BLOB_FRAME_PREFIX = "ZERON-BLOB-V1\n";
+const TOOL_BLOB_FRAME_PREFIX = "ZEREN-BLOB-V1\n";
 const TEXT_ENCODER = new TextEncoder();
 
 const frameRevisionedBlob = (rev: string, payload: ArrayBuffer): Uint8Array => {

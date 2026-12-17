@@ -6,7 +6,7 @@ use std::{
 };
 
 use tokio::io::{AsyncRead, AsyncReadExt};
-use zeron_proto::HarnessId;
+use zeren_proto::HarnessId;
 
 use crate::{
     CancellationToken, Harness, HarnessError, StderrTail,
@@ -177,12 +177,12 @@ fn cli_and_dir(id: HarnessId) -> (&'static str, &'static str) {
         Grok => ("grok", "~/.grok/bin or the npm global bin"),
         Hermes => ("hermes", "~/.local/bin or ~/.hermes/bin"),
         Devin => ("devin", "~/.local/bin"),
-        Antigravity => ("antigravity", "~/.zeron/adapters"),
+        Antigravity => ("antigravity", "~/.zeren/adapters"),
         Muse => ("muse", "~/.local/bin"),
         Mock => ("mock", "PATH"),
         Unrecognized(unknown) => (unknown.slug(), "PATH"),
         Fx => ("fx", "~/.local/bin"),
-        Registry(agent) => (agent.registry_id(), "~/.zeron/agents"),
+        Registry(agent) => (agent.registry_id(), "~/.zeren/agents"),
     }
 }
 
@@ -251,7 +251,7 @@ fn hide_stand_ins(command: &mut Command, cli: &str) {
 fn configure(command: &mut Command) {
     crate::acp::child::configure(command);
     for (key, _) in std::env::vars_os() {
-        if key.to_string_lossy().starts_with("ZERON_") {
+        if key.to_string_lossy().starts_with("ZEREN_") {
             command.env_remove(key);
         }
     }

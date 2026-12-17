@@ -5,7 +5,7 @@ use std::{
     time::Duration,
 };
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use zeron_proto::ORIGIN_ENV;
+use zeren_proto::ORIGIN_ENV;
 
 #[derive(Debug, Clone)]
 pub struct Listener {
@@ -15,14 +15,14 @@ pub struct Listener {
     pub args: Vec<String>,
     pub started_at: u64,
     pub address: SocketAddr,
-    pub zeron_owned: bool,
+    pub zeren_owned: bool,
     pub origin: Option<String>,
     pub chat_id: Option<String>,
     pub signing_in: bool,
     pub test_run: bool,
 }
 
-pub const SIGN_IN_ENV: &str = "ZERON_LOGIN_URL_FILE";
+pub const SIGN_IN_ENV: &str = "ZEREN_LOGIN_URL_FILE";
 
 const TEST_RUNNERS: &[&str] = &[
     "vitest",
@@ -478,9 +478,9 @@ impl Origins {
         for listener in listeners.iter_mut() {
             let (origin, signing_in) = self.resolve(listener.pid, processes, &mut read);
             listener.signing_in = signing_in;
-            listener.zeron_owned = origin.is_some();
+            listener.zeren_owned = origin.is_some();
             listener.origin = origin.filter(|origin| !origin.is_empty());
-            listener.test_run = listener.zeron_owned
+            listener.test_run = listener.zeren_owned
                 && !signing_in
                 && self.under_test_run(listener.pid, processes, &mut arguments);
         }
@@ -665,7 +665,7 @@ fn linux_listeners(origins: &mut Origins, only: Option<&HashSet<u32>>) -> Option
                 args: args.clone(),
                 started_at,
                 address,
-                zeron_owned: false,
+                zeren_owned: false,
                 origin: None,
                 chat_id: None,
                 signing_in: false,
@@ -817,7 +817,7 @@ fn macos_listeners(
                 args: args.clone(),
                 started_at: process.started_at,
                 address,
-                zeron_owned: false,
+                zeren_owned: false,
                 origin: None,
                 chat_id: None,
                 signing_in: false,
@@ -1018,7 +1018,7 @@ fn lsof_listeners(origins: &mut Origins) -> Option<Vec<Listener>> {
                 args: args.clone(),
                 started_at: process.started_at,
                 address,
-                zeron_owned: false,
+                zeren_owned: false,
                 origin: None,
                 chat_id: None,
                 signing_in: false,
@@ -1272,7 +1272,7 @@ mod tests {
             args: args.iter().map(|arg| (*arg).into()).collect(),
             started_at: 1,
             address: "127.0.0.1:3000".parse().unwrap(),
-            zeron_owned: true,
+            zeren_owned: true,
             origin: Some("chat:chat".into()),
             chat_id: Some("chat".into()),
             signing_in: false,
@@ -1429,7 +1429,7 @@ mod tests {
                 _ => words(&["node", "server.js"]),
             })
         };
-        let marked = |_| Some(environment(&["ZERON_ORIGIN=chat:a"]));
+        let marked = |_| Some(environment(&["ZEREN_ORIGIN=chat:a"]));
         let mut origins = Origins::default();
         let mut listeners: Vec<Listener> =
             [103, 104, 105, 106].into_iter().map(listener_of).collect();
@@ -1450,7 +1450,7 @@ mod tests {
             args: Vec::new(),
             started_at: 0,
             address: "127.0.0.1:3000".parse().unwrap(),
-            zeron_owned: false,
+            zeren_owned: false,
             origin: None,
             chat_id: None,
             signing_in: false,
@@ -1510,18 +1510,18 @@ mod tests {
         let mut read = |pid: u32| {
             reads.borrow_mut().push(pid);
             Some(match pid {
-                100 => environment(&["PATH=/bin", "ZERON_ORIGIN=chat:a"]),
-                101 => environment(&["PATH=/bin", "ZERON_ORIGIN=terminal:b"]),
+                100 => environment(&["PATH=/bin", "ZEREN_ORIGIN=chat:a"]),
+                101 => environment(&["PATH=/bin", "ZEREN_ORIGIN=terminal:b"]),
                 _ => environment(&["PATH=/bin"]),
             })
         };
         let mut origins = Origins::default();
         let mut listeners = vec![listener_of(102), listener_of(200), listener_of(300)];
         origins.attribute(&mut listeners, &processes, &mut read, |_| None);
-        assert!(listeners[0].zeron_owned);
+        assert!(listeners[0].zeren_owned);
         assert_eq!(listeners[0].origin.as_deref(), Some("terminal:b"));
-        assert!(!listeners[1].zeron_owned);
-        assert!(!listeners[2].zeron_owned);
+        assert!(!listeners[1].zeren_owned);
+        assert!(!listeners[2].zeren_owned);
         assert!(
             !reads.borrow().contains(&engine),
             "the engine's own environment is never consulted"
@@ -1540,7 +1540,7 @@ mod tests {
         );
         let mut listeners = vec![listener_of(102)];
         origins.attribute(&mut listeners, &recycled, &mut read, |_| None);
-        assert!(!listeners[0].zeron_owned);
+        assert!(!listeners[0].zeren_owned);
     }
     #[test]
     fn an_agents_sign_in_is_never_probed() {
@@ -1553,18 +1553,18 @@ mod tests {
         .into();
         let read = |pid: u32| {
             Some(match pid {
-                100 => environment(&["ZERON_ORIGIN=chat:a"]),
-                101 => environment(&["ZERON_LOGIN_URL_FILE=/tmp/x/browser-url"]),
+                100 => environment(&["ZEREN_ORIGIN=chat:a"]),
+                101 => environment(&["ZEREN_LOGIN_URL_FILE=/tmp/x/browser-url"]),
                 _ => environment(&["PATH=/bin"]),
             })
         };
         let mut origins = Origins::default();
         let mut listeners = vec![listener_of(102), listener_of(103)];
         origins.attribute(&mut listeners, &processes, read, |_| None);
-        assert!(listeners[0].zeron_owned && listeners[0].signing_in, "the sign-in's callback");
-        assert!(listeners[1].zeron_owned && !listeners[1].signing_in, "a dev server beside it");
-        assert!(has_variable(&environment(&["A=1", "ZERON_LOGIN_URL_FILE="]), SIGN_IN_ENV));
-        assert!(!has_variable(&environment(&["XZERON_LOGIN_URL_FILE=1"]), SIGN_IN_ENV));
+        assert!(listeners[0].zeren_owned && listeners[0].signing_in, "the sign-in's callback");
+        assert!(listeners[1].zeren_owned && !listeners[1].signing_in, "a dev server beside it");
+        assert!(has_variable(&environment(&["A=1", "ZEREN_LOGIN_URL_FILE="]), SIGN_IN_ENV));
+        assert!(!has_variable(&environment(&["XZEREN_LOGIN_URL_FILE=1"]), SIGN_IN_ENV));
     }
     #[test]
     fn an_unreadable_environment_is_retried_not_remembered() {
@@ -1579,11 +1579,11 @@ mod tests {
         let mut origins = Origins::default();
         let mut listeners = vec![listener_of(100)];
         origins.attribute(&mut listeners, &processes, |_| None, |_| None);
-        assert!(!listeners[0].zeron_owned);
+        assert!(!listeners[0].zeren_owned);
         origins.attribute(
             &mut listeners,
             &processes,
-            |_| Some(environment(&["ZERON_ORIGIN=chat:c"])),
+            |_| Some(environment(&["ZEREN_ORIGIN=chat:c"])),
             |_| None,
         );
         assert_eq!(listeners[0].origin.as_deref(), Some("chat:c"));
@@ -1601,7 +1601,7 @@ mod tests {
             reads.borrow_mut().push(pid);
             Some(match (pid, scan.get()) {
                 (200, 0) | (300, _) => Vec::new(),
-                _ => environment(&["ZERON_ORIGIN=chat:a"]),
+                _ => environment(&["ZEREN_ORIGIN=chat:a"]),
             })
         };
         let mut origins = Origins::default();
@@ -1611,7 +1611,7 @@ mod tests {
         assert_eq!(pids, [100, 300], "the one read empty is not yet known");
         let mut listeners = vec![listener_of(200)];
         origins.attribute(&mut listeners, &processes, read, |_| None);
-        assert!(!listeners[0].zeron_owned);
+        assert!(!listeners[0].zeren_owned);
         scan.set(1);
         let owned = origins.owned(processes.clone(), &mine, &accept, read);
         let mut pids: Vec<_> = owned.pids.iter().copied().collect();
@@ -1649,8 +1649,8 @@ mod tests {
         let read = |pid: u32| {
             reads.borrow_mut().push(pid);
             match pid {
-                100 | 110 => Some(environment(&["ZERON_ORIGIN=chat:a"])),
-                200 => Some(environment(&["ZERON_ORIGIN=chat:z"])),
+                100 | 110 => Some(environment(&["ZEREN_ORIGIN=chat:a"])),
+                200 => Some(environment(&["ZEREN_ORIGIN=chat:z"])),
                 500 => None,
                 _ => Some(environment(&["PATH=/bin"])),
             }
@@ -1684,12 +1684,12 @@ mod tests {
     #[test]
     fn origin_marker_matches_the_whole_name() {
         assert_eq!(
-            origin_marker(&environment(&["XZERON_ORIGIN=no", "ZERON_ORIGIN=yes"])),
+            origin_marker(&environment(&["XZEREN_ORIGIN=no", "ZEREN_ORIGIN=yes"])),
             Some("yes".into())
         );
-        assert_eq!(origin_marker(&environment(&["ZERON_ORIGIN_X=no"])), None);
+        assert_eq!(origin_marker(&environment(&["ZEREN_ORIGIN_X=no"])), None);
         assert_eq!(
-            origin_marker(&environment(&["ZERON_ORIGIN="])),
+            origin_marker(&environment(&["ZEREN_ORIGIN="])),
             Some(String::new())
         );
     }
@@ -1697,7 +1697,7 @@ mod tests {
     fn procargs_environment_skips_the_exec_path_and_arguments() {
         let mut buffer = 2i32.to_ne_bytes().to_vec();
         buffer.extend_from_slice(
-            b"/usr/bin/node\0\0\0\0node\0ZERON_ORIGIN=argv\0A=1\0ZERON_ORIGIN=env\0\0junk",
+            b"/usr/bin/node\0\0\0\0node\0ZEREN_ORIGIN=argv\0A=1\0ZEREN_ORIGIN=env\0\0junk",
         );
         let environment = procargs_environment(&buffer).unwrap();
         assert_eq!(origin_marker(&environment), Some("env".into()));

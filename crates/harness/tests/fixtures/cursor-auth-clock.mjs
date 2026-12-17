@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-const control = process.env.ZERON_CURSOR_AUTH_CLOCK;
-if (!control) throw new Error('Set an isolated ZERON_CURSOR_AUTH_CLOCK file');
+const control = process.env.ZEREN_CURSOR_AUTH_CLOCK;
+if (!control) throw new Error('Set an isolated ZEREN_CURSOR_AUTH_CLOCK file');
 const now = Date.now.bind(Date);
 Date.now = () => {
   try { return now() + JSON.parse(fs.readFileSync(control, 'utf8')).offsetMs; }

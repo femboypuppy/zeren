@@ -10,7 +10,7 @@ Base model: https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3
 
 GGUF conversion by handy-computer for transcribe.cpp: https://huggingface.co/handy-computer/parakeet-ultra-gguf/tree/a1539be1b849ea7463b88343e5277b373d0c4ea9
 Changes, as its NOTICE states: the conversion repackages the weights (renamed and re-laid-out tensors) and the Q8_0 file
-Zeron downloads stores them at reduced numeric precision. The weights were not retrained or fine-tuned. Zeron pins the
+Zeren downloads stores them at reduced numeric precision. The weights were not retrained or fine-tuned. Zeren pins the
 conversion's revision and the SHA-256 and size of the file it uses in `models.json`, and verifies them as it downloads.
 
 Languages: Bulgarian, Croatian, Czech, Danish, Dutch, English, Estonian, Finnish, French, German, Greek, Hungarian,
@@ -22,12 +22,12 @@ Ukrainian.
 Cohere Transcribe 03-2026 weights © Cohere, licensed under the Apache License 2.0:
 https://www.apache.org/licenses/LICENSE-2.0
 
-Original model: https://huggingface.co/CohereLabs/cohere-transcribe-03-2026 at commit `76b8b23` (gated; Zeron never
+Original model: https://huggingface.co/CohereLabs/cohere-transcribe-03-2026 at commit `76b8b23` (gated; Zeren never
 downloads from it).
 
 GGUF conversion by handy-computer for transcribe.cpp: https://huggingface.co/handy-computer/cohere-transcribe-03-2026-gguf/tree/7353b6040bdc1be9e5a3823d99d5fe12afe88264
 Changes, as its NOTICE states: the conversion repackages the weights (renamed and re-laid-out tensors) and the Q5_K_M file
-Zeron downloads stores them at reduced numeric precision. The weights were not retrained or fine-tuned. Pinned in
+Zeren downloads stores them at reduced numeric precision. The weights were not retrained or fine-tuned. Pinned in
 `models.json` like Parakeet Ultra; `verified` names each file's SHA-256, so a changed pin verifies again.
 
 Languages: Arabic, Chinese, Dutch, English, French, German, Greek, Italian, Japanese, Korean, Polish, Portuguese,
@@ -47,7 +47,7 @@ the `transcribe-cpp` / `transcribe-cpp-sys` crates, built from source and linked
 Metal on macOS; the CPU (x86-64 with AVX2, or arm64) on Linux and Windows. Capture: cpal 0.17.3 (Apache-2.0).
 Sample-rate conversion: rubato 0.16.2 (MIT), its anti-aliasing FFT resampler, from the device's rate to 16 kHz.
 
-Both are offline models: Zeron records at most 60 seconds and decodes once on Stop. Model weights are an
+Both are offline models: Zeren records at most 60 seconds and decodes once on Stop. Model weights are an
 optional download, never bundled. No cloud provider, Apple Speech or engine-host audio transport is used.
 
 ## Test clips

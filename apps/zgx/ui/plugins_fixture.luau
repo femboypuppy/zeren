@@ -199,7 +199,7 @@ ui.command {
 	run = function()
 		local n = find("notes-tool")
 		n.status = "broken"
-		n.error = "Its manifest asks for a permission Zeron doesn't know: teleport"
+		n.error = "Its manifest asks for a permission Zeren doesn't know: teleport"
 		publish()
 	end,
 }
@@ -269,9 +269,9 @@ ui.command {
 }
 ui.command {
 	id = "builtin",
-	title = "Zeron's own GitHub arrives",
+	title = "Zeren's own GitHub arrives",
 	run = function()
-		local p = plugin("github", "GitHub", "zeron", "on", { permissions = { "ui.add", "github" } })
+		local p = plugin("github", "GitHub", "zeren", "on", { permissions = { "ui.add", "github" } })
 		local any: any = p
 		any.builtin = true
 		any.allowed = { "github", "ui.add" }
@@ -299,7 +299,7 @@ ui.command {
 
 publish()
 
-ui.command { id = "theme_light", title = "Light theme", run = function() ui.theme.follow_system(false); ui.theme.current:set("zeron-light") end }
+ui.command { id = "theme_light", title = "Light theme", run = function() ui.theme.follow_system(false); ui.theme.current:set("zeren-light") end }
 
 return ui.scroll {
 	w_full = true,

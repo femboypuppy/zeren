@@ -35,7 +35,7 @@ return function(props: Props): Node
 	local form: Form = props.form or (if props.vertical then "column" elseif props.compact then "glyphs" else "row")
 	local vertical = form == "column"
 	local compact = form == "glyphs"
-	local hair = (ui.theme.get("zeron.space.hair") :: number?) or 2
+	local hair = (ui.theme.get("zeren.space.hair") :: number?) or 2
 	local segment = ((props.w or 180) - 2 - hair * 2 - (1 + hair * 2) * 2) / 3
 	local segment_h = if props.h then props.h - 2 - hair * 2 else nil
 	local function action(a: Action, run: (() -> ())?): Node
@@ -99,8 +99,8 @@ return function(props: Props): Node
 				w = if vertical then nil else 1,
 				h = if vertical then 1 elseif segment_h then segment_h - 12 else 20,
 				w_full = vertical,
-				mx = if vertical then nil else "$zeron.space.hair",
-				my = if vertical then "$zeron.space.hair" else nil,
+				mx = if vertical then nil else "$zeren.space.hair",
+				my = if vertical then "$zeren.space.hair" else nil,
 				bg = "$border.subtle",
 				shrink = 0,
 				aria_hidden = true,
@@ -119,6 +119,6 @@ return function(props: Props): Node
 		shrink = 0,
 		table.unpack(kids),
 	}
-	control.contain(box, { radius = if vertical then "$radius.lg" else "$radius.full", inset = "$zeron.space.hair", border = 1 })
+	control.contain(box, { radius = if vertical then "$radius.lg" else "$radius.full", inset = "$zeren.space.hair", border = 1 })
 	return if vertical then ui.column(box) else ui.row(box)
 end

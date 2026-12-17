@@ -62,17 +62,17 @@ local function thumb(a: Attachment, source: () -> (string, boolean), group: stri
 		group = group,
 		index = index,
 		items = images,
-		radius = ui.theme.get("zeron.prose.thumb.radius") :: number,
+		radius = ui.theme.get("zeren.prose.thumb.radius") :: number,
 		label = locale.t("ds.user_message.open_named", { name = a.name }),
 		tooltip = a.name,
-		w = "$zeron.prose.thumb.w",
-		h = "$zeron.prose.thumb.h",
+		w = "$zeren.prose.thumb.w",
+		h = "$zeren.prose.thumb.h",
 		shrink = 0,
-		rounded = "$zeron.prose.thumb.radius",
+		rounded = "$zeren.prose.thumb.radius",
 		ui.overlay {
 			w_full = true,
 			h_full = true,
-			rounded = "$zeron.prose.thumb.radius",
+			rounded = "$zeren.prose.thumb.radius",
 			overflow = "hidden",
 			border = 1,
 			border_color = "$border",
@@ -122,7 +122,7 @@ local function chip(a: Attachment, open: ((target: string) -> ())?): Node
 		cursor = if chat and open then "pointer" else nil,
 		on_press = if chat and open
 			then function()
-				(open :: (string) -> ())(`zeron-chat:{chat}`)
+				(open :: (string) -> ())(`zeren-chat:{chat}`)
 			end
 			else nil,
 		h = 56,
@@ -131,8 +131,8 @@ local function chip(a: Attachment, open: ((target: string) -> ())?): Node
 		pr = "$space.4",
 		gap = "$space.3",
 		items = "center",
-		rounded = "$zeron.prose.thumb.radius",
-		bg = "$zeron.prose.bubble.bg",
+		rounded = "$zeren.prose.thumb.radius",
+		bg = "$zeren.prose.bubble.bg",
 		label = a.name,
 		ui.row {
 			w = 36,
@@ -148,7 +148,7 @@ local function chip(a: Attachment, open: ((target: string) -> ())?): Node
 		ui.column {
 			min_w = 0,
 			grow = 1,
-			gap = "$zeron.space.hair",
+			gap = "$zeren.space.hair",
 			FadeText { a.name, literal = true, text_size = "$font.size.md", color = "$text.primary", weight = "$font.weight.medium" },
 			if a.meta
 				then ui.text { a.meta, literal = true, text_size = "$font.size.xs", color = "$text.tertiary" }
@@ -176,7 +176,7 @@ return ui.component(function(props: Props): Node
 		end
 	end
 	local body = ui.ref()
-	local line = ui.theme.get("zeron.prose.line") :: number
+	local line = ui.theme.get("zeren.prose.line") :: number
 	local folded_h = LINES * line
 	local long = ui.computed(function(): boolean
 		return (body.height or 0) > folded_h + 0.5
@@ -236,8 +236,8 @@ return ui.component(function(props: Props): Node
 			local shot = a.appshot
 			if shot then
 				table.insert(attachments, ui.column {
-					w = "$zeron.prose.thumb.w",
-					gap = "$zeron.space.hair",
+					w = "$zeren.prose.thumb.w",
+					gap = "$zeren.space.hair",
 					shrink = 0,
 					label = locale.t("ds.user_message.appshot_label", { app = shot.app, title = shot.title or shot.app }),
 					thumb(a, from, group, images, shown, pictures),
@@ -264,9 +264,9 @@ return ui.component(function(props: Props): Node
 			min_w = 0,
 			max_w = "80%",
 			px = "$space.4",
-			py = "$zeron.space.snug",
-			rounded = "$zeron.prose.bubble.radius",
-			bg = "$zeron.prose.bubble.bg",
+			py = "$zeren.space.snug",
+			rounded = "$zeren.prose.bubble.radius",
+			bg = "$zeren.prose.bubble.bg",
 			ui.column {
 				w_full = true,
 				overflow = "hidden",

@@ -37,9 +37,9 @@ local FOLD = 200
 local ENTER: any = { opacity = { 0, 1 }, y = { -6, 0 }, duration = 360, ease = "outExpo" }
 
 local WORDS: { [string]: { key: string, ink: string } } = {
-	approval = { key = "ds.transcript.delegated.needs_approval", ink = "$zeron.status.approval" },
-	input = { key = "ds.transcript.delegated.asks", ink = "$zeron.status.input" },
-	failed = { key = "ds.transcript.delegated.failed", ink = "$zeron.status.failed" },
+	approval = { key = "ds.transcript.delegated.needs_approval", ink = "$zeren.status.approval" },
+	input = { key = "ds.transcript.delegated.asks", ink = "$zeren.status.input" },
+	failed = { key = "ds.transcript.delegated.failed", ink = "$zeren.status.failed" },
 	stopped = { key = "ds.transcript.delegated.stopped", ink = "$text.tertiary" },
 }
 
@@ -176,7 +176,7 @@ local function row(now: () -> Row, below: () -> boolean, on_open: ((chat: string
 			w = T.tip + 1,
 			pointer_events = "none",
 			draw = function(c, _, h)
-				c:fill(tree_line.branch { x = T.trunk, mid = ROW / 2, tip = T.tip, h = h, bend = T.bend, on = below() }, "$zeron.tree")
+				c:fill(tree_line.branch { x = T.trunk, mid = ROW / 2, tip = T.tip, h = h, bend = T.bend, on = below() }, "$zeren.tree")
 			end,
 		},
 		if opens then ui.button(inside) else ui.row(inside),

@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use zeron_proto::CloudSessions;
+use zeren_proto::CloudSessions;
 
 pub(crate) const POLL_MS: i64 = 5_000;
 pub(crate) const WATCH_MS: i64 = 60_000;
@@ -102,13 +102,13 @@ impl CloudStages {
         let updating: HashSet<String> = sessions
             .sessions
             .iter()
-            .filter(|s| s.stage.as_deref() == Some(zeron_proto::CLOUD_STAGE_UPDATING))
+            .filter(|s| s.stage.as_deref() == Some(zeren_proto::CLOUD_STAGE_UPDATING))
             .map(|s| s.device_id.clone())
             .collect();
         let slow: HashSet<String> = sessions
             .sessions
             .iter()
-            .filter(|s| s.stage.as_deref() == Some(zeron_proto::CLOUD_STAGE_SLOW))
+            .filter(|s| s.stage.as_deref() == Some(zeren_proto::CLOUD_STAGE_SLOW))
             .map(|s| s.device_id.clone())
             .collect();
         let restored: HashMap<String, i64> = sessions
@@ -127,7 +127,7 @@ impl CloudStages {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zeron_proto::{CloudSession, CloudState};
+    use zeren_proto::{CloudSession, CloudState};
 
     fn wait(booting: bool) -> MachineWait {
         MachineWait {
@@ -224,14 +224,14 @@ mod tests {
             &mut stages,
             &[wait(false)],
             95_000,
-            Some(zeron_proto::CLOUD_STAGE_UPDATING)
+            Some(zeren_proto::CLOUD_STAGE_UPDATING)
         ));
         assert!(stages.updating("cloud-s1"));
         assert!(poll(
             &mut stages,
             &[wait(false)],
             200_000,
-            Some(zeron_proto::CLOUD_STAGE_UPDATING)
+            Some(zeren_proto::CLOUD_STAGE_UPDATING)
         ));
         assert!(poll(&mut stages, &[wait(false)], 250_000, None));
         assert!(!stages.updating("cloud-s1"));
@@ -252,7 +252,7 @@ mod tests {
         let mut stages = CloudStages::default();
         assert!(poll(&mut stages, &[wait(true)], 1_000, None));
         assert!(!stages.wants_read(&[], 10_000));
-        stages.record(Some(&sessions(Some(zeron_proto::CLOUD_STAGE_UPDATING))));
+        stages.record(Some(&sessions(Some(zeren_proto::CLOUD_STAGE_UPDATING))));
         assert!(stages.updating("cloud-s1"));
         assert!(!stages.wants_read(&[], 20_000));
         assert!(!stages.updating("cloud-s1"));
@@ -261,10 +261,10 @@ mod tests {
     #[test]
     fn a_wake_the_edge_says_is_slow_is_noted_and_followed() {
         let mut stages = CloudStages::default();
-        assert!(poll(&mut stages, &[wait(true)], 1_000, Some(zeron_proto::CLOUD_STAGE_SLOW)));
+        assert!(poll(&mut stages, &[wait(true)], 1_000, Some(zeren_proto::CLOUD_STAGE_SLOW)));
         assert!(stages.slow("cloud-s1"));
         assert!(!stages.updating("cloud-s1"));
-        assert!(poll(&mut stages, &[wait(false)], 90_000, Some(zeron_proto::CLOUD_STAGE_SLOW)));
+        assert!(poll(&mut stages, &[wait(false)], 90_000, Some(zeren_proto::CLOUD_STAGE_SLOW)));
         assert!(poll(&mut stages, &[wait(false)], 95_000, None));
         assert!(!stages.slow("cloud-s1"));
     }
@@ -281,9 +281,9 @@ mod tests {
     #[test]
     fn any_read_of_the_list_counts() {
         let mut stages = CloudStages::default();
-        assert!(stages.record(Some(&sessions(Some(zeron_proto::CLOUD_STAGE_UPDATING)))));
+        assert!(stages.record(Some(&sessions(Some(zeren_proto::CLOUD_STAGE_UPDATING)))));
         assert!(stages.updating("cloud-s1"));
-        assert!(!stages.record(Some(&sessions(Some(zeron_proto::CLOUD_STAGE_UPDATING)))));
+        assert!(!stages.record(Some(&sessions(Some(zeren_proto::CLOUD_STAGE_UPDATING)))));
         assert!(stages.record(Some(&sessions(Some("something-new")))));
         assert!(!stages.updating("cloud-s1"));
     }

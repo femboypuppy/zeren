@@ -1,4 +1,4 @@
--- Settings → Shortcuts: every shortcut Zeron has, grouped as the shipping app's page groups them, each with its keys.
+-- Settings → Shortcuts: every shortcut Zeren has, grouped as the shipping app's page groups them, each with its keys.
 
 local ds = require("@ds")
 local Shortcut = require("@ds/shortcut_recorder")

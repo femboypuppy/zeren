@@ -21,11 +21,11 @@ const RESERVED = new Set([
   "ollama", "huggingface", "twitter", "x", "posthog", "sentry", "railway", "supabase", "paypal", "visa", "mastercard"
 ]);
 
-const RESERVED_ANYWHERE = ["zeron", "anthropic", "openai", "github", "gitlab", "microsoft", "claude", "cloudflare"];
+const RESERVED_ANYWHERE = ["zeren", "anthropic", "openai", "github", "gitlab", "microsoft", "claude", "cloudflare"];
 
 const RESERVED_PREFIX = ["google", "apple", "anthropic", "workos", "stripe", "admin", "official", "moderator", "verified", "sysadmin", "wingl"];
 
-const RESERVED_PART = new Set(["admin", "support", "security", "staff", "official", "verified", "moderator", "team", "help", "zeron"]);
+const RESERVED_PART = new Set(["admin", "support", "security", "staff", "official", "verified", "moderator", "team", "help", "zeren"]);
 
 const RESERVED_SUFFIX = ["admin", "support", "official", "staff", "security", "verified"];
 

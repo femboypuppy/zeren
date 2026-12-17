@@ -6,12 +6,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use zeron_engine::{EngineCore, HarnessRegistry};
-use zeron_harness::claude::refresh_lock;
-use zeron_harness::{CancellationToken, ClaudeHarness, Harness, RunControls};
-use zeron_proto::{HarnessId, RunRequest, SandboxLevel};
+use zeren_engine::{EngineCore, HarnessRegistry};
+use zeren_harness::claude::refresh_lock;
+use zeren_harness::{CancellationToken, ClaudeHarness, Harness, RunControls};
+use zeren_proto::{HarnessId, RunRequest, SandboxLevel};
 
-const ROLE: &str = "ZERON_AGENTS_DIE_ROLE";
+const ROLE: &str = "ZEREN_AGENTS_DIE_ROLE";
 const TEST: &str = "agents_a_killed_engine_left_running_are_ended_by_the_next";
 
 const FAKE_CLAUDE: &str = r#"#!/bin/sh
@@ -82,7 +82,7 @@ fn request(mode: &str, work: &Path) -> RunRequest {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         resume: None,
         attachments: Vec::new(),
         worktree: None,
@@ -152,8 +152,8 @@ fn engine(data: PathBuf, work: PathBuf) -> ! {
 fn agents_a_killed_engine_left_running_are_ended_by_the_next() {
     if std::env::var_os(ROLE).is_some() {
         engine(
-            std::env::var_os("ZERON_DATA_DIR").unwrap().into(),
-            std::env::var_os("ZERON_AGENTS_DIE_WORK").unwrap().into(),
+            std::env::var_os("ZEREN_DATA_DIR").unwrap().into(),
+            std::env::var_os("ZEREN_AGENTS_DIE_WORK").unwrap().into(),
         );
     }
     let root = tempfile::tempdir().unwrap();
@@ -168,7 +168,7 @@ fn agents_a_killed_engine_left_running_are_ended_by_the_next() {
     }
     unsafe {
         std::env::set_var("HOME", &home);
-        std::env::set_var("ZERON_DATA_DIR", &data);
+        std::env::set_var("ZEREN_DATA_DIR", &data);
     }
     let script = work.join("claude");
     std::fs::write(&script, FAKE_CLAUDE).unwrap();
@@ -190,7 +190,7 @@ fn agents_a_killed_engine_left_running_are_ended_by_the_next() {
     let mut first = std::process::Command::new(std::env::current_exe().unwrap())
         .args(["--exact", TEST, "--nocapture", "--test-threads=1"])
         .env(ROLE, "engine")
-        .env("ZERON_AGENTS_DIE_WORK", &work)
+        .env("ZEREN_AGENTS_DIE_WORK", &work)
         .stdout(std::process::Stdio::piped())
         .spawn()
         .unwrap();
@@ -210,7 +210,7 @@ fn agents_a_killed_engine_left_running_are_ended_by_the_next() {
     let polite = read_pid(&work.join("polite.pid")).unwrap();
     let stubborn = read_pid(&work.join("stubborn.pid")).unwrap();
     let shell = read_pid(&work.join("stubborn-shell.pid")).unwrap();
-    let ledgers = data.join(zeron_harness::process::registry::LEDGER_DIR);
+    let ledgers = data.join(zeren_harness::process::registry::LEDGER_DIR);
     let ledger_count = || std::fs::read_dir(&ledgers).map_or(0, |dir| dir.count());
     assert_eq!(ledger_count(), 1, "the first engine recorded its agents");
 

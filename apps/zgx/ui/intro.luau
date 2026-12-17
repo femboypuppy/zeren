@@ -536,7 +536,7 @@ local sheet = ui.column {
 	w = onboarding_w:peek() :: number,
 	h = onboarding_h:peek() :: number,
 	opacity = 0,
-	bg = "$zeron.window",
+	bg = "$zeren.window",
 	rounded = function()
 		local r = onboarding_radius:get() :: number
 		return if r > 0 then r else 16
@@ -663,7 +663,7 @@ return ui.overlay {
 			layer_params = decode.collapse_params,
 			ui.div { w = 2, h = 2, bg = "#00000001" },
 		},
-		ui.div { absolute = true, w = 2, h = 2, bg = "#00000001", backdrop_blur = "$zeron.scene.pill.blur" },
+		ui.div { absolute = true, w = 2, h = 2, bg = "#00000001", backdrop_blur = "$zeren.scene.pill.blur" },
 		ui.div { absolute = true, w = 2, h = 2, blur = 2, opacity = 0.01, ui.div { w = 2, h = 2, bg = "#000000" } },
 		ui.div { absolute = true, w = 2, h = 2, bg = "#00000001", shadow = { y = 2, blur = 4, color = "#00000002" } },
 	}),

@@ -3,7 +3,7 @@ local ds = require("@ds")
 local Composer = require("@ds/composer")
 ds.setup()
 if ui.state("test_place_radii", "default"):peek() == "hot" or ui.shared("test_place_hot_radii", false):peek() == true then
-	ui.theme.tokens { zeron = { composer = { radius = 36, tray = { radius = 24 } } } }
+	ui.theme.tokens { zeren = { composer = { radius = 36, tray = { radius = 24 } } } }
 end
 
 local art = ui.state("test_place_art", true)
@@ -21,7 +21,7 @@ local reach_picked = ui.state("test_place_reach_picked", nil :: string?)
 
 ui.effect(function()
 	ui.theme.follow_system(false)
-	ui.theme.current:set(if dark:get() then "zeron-dark" else "zeron-light")
+	ui.theme.current:set(if dark:get() then "zeren-dark" else "zeren-light")
 end)
 
 local menu_tokens = ui.state("test_place_menu_tokens", {} :: { [string]: any })
@@ -30,7 +30,7 @@ ui.effect(function()
 	menu_tokens:set {
 		menu_bg = tostring(ui.theme.get("menu.bg")),
 		menu_hover = tostring(ui.theme.get("menu.hover")),
-		tint = tostring(ui.theme.get("zeron.menu.tint")),
+		tint = tostring(ui.theme.get("zeren.menu.tint")),
 		hover = tostring(ui.theme.get("hover")),
 	}
 end)
@@ -38,12 +38,12 @@ end)
 local HARNESSES: { ds.Harness } = { { id = "claude", label = "Claude", mark = "claude" } }
 local MODELS: { ds.Model } = { { value = "opus", label = "Opus 5.5", harness = "claude" } }
 local PROJECTS: { Composer.Project } = {
-	{ value = "zeron", label = "zeron", hue = "violet" },
+	{ value = "zeren", label = "zeren", hue = "violet" },
 	{ value = "atlas", label = "Atlas Platform Monorepo", hue = "teal" },
 }
 local BRANCHES = {
 	{ value = "main", label = "main" },
-	{ value = "zeron/create-readme-update-for-onboarding", label = "zeron/create-readme-update-for-onboarding" },
+	{ value = "zeren/create-readme-update-for-onboarding", label = "zeren/create-readme-update-for-onboarding" },
 }
 
 local box = ui.ref()
@@ -54,7 +54,7 @@ return ui.column {
 	relative = true,
 	overflow = "hidden",
 	theme = function(): string
-		return if dark:get() then "zeron-dark" else "zeron-light"
+		return if dark:get() then "zeren-dark" else "zeren-light"
 	end,
 	bg = function(): any
 		return ui.raw(if dark:get() then "#111113" else "#f4f4f5", "a capture's backdrop: the window's glass snapshots white")
@@ -134,12 +134,12 @@ return ui.column {
 			effort = ui.state("test_place_effort", "high" :: string?),
 			harnesses = HARNESSES,
 			models = MODELS,
-			project = ui.state("test_place_project", "zeron" :: string?),
+			project = ui.state("test_place_project", "zeren" :: string?),
 			projects = PROJECTS,
 			device = ui.state("test_place_device", nil :: string?),
 			devices = ui.state("test_place_devices", {} :: { Composer.Device }),
 			checkout = ui.state("test_place_checkout", "worktree" :: string?),
-			branch = ui.state("test_place_branch", "zeron/create-readme-update-for-onboarding" :: string?),
+			branch = ui.state("test_place_branch", "zeren/create-readme-update-for-onboarding" :: string?),
 			branches = BRANCHES,
 			reach = ui.state("test_place_reach", nil :: string?),
 			reach_default = function(): string?

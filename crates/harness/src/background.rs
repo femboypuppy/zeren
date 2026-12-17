@@ -5,7 +5,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicU8, Ordering};
 
 use tokio::sync::{Notify, watch};
-use zeron_proto::{BackgroundTask, BackgroundTaskOutput, WaitingKind, WaitingOn};
+use zeren_proto::{BackgroundTask, BackgroundTaskOutput, WaitingKind, WaitingOn};
 
 pub const OUTPUT_TAIL_BYTES: usize = 16 * 1024;
 

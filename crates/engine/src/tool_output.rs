@@ -1,4 +1,4 @@
-use zeron_proto::{TOOL_OUTPUT_CHUNK_BYTES, TOOL_OUTPUT_MAX_BYTES, ToolCall, ToolOutputChunk};
+use zeren_proto::{TOOL_OUTPUT_CHUNK_BYTES, TOOL_OUTPUT_MAX_BYTES, ToolCall, ToolOutputChunk};
 
 use crate::run_journal::{JournalError, RunJournal, ToolOutputDecision};
 
@@ -39,7 +39,7 @@ pub fn read(
     let ToolCall::Exec { command } = &exchange.call else {
         return Err(ToolOutputError::NotACommand);
     };
-    if zeron_proto::delegation::is_delegating_command(&exchange.call) {
+    if zeren_proto::delegation::is_delegating_command(&exchange.call) {
         return Err(ToolOutputError::NotACommand);
     }
     let result = exchange.result.ok_or(ToolOutputError::NotFinished)?;
@@ -49,7 +49,7 @@ pub fn read(
         None => return Err(ToolOutputError::NotAvailable),
     }
     let whole = result.output.as_deref().and_then(|output| {
-        zeron_doc::command_output_end(command, output, usize::MAX, TOOL_OUTPUT_MAX_BYTES)
+        zeren_doc::command_output_end(command, output, usize::MAX, TOOL_OUTPUT_MAX_BYTES)
     });
     let (text, lines, trimmed) = match whole {
         Some(end) => (end.text, end.lines, end.truncated),
@@ -77,7 +77,7 @@ pub fn read(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zeron_proto::{AgentEvent, DoneStatus};
+    use zeren_proto::{AgentEvent, DoneStatus};
 
     fn call(id: &str, call: ToolCall) -> AgentEvent {
         AgentEvent::ToolCall {
@@ -190,8 +190,8 @@ mod tests {
         assert_eq!(last.bytes, text.len() as u64);
         assert_eq!(last.exit_code, Some(0));
         assert!(!last.trimmed);
-        let tail = zeron_doc::command_output_tail("cargo test", &output).unwrap();
-        assert_eq!(tail.text.lines().count(), zeron_doc::COMMAND_TAIL_MAX_LINES);
+        let tail = zeren_doc::command_output_tail("cargo test", &output).unwrap();
+        assert_eq!(tail.text.lines().count(), zeren_doc::COMMAND_TAIL_MAX_LINES);
         assert_eq!(tail.lines, last.lines);
     }
 
@@ -234,7 +234,7 @@ mod tests {
         assert!(text.ends_with("done"));
         assert_eq!(
             text,
-            zeron_proto::redact::redact_command_output(output).trim_end()
+            zeren_proto::redact::redact_command_output(output).trim_end()
         );
     }
 
@@ -249,7 +249,7 @@ mod tests {
             ),
         ]);
         let chunk = read(&journal, "chat-1", "t1", &key_for("t1"), 0).unwrap();
-        assert_eq!(chunk.text, zeron_proto::redact::SECRET_OUTPUT_WITHHELD);
+        assert_eq!(chunk.text, zeren_proto::redact::SECRET_OUTPUT_WITHHELD);
         assert!(chunk.done && !chunk.trimmed);
         assert_eq!(chunk.exit_code, Some(0));
     }
@@ -325,9 +325,9 @@ mod tests {
     }
 
     #[test]
-    fn zeron_cli_commands_allow_redacted_full_output_reads() {
+    fn zeren_cli_commands_allow_redacted_full_output_reads() {
         let (_dir, journal) = journal(&[
-            exec("t1", r#"zeron tool call list_devices"#),
+            exec("t1", r#"zeren tool call list_devices"#),
             result(
                 "t1",
                 "ubuntu-xeon online\nAuthorization: Bearer sk-secret-123456\n",
@@ -341,16 +341,16 @@ mod tests {
     }
 
     #[test]
-    fn zeron_delegation_exec_stays_suppressed_even_when_journal_allowed() {
+    fn zeren_delegation_exec_stays_suppressed_even_when_journal_allowed() {
         let (_dir, journal) = journal(&[
             exec(
                 "t1",
-                r#"zeron tool call send_message '{"chat":"c1","message":"private body"}'"#,
+                r#"zeren tool call send_message '{"chat":"c1","message":"private body"}'"#,
             ),
             result("t1", "PRIVATE_DELEGATION_RESULT", Some(0)),
             exec(
                 "t2",
-                r#"bash -c 'zeron tool call create_chat "{\"prompt\":\"secret task\"}"'"#,
+                r#"bash -c 'zeren tool call create_chat "{\"prompt\":\"secret task\"}"'"#,
             ),
             result("t2", "PRIVATE_WRAPPED_RESULT", Some(0)),
         ]);

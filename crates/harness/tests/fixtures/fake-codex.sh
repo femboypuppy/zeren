@@ -14,7 +14,7 @@ fail_turn() {
 read -r line || exit 1
 has "$line" '"method":"initialize"' || exit 1
 has "$line" '"experimentalApi":true' || exit 1
-has "$line" '"name":"zeron-native"' || exit 1
+has "$line" '"name":"zeren-native"' || exit 1
 if [ -n "$FAKE_CODEX_REJECT_OPT_OUT" ] && has "$line" 'optOutNotificationMethods'; then
   emit "{\"id\":$(rid "$line"),\"error\":{\"code\":-32602,\"message\":\"unknown field optOutNotificationMethods\"}}"
   read -r line || exit 1
@@ -122,7 +122,7 @@ case "$turnline" in
   for want in '"type":"skill"' '"path":"/repo/a b/SKILL.md"' '[lib.rs](src/lib.rs)'; do
     has "$turnline" "$want" || { fail_turn "$tid" "initial native skill or file path missing"; exit 0; }
   done
-  if has "$turnline" 'zeron-invoke:' || has "$turnline" 'zeron-file:'; then
+  if has "$turnline" 'zeren-invoke:' || has "$turnline" 'zeren-file:'; then
     fail_turn "$tid" "private chip URI leaked"; exit 0
   fi
   emit "{\"id\":$tid,\"result\":{\"turn\":{\"id\":\"t-1\"}}}"

@@ -6,11 +6,11 @@ use std::time::Duration;
 use futures::StreamExt;
 use tokio::sync::{mpsc, oneshot};
 
-use zeron_harness::acp::SignInProgress;
-use zeron_harness::{
+use zeren_harness::acp::SignInProgress;
+use zeren_harness::{
     AcpHarness, CancellationToken, Harness, HarnessError, RunControls, SteerMessage,
 };
-use zeron_proto::{
+use zeren_proto::{
     AccessMode, AgentEvent, DoneStatus, HarnessId, ReasoningLevel, RunRequest, SandboxLevel,
     SteeringMode, TodoItem, TodoStatus, ToolCall, UserInputAnswer,
 };
@@ -46,7 +46,7 @@ fn request(prompt: &str) -> RunRequest {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         attachments: Vec::new(),
         worktree: None,
         resume: None,
@@ -148,7 +148,7 @@ async fn happy_path_maps_chunks_tools_diffs_plans_and_commands() {
     assert!(events.contains(&AgentEvent::ToolCall {
         id: "t1".into(),
         call: ToolCall::Exec {
-            command: "cargo test -p zeron-harness".into()
+            command: "cargo test -p zeren-harness".into()
         },
     }));
     let exec_output = events
@@ -163,7 +163,7 @@ async fn happy_path_maps_chunks_tools_diffs_plans_and_commands() {
             _ => None,
         })
         .expect("exec output present");
-    assert!(exec_output.starts_with("   Compiling zeron-harness"));
+    assert!(exec_output.starts_with("   Compiling zeren-harness"));
     assert_eq!(exec_output.lines().count(), 6, "{exec_output:?}");
 
     assert!(events.contains(&AgentEvent::ToolCall {
@@ -217,7 +217,7 @@ async fn happy_path_maps_chunks_tools_diffs_plans_and_commands() {
 async fn config_options_apply_requested_model_and_effort() {
     let (controls, _steer, _token) = controls();
     let mut req = request("scenario:config");
-    req.reasoning = Some(zeron_proto::ReasoningLevel::Medium);
+    req.reasoning = Some(zeren_proto::ReasoningLevel::Medium);
     let events = run_to_end(&harness(), req, controls).await;
     assert!(
         events.contains(&AgentEvent::TextDelta {
@@ -327,7 +327,7 @@ async fn teardown_ends_a_command_the_agent_detached() {
 
 #[tokio::test]
 async fn a_turn_stop_cancels_a_steer_still_in_flight() {
-    use zeron_harness::TurnControl;
+    use zeren_harness::TurnControl;
     let (mut controls, steer, _token) = controls();
     let turn = TurnControl::default();
     controls.turn = turn.clone();
@@ -822,9 +822,9 @@ fn descriptor_surface_matches_registry_expectations() {
     assert_eq!(
         harness.reasoning_levels(),
         &[
-            zeron_proto::ReasoningLevel::Low,
-            zeron_proto::ReasoningLevel::Medium,
-            zeron_proto::ReasoningLevel::High,
+            zeren_proto::ReasoningLevel::Low,
+            zeren_proto::ReasoningLevel::Medium,
+            zeren_proto::ReasoningLevel::High,
         ]
     );
 }
@@ -838,9 +838,9 @@ async fn models_are_discovered_from_the_acp_session() {
     assert_eq!(
         models[0].reasoning_levels,
         vec![
-            zeron_proto::ReasoningLevel::Low,
-            zeron_proto::ReasoningLevel::Medium,
-            zeron_proto::ReasoningLevel::High,
+            zeren_proto::ReasoningLevel::Low,
+            zeren_proto::ReasoningLevel::Medium,
+            zeren_proto::ReasoningLevel::High,
         ],
         "{models:?}"
     );
@@ -884,7 +884,7 @@ async fn missing_override_is_not_installed_and_fails_discovery() {
     assert!(!harness.installed());
     let err = harness.models().await.expect_err("missing override");
     assert!(
-        matches!(err, zeron_harness::HarnessError::NotInstalled(_)),
+        matches!(err, zeren_harness::HarnessError::NotInstalled(_)),
         "{err:?}"
     );
 }
@@ -929,7 +929,7 @@ fn hermes_and_pi_descriptor_surfaces_match_registry_expectations() {
     assert_eq!(hermes.steering_mode(), SteeringMode::TurnBoundary);
     assert!(hermes.reasoning_levels().is_empty());
 
-    let pi = zeron_harness::PiHarness::new();
+    let pi = zeren_harness::PiHarness::new();
     assert_eq!(pi.id(), HarnessId::Pi);
     assert_eq!(pi.display_name(), "Pi");
     assert!(pi.supports_steering());
@@ -1002,7 +1002,7 @@ async fn devin_sign_in_runs_the_given_method_in_the_given_environment() {
     AcpHarness::devin()
         .with_executable(devin_auth_fixture())
         .sign_in_with(
-            zeron_harness::acp::SignInOptions {
+            zeren_harness::acp::SignInOptions {
                 method: Some("devin-browser".into()),
                 env: vec![("XDG_DATA_HOME".into(), data.path().into())],
                 url_filter: Some(|url| url.contains("redirect_uri=")),
@@ -1140,8 +1140,8 @@ async fn antigravity_stale_login_stops_background_probes_and_runs() {
         .expect("model probe waited for the sign-in timeout")
         .expect_err("signed-out Antigravity must surface AuthRequired instead of stale fallback");
     assert_eq!(
-        zeron_harness::CatalogFailure::classify(&models_err),
-        zeron_harness::CatalogFailureCode::AuthRequired,
+        zeren_harness::CatalogFailure::classify(&models_err),
+        zeren_harness::CatalogFailureCode::AuthRequired,
         "unexpected error: {models_err}"
     );
     assert_eq!(std::fs::read_to_string(&prompted).unwrap(), "x");
@@ -1191,8 +1191,8 @@ async fn antigravity_stale_login_stops_background_probes_and_runs() {
         .expect("stdout sign-in prompt waited for the discovery timeout")
         .expect_err("signed-out stdout prompt must surface AuthRequired");
     assert_eq!(
-        zeron_harness::CatalogFailure::classify(&stdout_err),
-        zeron_harness::CatalogFailureCode::AuthRequired,
+        zeren_harness::CatalogFailure::classify(&stdout_err),
+        zeren_harness::CatalogFailureCode::AuthRequired,
         "unexpected error: {stdout_err}"
     );
 
@@ -1693,7 +1693,7 @@ async fn grok_subagent_lifecycle_tails_the_disk_transcript_into_tagged_events() 
     let tool = pos(&|e| {
         matches!(
             e,
-            AgentEvent::ToolCall { id, call: zeron_proto::ToolCall::Exec { command } }
+            AgentEvent::ToolCall { id, call: zeren_proto::ToolCall::Exec { command } }
                 if id == "call-1-0" && command == "ls"
         )
     })
@@ -1931,7 +1931,7 @@ fn antigravity_sign_in_preserves_relative_home_auth_in_a_separate_process() {
         .current_dir(parent_cwd.path())
         .env("HOME", child_home.path())
         .env("GEMINI_HOME", "relative-gemini-home")
-        .env("ZERON_TEST_EXPECTED_GEMINI_HOME", &gemini_home)
+        .env("ZEREN_TEST_EXPECTED_GEMINI_HOME", &gemini_home)
         .output()
         .unwrap();
     assert!(
@@ -1944,7 +1944,7 @@ fn antigravity_sign_in_preserves_relative_home_auth_in_a_separate_process() {
 
 #[tokio::test]
 async fn antigravity_auth_path_subprocess() {
-    if std::env::var_os("ZERON_TEST_EXPECTED_GEMINI_HOME").is_none() {
+    if std::env::var_os("ZEREN_TEST_EXPECTED_GEMINI_HOME").is_none() {
         return;
     }
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -2495,7 +2495,7 @@ async fn acp_boundary_steer(scenario: &str, trigger_on_done: bool) {
             };
             if trigger && let Some(sender) = steer.take() {
                 sender
-                    .send(zeron_harness::SteerMessage {
+                    .send(zeren_harness::SteerMessage {
                         prompt: "second".into(),
                         message_id: None,
                         attachments: Vec::new(),
@@ -2584,8 +2584,8 @@ fn antigravity_detection_and_missing_server_never_install() {
             .env("HOME", dir.path())
             .env("PATH", &bin)
             .env("SHELL", "/nonexistent-shell")
-            .env("ZERON_ADAPTERS_DIR", &adapters)
-            .env("ZERON_TEST_DETECTION", scenario)
+            .env("ZEREN_ADAPTERS_DIR", &adapters)
+            .env("ZEREN_TEST_DETECTION", scenario)
             .env_remove("ANTIGRAVITY_ACP_EXECUTABLE");
         if scenario == "override" {
             child.env("ANTIGRAVITY_ACP_EXECUTABLE", &exe);
@@ -2606,7 +2606,7 @@ fn antigravity_detection_and_missing_server_never_install() {
 
 #[tokio::test]
 async fn antigravity_detection_subprocess() {
-    let Ok(scenario) = std::env::var("ZERON_TEST_DETECTION") else {
+    let Ok(scenario) = std::env::var("ZEREN_TEST_DETECTION") else {
         return;
     };
     let harness = AcpHarness::antigravity();
@@ -2641,7 +2641,7 @@ async fn antigravity_detection_subprocess() {
         harness.run(request("hello"), ctl).await,
         Err(HarnessError::NotInstalled(_))
     ));
-    let adapters = PathBuf::from(std::env::var_os("ZERON_ADAPTERS_DIR").unwrap());
+    let adapters = PathBuf::from(std::env::var_os("ZEREN_ADAPTERS_DIR").unwrap());
     tokio::time::sleep(Duration::from_millis(100)).await;
     assert!(
         std::fs::read_dir(adapters)
@@ -2665,13 +2665,13 @@ async fn mcp_injection_all_acp_harnesses_new_resume_and_fallback() {
             let mut req = request("scenario:mcp");
             req.model = None;
             req.resume = resume.map(str::to_owned);
-            req.mcp = Some(zeron_proto::McpServer {
-                name: "zeron".into(),
-                command: "/path with spaces/zeron".into(),
+            req.mcp = Some(zeren_proto::McpServer {
+                name: "zeren".into(),
+                command: "/path with spaces/zeren".into(),
                 args: vec!["mcp".into()],
                 env: [
-                    ("ZERON_CHAT_ID".into(), "origin-chat".into()),
-                    ("ZERON_IPC_PORT".into(), "27699".into()),
+                    ("ZEREN_CHAT_ID".into(), "origin-chat".into()),
+                    ("ZEREN_IPC_PORT".into(), "27699".into()),
                 ]
                 .into(),
                 http: None,
@@ -2728,7 +2728,7 @@ async fn all_acp_harnesses_use_project_scoped_session_command_updates() {
 
 #[tokio::test]
 async fn shared_acp_skills_require_explicit_native_command_classification() {
-    use zeron_proto::invocation::{Invocation, harness_prompt};
+    use zeren_proto::invocation::{Invocation, harness_prompt};
     for h in [
         AcpHarness::devin(),
         AcpHarness::grok(),
@@ -2737,10 +2737,10 @@ async fn shared_acp_skills_require_explicit_native_command_classification() {
     ] {
         let h = h.with_executable(fixture_path());
         let cwd = tempfile::tempdir().unwrap();
-        let skill_dir = cwd.path().join(".agents/skills/zeron-fixture-review");
+        let skill_dir = cwd.path().join(".agents/skills/zeren-fixture-review");
         std::fs::create_dir_all(&skill_dir).unwrap();
-        std::fs::write(skill_dir.join("SKILL.md"), "---\nname: zeron-fixture-review\ndescription: Review changes\n---\nReview the changes.").unwrap();
-        let command_name = "zeron-fixture-review";
+        std::fs::write(skill_dir.join("SKILL.md"), "---\nname: zeren-fixture-review\ndescription: Review changes\n---\nReview the changes.").unwrap();
+        let command_name = "zeren-fixture-review";
         std::fs::write(cwd.path().join(".command-fixture"), command_name).unwrap();
         let skills = h
             .skills(&cwd.path().canonicalize().unwrap())
@@ -2749,7 +2749,7 @@ async fn shared_acp_skills_require_explicit_native_command_classification() {
             .unwrap();
         let skill = skills
             .into_iter()
-            .find(|s| s.name == "zeron-fixture-review")
+            .find(|s| s.name == "zeren-fixture-review")
             .unwrap();
         assert!(skill.command.is_none());
         let invocation = Invocation::Skill {
@@ -2766,7 +2766,7 @@ async fn shared_acp_skills_require_explicit_native_command_classification() {
 
 #[tokio::test]
 async fn a_stopped_turn_keeps_the_agent_for_the_next_prompt() {
-    use zeron_harness::TurnControl;
+    use zeren_harness::TurnControl;
     let (mut controls, steer, _token) = controls();
     let turn = TurnControl::default();
     controls.turn = turn.clone();
@@ -2884,7 +2884,7 @@ async fn fx_rejected_model_never_falls_back_to_another_model() {
 }
 
 #[tokio::test]
-async fn fx_permissions_follow_zeron_access_mode() {
+async fn fx_permissions_follow_zeren_access_mode() {
     for (access, answer, expected, question_count) in [
         (AccessMode::Supervised, Some("No"), "deny", 1),
         (AccessMode::Supervised, Some("Yes"), "allow", 1),
@@ -3004,7 +3004,7 @@ async fn a_discarded_warm_start_is_ended() {
 
 #[tokio::test]
 async fn auto_without_a_safe_fallback_refuses_before_launch() {
-    let (_, capped, _) = zeron_proto::cap_access(
+    let (_, capped, _) = zeren_proto::cap_access(
         (SandboxLevel::WorkspaceWrite, AccessMode::FullAccess),
         (SandboxLevel::WorkspaceWrite, AccessMode::Auto),
     );
@@ -3617,11 +3617,11 @@ for raw in sys.stdin:
     let mut req = request("hello world");
     req.access = AccessMode::Auto;
     req.auto_approve = false;
-    req.system_instructions = Some("<zeron_cli>test</zeron_cli>".into());
+    req.system_instructions = Some("<zeren_cli>test</zeren_cli>".into());
     req.env
         .insert("GEMINI_HOME".into(), gemini.to_string_lossy().into_owned());
     req.env
-        .insert("ZERON_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
+        .insert("ZEREN_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
 
     let (ctrl, _, _) = controls();
     let events = run_to_end(&harness, req, ctrl).await;
@@ -3634,7 +3634,7 @@ for raw in sys.stdin:
         .collect();
     assert_eq!(
         reply,
-        "append=<zeron_cli>test</zeron_cli>|mode=auto|prompt=hello world|ssh=False|force=-",
+        "append=<zeren_cli>test</zeren_cli>|mode=auto|prompt=hello world|ssh=False|force=-",
         "expected native systemPrompt.append, auto mode, unprefixed prompt, and no SSH_CONNECTION on expired token file"
     );
 
@@ -3650,7 +3650,7 @@ for raw in sys.stdin:
     req2.env
         .insert("GEMINI_HOME".into(), gemini.to_string_lossy().into_owned());
     req2.env
-        .insert("ZERON_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
+        .insert("ZEREN_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
     let (ctrl2, _, _) = controls();
     let events2 = run_to_end(&harness, req2, ctrl2).await;
     let reply2: String = events2
@@ -3683,7 +3683,7 @@ for raw in sys.stdin:
         gemini_legacy.to_string_lossy().into_owned(),
     );
     req3.env
-        .insert("ZERON_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
+        .insert("ZEREN_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
     let (ctrl3, _, _) = controls();
     let events3 = run_to_end(&harness, req3, ctrl3).await;
     let reply3: String = events3
@@ -3717,7 +3717,7 @@ for raw in sys.stdin:
         gemini_cloud.to_string_lossy().into_owned(),
     );
     req4.env
-        .insert("ZERON_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
+        .insert("ZEREN_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
     let (ctrl4, _, _) = controls();
     let events4 = run_to_end(&harness, req4, ctrl4).await;
     let reply4: String = events4
@@ -3746,7 +3746,7 @@ for raw in sys.stdin:
         gemini_cloud.to_string_lossy().into_owned(),
     );
     req4b.env
-        .insert("ZERON_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
+        .insert("ZEREN_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
     let (ctrl4b, _, _) = controls();
     let events4b = run_to_end(&harness, req4b, ctrl4b).await;
     let reply4b: String = events4b
@@ -3781,7 +3781,7 @@ for raw in sys.stdin:
         gemini_elapsed.to_string_lossy().into_owned(),
     );
     req5.env
-        .insert("ZERON_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
+        .insert("ZEREN_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
     let (ctrl5, _, _) = controls();
     let events5 = run_to_end(&harness, req5, ctrl5).await;
     let reply5: String = events5
@@ -3812,7 +3812,7 @@ for raw in sys.stdin:
         gemini_elapsed.to_string_lossy().into_owned(),
     );
     req5b.env
-        .insert("ZERON_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
+        .insert("ZEREN_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
     let (ctrl5b, _, _) = controls();
     let events5b = run_to_end(&harness, req5b, ctrl5b).await;
     let reply5b: String = events5b
@@ -3931,7 +3931,7 @@ for line in sys.stdin:
     let (release_tx, release_rx) = std::sync::mpsc::channel();
     let gemini_holder = gemini.clone();
     let holder = std::thread::spawn(move || {
-        zeron_harness::acp::with_antigravity_token_lock(&gemini_holder, || {
+        zeren_harness::acp::with_antigravity_token_lock(&gemini_holder, || {
             locked_tx.send(()).unwrap();
             release_rx.recv().unwrap();
         })
@@ -3944,7 +3944,7 @@ for line in sys.stdin:
     req.env
         .insert("GEMINI_HOME".into(), gemini.to_string_lossy().into_owned());
     req.env
-        .insert("ZERON_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
+        .insert("ZEREN_ANTIGRAVITY_THOUGHTS_PROXY".into(), "0".into());
     let (ctrl, _, _) = controls();
     let launch_task = tokio::spawn(async move { run_to_end(&harness, req, ctrl).await });
 
@@ -4018,8 +4018,8 @@ fn acp_same_runtime_and_reconfigures_in_place_respect_instructions_mcp_and_plan(
     assert!(!harness.reconfigures_in_place(&base, &with_plan));
 
     let with_mcp = RunRequest {
-        mcp: Some(zeron_proto::McpServer {
-            name: "zeron".into(),
+        mcp: Some(zeren_proto::McpServer {
+            name: "zeren".into(),
             command: "http://127.0.0.1:9999/mcp".into(),
             args: Vec::new(),
             env: std::collections::BTreeMap::new(),
@@ -4518,7 +4518,7 @@ for raw in sys.stdin:
     let mut req = request("dangerous command");
     req.model = None;
     req.auto_approve = false;
-    req.access = zeron_proto::AccessMode::Supervised;
+    req.access = zeren_proto::AccessMode::Supervised;
     let mut stream = harness.run(req, controls).await.unwrap();
     let mut events = Vec::new();
     while let Some(item) = tokio::time::timeout(Duration::from_secs(6), stream.next())

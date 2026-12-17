@@ -1,1 +1,1 @@
-pub use zeron_plugin_guard::commands::run;
+pub use zeren_plugin_guard::commands::run;

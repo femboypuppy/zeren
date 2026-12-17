@@ -58,7 +58,7 @@ test("`$` lists the skills; with the agent's `$` off it's plain text, and with `
 	app:set_state(PREFS, {})
 end)
 
-test("a Codex chat whose model the catalog doesn't name lists Codex's commands and skills in `/`, then Zeron's", function()
+test("a Codex chat whose model the catalog doesn't name lists Codex's commands and skills in `/`, then Zeren's", function()
 	local app = mount("chat_fixture.luau")
 	app:resize(900, 700)
 	app:command("codex_model_less")
@@ -97,7 +97,7 @@ test("a command picked lands as its token and is sent as its reference; one type
 	settle(app)
 	expect(app:wait('~"the branch"', { timeout_ms = 2000 })).to_be(true)
 	local calls = app:state("calls")
-	expect(calls).to_contain("send:s2:[/review](zeron-invoke:7b226b696e64223a22636f6d6d616e64222c226e616d65223a22726576696577227d) the branch, then /compact by hand")
+	expect(calls).to_contain("send:s2:[/review](zeren-invoke:7b226b696e64223a22636f6d6d616e64222c226e616d65223a22726576696577227d) the branch, then /compact by hand")
 end)
 
 test("narrowing the list lights the row now at its top, and the arrows move the light", function()
@@ -156,7 +156,7 @@ test("skills sent in a prompt show in its bubble as their names, not as their re
 	settle(app)
 	expect(app:wait('~"and again"', { timeout_ms = 2000 })).to_be(true)
 	local bubble = app:tree("#transcript")
-	expect(bubble:find("zeron-invoke", 1, true)).to_be(nil)
+	expect(bubble:find("zeren-invoke", 1, true)).to_be(nil)
 	expect(bubble:find("$code-review", 1, true)).to_be(nil)
 	local _, shown = string.gsub(bubble, "code%-review", "")
 	expect(shown >= 2).to_be(true)
@@ -176,15 +176,15 @@ test("a draft whose last word is a trigger nothing matches still sends on Enter"
 	end
 end)
 
-test("Zeron's own commands end the `/` list, named clear of the agent's, and only a chat's in a chat", function()
+test("Zeren's own commands end the `/` list, named clear of the agent's, and only a chat's in a chat", function()
 	local app = chat()
 	app:type("role:textbox", "/")
 	settle(app)
 	expect(app:has('role:option "/model"')).to_be(true)
 	expect(app:has('role:option "/stop"')).to_be(true)
-	expect(app:has('~"Zeron: open settings"')).to_be(true)
+	expect(app:has('~"Zeren: open settings"')).to_be(true)
 	expect(app:has('role:option "/new"')).to_be(true)
-	expect(app:has('role:option "/zeron:new"')).to_be(true)
+	expect(app:has('role:option "/zeren:new"')).to_be(true)
 	app:key("Escape")
 	app:fill("role:textbox", "")
 	app:command("go_home")
@@ -196,7 +196,7 @@ test("Zeron's own commands end the `/` list, named clear of the agent's, and onl
 	expect(app:has('role:option "/rename"')).to_be(false)
 end)
 
-test("one of Zeron's own picked runs at once, its token gone and the rest kept; a draft of only it runs as it's sent", function()
+test("one of Zeren's own picked runs at once, its token gone and the rest kept; a draft of only it runs as it's sent", function()
 	local app = chat()
 	app:type("role:textbox", "Keep this /sto")
 	settle(app)
@@ -216,8 +216,8 @@ test("one of Zeron's own picked runs at once, its token gone and the rest kept; 
 	expect(app:text("role:textbox")).to_be("")
 end)
 
-test("every one of Zeron's own runs from the chat page without an error", function()
-	for _, name in { "model", "resume", "settings", "files", "terminal", "zeron:new" } do
+test("every one of Zeren's own runs from the chat page without an error", function()
+	for _, name in { "model", "resume", "settings", "files", "terminal", "zeren:new" } do
 		local app = chat()
 		app:type("role:textbox", `/{name}`)
 		settle(app)

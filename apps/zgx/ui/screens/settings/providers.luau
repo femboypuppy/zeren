@@ -25,7 +25,7 @@ local function settings_rule(): Node
 		h = 1,
 		w_full = true,
 		shrink = 0,
-		bg = "$zeron.settings.rule",
+		bg = "$zeren.settings.rule",
 		aria_hidden = true,
 	}
 end
@@ -52,10 +52,10 @@ search.index(M.ID, ui.t("settings.providers.title"), ui.t("settings.providers.te
 		terms = ui.t("settings.providers.code_mode.terms"),
 	},
 	{
-		key = "zeron_mcp_only",
-		title = ui.t("settings.providers.zeron_mcp_only.label"),
+		key = "zeren_mcp_only",
+		title = ui.t("settings.providers.zeren_mcp_only.label"),
 		section = ui.t("settings.providers.agent_settings"),
-		terms = ui.t("settings.providers.zeron_mcp_only.terms"),
+		terms = ui.t("settings.providers.zeren_mcp_only.terms"),
 	},
 	{
 		key = "update_policy",
@@ -229,24 +229,24 @@ local function load_code_modes()
 	end)
 end
 
-local zeron_only = ui.state("settings_zeron_mcp_only", nil :: { supported: { string }, on: { string } }?)
-local zeron_only_device: string? = nil
+local zeren_only = ui.state("settings_zeren_mcp_only", nil :: { supported: { string }, on: { string } }?)
+local zeren_only_device: string? = nil
 
-local function load_zeron_only()
+local function load_zeren_only()
 	local requested = shown_device()
-	if requested ~= zeron_only_device then
-		zeron_only:set(nil)
+	if requested ~= zeren_only_device then
+		zeren_only:set(nil)
 	end
-	host.call("settings.engine", { method = "GetZeronMcpOnly", params = engine_params({}) }):after(function(v: any)
+	host.call("settings.engine", { method = "GetZerenMcpOnly", params = engine_params({}) }):after(function(v: any)
 		if shown_device() ~= requested then
 			return
 		end
-		zeron_only_device = requested
-		zeron_only:set({ supported = v.supported or {}, on = v.on or {} })
+		zeren_only_device = requested
+		zeren_only:set({ supported = v.supported or {}, on = v.on or {} })
 	end, function()
 		if shown_device() == requested then
-			zeron_only_device = nil
-			zeron_only:set(nil)
+			zeren_only_device = nil
+			zeren_only:set(nil)
 		end
 	end)
 end
@@ -407,7 +407,7 @@ local function card(row: State<agents.Agent>): Node
 		on_settings = function()
 			load_subagents()
 			load_code_modes()
-			load_zeron_only()
+			load_zeren_only()
 			shown_settings:set(id)
 			open_settings:set(id)
 		end,
@@ -661,13 +661,13 @@ local function settings_dialog(): Node
 	local mcp_only = ui.state("settings_agent_mcp_only", false)
 	ui.effect(function()
 		local a = agent()
-		local z = zeron_only:get()
+		local z = zeren_only:get()
 		if a then
 			mcp_only:set(z ~= nil and table.find(z.on, a.id) ~= nil)
 		end
 	end)
 	local function supports_mcp_only(): boolean
-		local a, z = agent(), zeron_only:get()
+		local a, z = agent(), zeren_only:get()
 		return a ~= nil and z ~= nil and table.find(z.supported, a.id) ~= nil
 	end
 	local function supports_code_mode(): boolean
@@ -754,7 +754,7 @@ local function settings_dialog(): Node
 				ui.div {
 					w_full = true,
 					opacity = function()
-						return if switchable() then 1 else "$zeron.disabled"
+						return if switchable() then 1 else "$zeren.disabled"
 					end,
 					disabled = function()
 						return not switchable()
@@ -808,31 +808,31 @@ local function settings_dialog(): Node
 			ui.div {
 				w_full = true,
 				opacity = function()
-					return if supports_mcp_only() then 1 else "$zeron.disabled"
+					return if supports_mcp_only() then 1 else "$zeren.disabled"
 				end,
 				disabled = function()
 					return not supports_mcp_only()
 				end,
 				ds.Settings.Row {
-					label = ui.t("settings.providers.zeron_mcp_only.label"),
+					label = ui.t("settings.providers.zeren_mcp_only.label"),
 					description = function(): string
 						local a = agent()
 						local name = if a then a.name else ""
 						return if supports_mcp_only()
-							then ui.t("settings.providers.zeron_mcp_only.description", { name = name }):get()
-							else ui.t("settings.providers.zeron_mcp_only.unavailable", { name = name }):get()
+							then ui.t("settings.providers.zeren_mcp_only.description", { name = name }):get()
+							else ui.t("settings.providers.zeren_mcp_only.unavailable", { name = name }):get()
 					end,
 					control = ds.Switch {
 						value = mcp_only,
-						label = ui.t("settings.providers.zeron_mcp_only.label"),
+						label = ui.t("settings.providers.zeren_mcp_only.label"),
 						on_change = function(on: boolean)
 							local a = agent()
 							if not a then
 								return
 							end
-							host.call("settings.engine", { method = "SetZeronMcpOnly", params = engine_params({ harness = a.id, enabled = on }) }):after(function(v: any)
+							host.call("settings.engine", { method = "SetZerenMcpOnly", params = engine_params({ harness = a.id, enabled = on }) }):after(function(v: any)
 								if v and v.supported then
-									zeron_only:set({ supported = v.supported, on = v.on or {} })
+									zeren_only:set({ supported = v.supported, on = v.on or {} })
 								end
 							end, function()
 								mcp_only:set(not on)

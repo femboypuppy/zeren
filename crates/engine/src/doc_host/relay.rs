@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
-use zeron_proto::relay_gen::{RELAY_ROOM_GEN, STORED_ROOM_GEN};
-use zeron_sync::chat_relay::{RelayEvent, RelayHandle, RelayPolicy};
+use zeren_proto::relay_gen::{RELAY_ROOM_GEN, STORED_ROOM_GEN};
+use zeren_sync::chat_relay::{RelayEvent, RelayHandle, RelayPolicy};
 
 use super::{ChatDocHandle, DocHost, lock};
 
@@ -25,7 +25,7 @@ const RELAY_SNAPSHOT_LIMIT: usize = 24 * 1024 * 1024;
 
 pub fn relay_layer_enabled() -> bool {
     static ENABLED: OnceLock<bool> = OnceLock::new();
-    *ENABLED.get_or_init(|| relay_layer_on(std::env::var("ZERON_RELAY_LAYER").ok().as_deref()))
+    *ENABLED.get_or_init(|| relay_layer_on(std::env::var("ZEREN_RELAY_LAYER").ok().as_deref()))
 }
 
 pub fn relay_layer_on(flag: Option<&str>) -> bool {
@@ -293,7 +293,7 @@ impl DocHost {
         &self,
         handle: &Weak<ChatDocHandle>,
         device: &str,
-        sink: Arc<dyn zeron_sync::chat_client::ChatDocSink>,
+        sink: Arc<dyn zeren_sync::chat_client::ChatDocSink>,
     ) -> Option<Arc<ChatRelayState>> {
         let handle = handle.upgrade()?;
         let state = lock(&handle.relay)
@@ -494,7 +494,7 @@ impl DocHost {
 
         let host_reads_queue = workspace.read_devices().is_ok_and(|devices| {
             devices.iter().any(|device| {
-                device.id == chat.device_id && device.supports(zeron_proto::relay_gen::CHAT_RELAY_CAPABILITY)
+                device.id == chat.device_id && device.supports(zeren_proto::relay_gen::CHAT_RELAY_CAPABILITY)
             })
         });
         state
@@ -625,7 +625,7 @@ pub(super) fn posts_checkpoint(reason: &str, room_gen: u32, is_host: bool) -> bo
 
 fn legacy_hold() -> Duration {
     #[cfg(debug_assertions)]
-    if let Some(secs) = std::env::var("ZERON_RELAY_LEGACY_HOLD_SECS").ok().and_then(|v| v.parse().ok()) {
+    if let Some(secs) = std::env::var("ZEREN_RELAY_LEGACY_HOLD_SECS").ok().and_then(|v| v.parse().ok()) {
         return Duration::from_secs(secs);
     }
     LEGACY_HOLD
@@ -633,7 +633,7 @@ fn legacy_hold() -> Duration {
 
 fn relay_snapshot_limit() -> usize {
     #[cfg(debug_assertions)]
-    if let Some(limit) = std::env::var("ZERON_RELAY_SNAPSHOT_LIMIT").ok().and_then(|v| v.parse().ok()) {
+    if let Some(limit) = std::env::var("ZEREN_RELAY_SNAPSHOT_LIMIT").ok().and_then(|v| v.parse().ok()) {
         return limit;
     }
     RELAY_SNAPSHOT_LIMIT
@@ -681,9 +681,9 @@ mod tests {
 
     fn state() -> Arc<ChatRelayState> {
         struct NoDoc;
-        impl zeron_sync::chat_client::ChatDocSink for NoDoc {
-            fn apply_row(&self, _: &[u8], _: u64) -> zeron_sync::chat_client::RowImportOutcome {
-                zeron_sync::chat_client::RowImportOutcome::Applied
+        impl zeren_sync::chat_client::ChatDocSink for NoDoc {
+            fn apply_row(&self, _: &[u8], _: u64) -> zeren_sync::chat_client::RowImportOutcome {
+                zeren_sync::chat_client::RowImportOutcome::Applied
             }
             fn apply_checkpoint(&self, _: &[u8], _: u64) -> Result<(), String> {
                 Ok(())
@@ -806,13 +806,13 @@ mod tests {
         (url, posts)
     }
 
-    fn host_on(url: &str, dir: &std::path::Path) -> (DocHost, Arc<zeron_sync::DocsStore>) {
-        let store = Arc::new(zeron_sync::DocsStore::open(dir).unwrap());
+    fn host_on(url: &str, dir: &std::path::Path) -> (DocHost, Arc<zeren_sync::DocsStore>) {
+        let store = Arc::new(zeren_sync::DocsStore::open(dir).unwrap());
         let host = DocHost::new(
             store.clone(),
             crate::doc_host::DocHostConfig {
                 device_id: "host".into(),
-                default_harness: zeron_proto::HarnessId::Mock,
+                default_harness: zeren_proto::HarnessId::Mock,
                 edge: Some(crate::doc_host::EdgeConfig::with_static_token(url, "test")),
             },
         );
@@ -896,12 +896,12 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn what_came_by_relay_survives_a_crash_before_the_save() {
         let dir = tempfile::tempdir().unwrap();
-        let store = Arc::new(zeron_sync::DocsStore::open(dir.path()).unwrap());
+        let store = Arc::new(zeren_sync::DocsStore::open(dir.path()).unwrap());
         let host = DocHost::new(
             store.clone(),
             crate::doc_host::DocHostConfig {
                 device_id: "viewer".into(),
-                default_harness: zeron_proto::HarnessId::Mock,
+                default_harness: zeren_proto::HarnessId::Mock,
                 edge: None,
             },
         );
@@ -940,12 +940,12 @@ mod tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn a_viewer_knows_to_use_the_queue_before_its_first_dial() {
         let dir = tempfile::tempdir().unwrap();
-        let store = Arc::new(zeron_sync::DocsStore::open(dir.path()).unwrap());
+        let store = Arc::new(zeren_sync::DocsStore::open(dir.path()).unwrap());
         let host = DocHost::new(
             store.clone(),
             crate::doc_host::DocHostConfig {
                 device_id: "viewer".into(),
-                default_harness: zeron_proto::HarnessId::Mock,
+                default_harness: zeren_proto::HarnessId::Mock,
                 edge: None,
             },
         );
@@ -962,7 +962,7 @@ mod tests {
             },
         )
         .unwrap();
-        workspace.upsert_device_row(&zeron_proto::Device {
+        workspace.upsert_device_row(&zeren_proto::Device {
             id: "host".into(),
             name: "host".into(),
             platform: "linux".into(),
@@ -970,7 +970,7 @@ mod tests {
             created_at: None,
             version: None,
             cursor_sdk_version: None,
-            capabilities: vec![zeron_proto::relay_gen::CHAT_RELAY_CAPABILITY.into()],
+            capabilities: vec![zeren_proto::relay_gen::CHAT_RELAY_CAPABILITY.into()],
         });
         workspace.create_chat("chat", None, Some("host"), None, None).unwrap();
         let mut row = workspace.chat("chat").unwrap().unwrap();
@@ -1029,7 +1029,7 @@ mod tests {
     async fn room_without_the_layer() -> (String, Arc<Mutex<OldRoomSeen>>) {
         use futures::{SinkExt, StreamExt};
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
-        use zeron_sync::chat_frames::{decode, encode, frame_type};
+        use zeren_sync::chat_frames::{decode, encode, frame_type};
 
         let seen = Arc::new(Mutex::new(OldRoomSeen::default()));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -1348,7 +1348,7 @@ mod tests {
     #[tokio::test]
     async fn relay_adoption_and_retirement_preserve_checkpoint_obligations() {
         let dir = tempfile::tempdir().unwrap();
-        let store = zeron_sync::DocsStore::open(dir.path()).unwrap();
+        let store = zeren_sync::DocsStore::open(dir.path()).unwrap();
         store
             .enqueue_chat_update("chat", "ordinary", b"regular-row")
             .unwrap();
@@ -1434,7 +1434,7 @@ mod tests {
         use futures::{SinkExt, StreamExt};
         use std::sync::atomic::AtomicUsize;
         use tokio::io::AsyncWriteExt;
-        use zeron_sync::chat_frames::{decode, encode, frame_type};
+        use zeren_sync::chat_frames::{decode, encode, frame_type};
 
         let _budget_guard = super::super::SYNC_TEST_LOCK.lock().await;
         let checkpoint_gate = Arc::new(tokio::sync::Notify::new());
@@ -1708,7 +1708,7 @@ mod tests {
         use futures::{SinkExt, StreamExt};
         use std::sync::atomic::AtomicUsize;
         use tokio::io::AsyncWriteExt;
-        use zeron_sync::chat_frames::{decode, encode, frame_type, is_relay_frame};
+        use zeren_sync::chat_frames::{decode, encode, frame_type, is_relay_frame};
 
         let _budget_guard = super::super::SYNC_TEST_LOCK.lock().await;
         let peers: Arc<
@@ -1888,12 +1888,12 @@ mod tests {
         });
 
         let make_peer = |dev: &str, dir: &std::path::Path| {
-            let store = Arc::new(zeron_sync::DocsStore::open(dir).unwrap());
+            let store = Arc::new(zeren_sync::DocsStore::open(dir).unwrap());
             let doc_host = DocHost::new(
                 store.clone(),
                 crate::doc_host::DocHostConfig {
                     device_id: dev.into(),
-                    default_harness: zeron_proto::HarnessId::Mock,
+                    default_harness: zeren_proto::HarnessId::Mock,
                     edge: Some(crate::doc_host::EdgeConfig::with_static_token(&url, "test")),
                 },
             );
@@ -1910,7 +1910,7 @@ mod tests {
                 },
             )
             .unwrap();
-            workspace.upsert_device_row(&zeron_proto::Device {
+            workspace.upsert_device_row(&zeren_proto::Device {
                 id: "host".into(),
                 name: "host".into(),
                 platform: "linux".into(),
@@ -1918,7 +1918,7 @@ mod tests {
                 created_at: None,
                 version: None,
                 cursor_sdk_version: None,
-                capabilities: vec![zeron_proto::relay_gen::CHAT_RELAY_CAPABILITY.into()],
+                capabilities: vec![zeren_proto::relay_gen::CHAT_RELAY_CAPABILITY.into()],
             });
             workspace
                 .create_chat("relay-big", None, Some("host"), None, None)
@@ -2055,7 +2055,7 @@ mod tests {
         .await;
         lock(&seen).rows.clear();
 
-        let oversized = vec![0xCD; zeron_sync::chat_client::MAX_PUSH_BYTES + 256];
+        let oversized = vec![0xCD; zeren_sync::chat_client::MAX_PUSH_BYTES + 256];
         store
             .enqueue_rejected_chat_update("legacy-chain", "row-a", &oversized)
             .unwrap();
@@ -2098,7 +2098,7 @@ mod tests {
 
         let mut saw_rejected_event = false;
         while let Ok(ev) = events.try_recv() {
-            if ev == zeron_sync::chat_client::ChatEvent::PushRejected {
+            if ev == zeren_sync::chat_client::ChatEvent::PushRejected {
                 saw_rejected_event = true;
                 break;
             }
@@ -2130,7 +2130,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (host, store) = host_on("http://127.0.0.1:1", dir.path());
         let handle = host.open_local("barrier-race").unwrap();
-        let oversized = vec![0xEF; zeron_sync::chat_client::MAX_PUSH_BYTES + 256];
+        let oversized = vec![0xEF; zeren_sync::chat_client::MAX_PUSH_BYTES + 256];
 
         for iter in 0..30usize {
             let a = format!("a-{iter}");
@@ -2190,7 +2190,7 @@ mod tests {
         use futures::{SinkExt, StreamExt};
         use std::sync::atomic::AtomicUsize;
         use tokio::io::AsyncWriteExt;
-        use zeron_sync::chat_frames::{decode, encode, frame_type};
+        use zeren_sync::chat_frames::{decode, encode, frame_type};
 
         let _budget_guard = super::super::SYNC_TEST_LOCK.lock().await;
         let checkpoint_posts = Arc::new(AtomicUsize::new(0));
@@ -2359,7 +2359,7 @@ mod tests {
     #[tokio::test]
     async fn relay_retirement_preserves_batch_rejected_after_adoption() {
         let dir = tempfile::tempdir().unwrap();
-        let store = zeron_sync::DocsStore::open(dir.path()).unwrap();
+        let store = zeren_sync::DocsStore::open(dir.path()).unwrap();
         store
             .enqueue_chat_update("relay-adopt-reject", "batch-a", &[1, 2, 3])
             .unwrap();

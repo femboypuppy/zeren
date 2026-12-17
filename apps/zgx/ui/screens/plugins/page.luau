@@ -233,7 +233,7 @@ local Control = ui.component(function(props: { now: State<any>, on: string? }): 
 		items = "center",
 		ui.div {
 			w = function(): number
-				return (ui.theme.get("zeron.icon_button.sm") :: number?) or 22
+				return (ui.theme.get("zeren.icon_button.sm") :: number?) or 22
 			end,
 			shrink = 0,
 			ui.show(function(): boolean

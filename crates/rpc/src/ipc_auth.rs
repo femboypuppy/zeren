@@ -2,8 +2,8 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 pub const TOKEN_FILE_NAME: &str = "ipc-token";
-pub const TOKEN_ENV: &str = "ZERON_IPC_TOKEN";
-pub const TOKEN_FILE_ENV: &str = "ZERON_IPC_TOKEN_FILE";
+pub const TOKEN_ENV: &str = "ZEREN_IPC_TOKEN";
+pub const TOKEN_FILE_ENV: &str = "ZEREN_IPC_TOKEN_FILE";
 pub const AGENT_TOKEN_FILE_NAME: &str = "ipc-token-agent";
 pub const CHAT_HEADER: &str = "x-zeron-chat";
 

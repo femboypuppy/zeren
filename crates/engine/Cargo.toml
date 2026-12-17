@@ -1,31 +1,31 @@
 [package]
-name = "zeron-engine"
+name = "zeren-engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
 [dependencies]
-zeron-launch.workspace = true
+zeren-launch.workspace = true
 alacritty_terminal.workspace = true
-zeron-preview.workspace = true
-zeron-proto.workspace = true
-zeron-theme.workspace = true
-zeron-doc.workspace = true
-zeron-sync.workspace = true
-zeron-harness.workspace = true
+zeren-preview.workspace = true
+zeren-proto.workspace = true
+zeren-theme.workspace = true
+zeren-doc.workspace = true
+zeren-sync.workspace = true
+zeren-harness.workspace = true
 semver = "1"
-zeron-rpc.workspace = true
-zeron-update.workspace = true
-zeron-notify.workspace = true
-zeron-visual.workspace = true
+zeren-rpc.workspace = true
+zeren-update.workspace = true
+zeren-notify.workspace = true
+zeren-visual.workspace = true
 mlua = { version = "0.12", features = ["luau"] }
 loro.workspace = true
 tokio.workspace = true
 futures.workspace = true
-zeron-term-link.workspace = true
+zeren-term-link.workspace = true
 async-trait.workspace = true
-zeron-mcp.workspace = true
+zeren-mcp.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 rusqlite.workspace = true
@@ -65,10 +65,10 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Securit
 
 [dev-dependencies]
 tracing-subscriber.workspace = true
-zeron-harness = { workspace = true, features = ["installer-fixture"] }
+zeren-harness = { workspace = true, features = ["installer-fixture"] }
 tokio = { workspace = true, features = ["test-util"] }
 zip.workspace = true
 tokio-tungstenite.workspace = true
 tar = "0.4"
 flate2 = "1"
-zeron-sync = { workspace = true, features = ["mock-server"] }
+zeren-sync = { workspace = true, features = ["mock-server"] }

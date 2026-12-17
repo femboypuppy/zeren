@@ -16,7 +16,7 @@ pub fn hash_files(root: &Path) -> Result<FileHashes, String> {
 /// (e.g. Windows sharing violations) from confirmed tampering.
 pub fn hash_files_checked(root: &Path) -> Result<FileHashes, (String, bool)> {
     let meta = std::fs::symlink_metadata(root)
-        .map_err(|e| ("Its folder can't be read".to_string(), zeron_update::is_transient_io_error(&e)))?;
+        .map_err(|e| ("Its folder can't be read".to_string(), zeren_update::is_transient_io_error(&e)))?;
     if meta.file_type().is_symlink() {
         return Err((LINK_ERROR.into(), false));
     }
@@ -33,10 +33,10 @@ fn walk(
     total: &mut u64,
 ) -> Result<(), (String, bool)> {
     let entries = std::fs::read_dir(dir)
-        .map_err(|e| ("Its folder can't be read".to_string(), zeron_update::is_transient_io_error(&e)))?;
+        .map_err(|e| ("Its folder can't be read".to_string(), zeren_update::is_transient_io_error(&e)))?;
     for entry in entries {
         let entry = entry
-            .map_err(|e| ("Its folder can't be read".to_string(), zeron_update::is_transient_io_error(&e)))?;
+            .map_err(|e| ("Its folder can't be read".to_string(), zeren_update::is_transient_io_error(&e)))?;
         let name = entry.file_name();
         let Some(name) = name.to_str() else {
             return Err(("It has a file whose name isn't valid text".into(), false));
@@ -51,7 +51,7 @@ fn walk(
         };
         let file_type = entry
             .file_type()
-            .map_err(|e| ("Its folder can't be read".to_string(), zeron_update::is_transient_io_error(&e)))?;
+            .map_err(|e| ("Its folder can't be read".to_string(), zeren_update::is_transient_io_error(&e)))?;
         if file_type.is_symlink() {
             return Err((LINK_ERROR.into(), false));
         }
@@ -71,7 +71,7 @@ fn walk(
         let bytes = std::fs::read(entry.path()).map_err(|e| {
             (
                 format!("Its file {rel} can't be read"),
-                zeron_update::is_transient_io_error(&e),
+                zeren_update::is_transient_io_error(&e),
             )
         })?;
         *total += bytes.len() as u64;

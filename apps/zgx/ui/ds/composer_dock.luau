@@ -299,7 +299,7 @@ local function deck(tabs: { Tab }, open: State<Tray?>, geometry: { [string]: num
 					shrink = 0,
 					pl = "$space.2",
 					pr = ui.raw(10, "a step past the count, so it sits off the capsule's curve"),
-					gap = "$zeron.space.tight",
+					gap = "$zeren.space.tight",
 					items = "center",
 					rounded = ui.raw(tab_h / 2, "a capsule: the frame's corner less its edge and the header's inset"),
 					cursor = "pointer",
@@ -348,7 +348,7 @@ local function deck(tabs: { Tab }, open: State<Tray?>, geometry: { [string]: num
 						text_size = "$font.size.md",
 						color = if t.tone
 							then function(): string
-								return `$zeron.tone.{(t.tone :: () -> AlertTone)()}.ink`
+								return `$zeren.tone.{(t.tone :: () -> AlertTone)()}.ink`
 							end
 							else "$text.tertiary",
 					},
@@ -374,7 +374,7 @@ local function deck(tabs: { Tab }, open: State<Tray?>, geometry: { [string]: num
 		top = 0,
 		h = tab_h,
 		rounded = ui.raw(tab_h / 2, "the tab's capsule"),
-		bg = "$zeron.composer.deck.thumb",
+		bg = "$zeren.composer.deck.thumb",
 		pointer_events = "none",
 		opacity = ui.tween(ui.computed(function(): number
 			return if is_open() and many() then 1 else 0
@@ -393,7 +393,7 @@ local function deck(tabs: { Tab }, open: State<Tray?>, geometry: { [string]: num
 		h = tab_h,
 		shrink = 1,
 		min_w = 0,
-		gap = "$zeron.space.hair",
+		gap = "$zeren.space.hair",
 		items = "center",
 		role = "tablist",
 		thumb,
@@ -507,7 +507,7 @@ local function deck(tabs: { Tab }, open: State<Tray?>, geometry: { [string]: num
 		local p = glass.style({
 			h = PILL_H,
 			p = ui.raw(PILL_PAD - 1, "the capsules' inset in the pill, less its border"),
-			gap = "$zeron.space.hair",
+			gap = "$zeren.space.hair",
 			items = "center",
 			shrink = 0,
 			rounded = ui.raw(PILL_H / 2, "a capsule, as the Scroll to end pill"),
@@ -528,7 +528,7 @@ local function deck(tabs: { Tab }, open: State<Tray?>, geometry: { [string]: num
 				h = inner,
 				pl = "$space.2",
 				pr = "$space.2",
-				gap = "$zeron.space.tight",
+				gap = "$zeren.space.tight",
 				items = "center",
 				shrink = 0,
 				rounded = ui.raw(inner / 2, "concentric with the pill: its corner less the inset"),
@@ -554,7 +554,7 @@ local function deck(tabs: { Tab }, open: State<Tray?>, geometry: { [string]: num
 						rounded = ui.raw(inner / 2, "the capsule's"),
 						pointer_events = "none",
 						bg = function(): string
-							return `$zeron.tone.{tone()}.wash`
+							return `$zeren.tone.{tone()}.wash`
 						end,
 					}
 					else nil,
@@ -578,7 +578,7 @@ local function deck(tabs: { Tab }, open: State<Tray?>, geometry: { [string]: num
 					weight = "$font.weight.medium",
 					color = if tone
 						then function(): string
-							return `$zeron.tone.{tone()}.ink`
+							return `$zeren.tone.{tone()}.ink`
 						end
 						else nil,
 				},
@@ -655,10 +655,10 @@ local function thumbs(items: { cargo.Item }, narrow: () -> boolean): Node?
 				w = 40,
 				h = 28,
 				shrink = 0,
-				rounded = "$zeron.composer.tray.thumb_radius",
+				rounded = "$zeren.composer.tray.thumb_radius",
 				overflow = "hidden",
 				border = 1,
-				border_color = "$zeron.composer.chip.edge",
+				border_color = "$zeren.composer.chip.edge",
 				border_over = true,
 				bg = "$hover",
 				items = "center",
@@ -742,7 +742,7 @@ local function queue_row(q: Queued, i: () -> number, last: () -> boolean, row: S
 		return if hovered:get() then 1 else 0
 	end
 	local editing_side = ui.row {
-		gap = "$zeron.space.hair",
+		gap = "$zeren.space.hair",
 		shrink = 0,
 		items = "center",
 		IconButton {
@@ -804,11 +804,11 @@ local function queue_row(q: Queued, i: () -> number, last: () -> boolean, row: S
 			},
 		})
 		return ui.row {
-			gap = "$zeron.space.hair",
+			gap = "$zeren.space.hair",
 			shrink = 0,
 			items = "center",
 			ui.row {
-				gap = "$zeron.space.hair",
+				gap = "$zeren.space.hair",
 				items = "center",
 				opacity = ui.tween(ui.computed(quiet_when), { duration = 120 }),
 				IconButton {
@@ -851,7 +851,7 @@ local function queue_row(q: Queued, i: () -> number, last: () -> boolean, row: S
 		pr = "$space.1",
 		gap = "$space.2",
 		items = "center",
-		rounded = "$zeron.composer.tray.row_radius",
+		rounded = "$zeren.composer.tray.row_radius",
 		role = "listitem",
 		label = function()
 			return `{i()}. {now().text}`
@@ -860,7 +860,7 @@ local function queue_row(q: Queued, i: () -> number, last: () -> boolean, row: S
 			return if locked() then 0.55 else 1
 		end,
 		bg = function()
-			return if editing() then "$zeron.selected.flat.bg" else "#00000000"
+			return if editing() then "$zeren.selected.flat.bg" else "#00000000"
 		end,
 		hover = { bg = "$hover" },
 		on_hover = function(inside: boolean)
@@ -975,7 +975,7 @@ local function fold_row(count: () -> number, later: boolean, on_click: () -> ())
 		gap = "$space.2",
 		items = "center",
 		cursor = "pointer",
-		rounded = "$zeron.composer.tray.row_radius",
+		rounded = "$zeren.composer.tray.row_radius",
 		hover = { bg = "$hover" },
 		role = "button",
 		label = function()
@@ -1033,7 +1033,7 @@ local function ask_card(t: Task, asked: () -> Ask?, props: Props): Node
 			shape = "pill",
 			tone = if x.primary then "primary" elseif choice and x.id ~= "open" then "secondary" else "ghost",
 			h = 24,
-			px = "$zeron.space.snug",
+			px = "$zeren.space.snug",
 			max_w = "100%",
 			text_size = "$font.size.xs",
 			disabled = function(): boolean
@@ -1057,12 +1057,12 @@ local function ask_card(t: Task, asked: () -> Ask?, props: Props): Node
 		if first.code
 			then ui.column {
 				w_full = true,
-				px = "$zeron.space.snug",
-				py = "$zeron.space.tight",
-				rounded = "$zeron.composer.tray.row_radius",
-				bg = "$zeron.code.wash",
+				px = "$zeren.space.snug",
+				py = "$zeren.space.tight",
+				rounded = "$zeren.composer.tray.row_radius",
+				bg = "$zeren.code.wash",
 				border = 1,
-				border_color = "$zeron.prose.code.edge",
+				border_color = "$zeren.prose.code.edge",
 				SelectionMenu {
 					w_full = true,
 					ui.text {
@@ -1129,7 +1129,7 @@ local function task_row(t: Task, row: State<Task>, now: State<number>, props: Pr
 		pr = "$space.1",
 		gap = "$space.2",
 		items = "center",
-		rounded = "$zeron.composer.tray.row_radius",
+		rounded = "$zeren.composer.tray.row_radius",
 		role = if opens then "button" else "listitem",
 		hover = { bg = "$hover" },
 	}
@@ -1259,7 +1259,7 @@ end
 local function alert_row(a: Alert, row: State<Alert>, props: Props, height: number, width: State<number>, grid: { name: number, columns: { GridColumn } }?): Node
 	local choice = grid ~= nil
 	local function ink(): string
-		return `$zeron.tone.{row:get().tone}.ink`
+		return `$zeren.tone.{row:get().tone}.ink`
 	end
 	local function off(): boolean
 		return row:get().disabled == true
@@ -1276,14 +1276,14 @@ local function alert_row(a: Alert, row: State<Alert>, props: Props, height: numb
 		end else nil,
 		disabled = if choice then off else nil,
 		opacity = if choice then function(): any
-			return if off() and row:get().current ~= true then "$zeron.disabled" else 1
+			return if off() and row:get().current ~= true then "$zeren.disabled" else 1
 		end else nil,
 		min_h = height,
 		pl = "$space.2",
 		pr = "$space.1",
 		gap = "$space.2",
 		items = "center",
-		rounded = "$zeron.composer.tray.row_radius",
+		rounded = "$zeren.composer.tray.row_radius",
 		role = "listitem",
 		hover = { bg = "$hover" },
 		ui.div {
@@ -1432,7 +1432,7 @@ local function finished_row(count: () -> number, open: () -> boolean, on_click: 
 		gap = "$space.2",
 		items = "center",
 		cursor = "pointer",
-		rounded = "$zeron.composer.tray.row_radius",
+		rounded = "$zeren.composer.tray.row_radius",
 		hover = { bg = "$hover" },
 		active = { bg = "$pressed" },
 		focus = control.ring,
@@ -1466,11 +1466,11 @@ end
 
 local function build(props: Props): ({ Tab }, State<Tray?>, { [string]: number }, () -> boolean)
 	local geometry = {
-		inset = n("zeron.composer.deck.inset", 10),
-		tab = n("zeron.composer.deck.tab", 30),
-		tab_gap = n("zeron.space.hair", 2),
-		row = n("zeron.composer.tray.row", 32),
-		body = n("zeron.composer.tray.body", 216),
+		inset = n("zeren.composer.deck.inset", 10),
+		tab = n("zeren.composer.deck.tab", 30),
+		tab_gap = n("zeren.space.hair", 2),
+		row = n("zeren.composer.tray.row", 32),
+		body = n("zeren.composer.tray.body", 216),
 	}
 	local open: State<Tray?> = props.open or ui.use_state(nil :: Tray?)
 	local narrow = props.narrow or function()
@@ -1546,7 +1546,7 @@ local function build(props: Props): ({ Tab }, State<Tray?>, { [string]: number }
 		local function glyph(size: number): Node
 			return ui.div {
 				color = function(): string
-					return `$zeron.tone.{worst()}.ink`
+					return `$zeren.tone.{worst()}.ink`
 				end,
 				Icon { name = "danger-triangle", size = size },
 			}
@@ -1961,7 +1961,7 @@ local function build(props: Props): ({ Tab }, State<Tray?>, { [string]: number }
 				key = function(q: Queued): string
 					return q.id
 				end,
-				gap = "$zeron.space.hair",
+				gap = "$zeren.space.hair",
 				animate = { duration = 220, ease = "outCubic" },
 				enter = { opacity = { 0, 1 }, y = { 6, 0 }, duration = 220, ease = "outCubic" },
 				exit = { opacity = 0, duration = 140 },

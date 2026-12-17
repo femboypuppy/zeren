@@ -51,22 +51,22 @@ jobs:
             echo "$name=$changed" >> "$GITHUB_OUTPUT"
           }
           toolchain_paths=(Cargo.toml Cargo.lock rust-toolchain.toml .cargo)
-          rust_paths=("${toolchain_paths[@]}" crates apps/zeron)
+          rust_paths=("${toolchain_paths[@]}" crates apps/zeren)
           desktop_crates=(crates ':!crates/mobile' ':!crates/mobile-bindgen')
           scope ci-scripts scripts/ci scripts/tests .github/workflows
           scope engine "${rust_paths[@]}" scripts/ci/apt-install.sh scripts/ci/test-core.sh scripts/ci/nextest.toml scripts/ci/install-nextest.sh .github/actions/linux-ci .github/actions/setup-sccache
           scope desktop "${toolchain_paths[@]}" "${desktop_crates[@]}" assets apps/zgx scripts/ci/apt-install.sh scripts/ci/fetch-zgx-cli.sh .github/actions/setup-sccache
           windows_package_paths=(dist/windows scripts/package-windows.ps1 scripts/test-windows-installer.ps1)
-          scope native "${toolchain_paths[@]}" "${desktop_crates[@]}" assets apps/zeron \
+          scope native "${toolchain_paths[@]}" "${desktop_crates[@]}" assets apps/zeren \
             apps/zgx/src apps/zgx/native apps/zgx/pixels apps/zgx/assets apps/zgx/.cargo \
             apps/zgx/build.rs apps/zgx/Cargo.toml apps/zgx/Cargo.lock \
             dist/macos scripts/package-zgx-macos.sh scripts/ci/ghostty-cache.sh .github/actions/setup-sccache "${windows_package_paths[@]}"
           scope edge edge apps/card-web
-          scope installer edge/src/install.sh scripts/package-linux.sh scripts/test-linux-desktop-entry.sh dist/zeron.desktop dist/zeron.png scripts/ci/apt-install.sh
+          scope installer edge/src/install.sh scripts/package-linux.sh scripts/test-linux-desktop-entry.sh dist/zeren.desktop dist/zeren.png scripts/ci/apt-install.sh
           scope windows-package "${windows_package_paths[@]}"
           mobile_paths=("${toolchain_paths[@]}" crates/mobile crates/mobile-bindgen crates/client assets/fonts .github/actions/setup-sccache)
           scope ios "${mobile_paths[@]}" crates/text apps/ios scripts/ios .github/workflows/macos.yml
-          scope android "${mobile_paths[@]}" apps/android scripts/android apps/ios/Zeron/Fonts apps/ios/Zeron/Assets.xcassets .github/workflows/android.yml
+          scope android "${mobile_paths[@]}" apps/android scripts/android apps/ios/Zeren/Fonts apps/ios/Zeren/Assets.xcassets .github/workflows/android.yml
       - name: Run CI script tests
         if: steps.paths.outputs.ci-scripts == 'true'
         run: python3 -m unittest discover -s scripts/tests -p 'test_ci_*.py'
@@ -79,7 +79,7 @@ jobs:
     timeout-minutes: 50
     env:
       NEXTEST_PROFILE: ci
-      ZERON_STRESS_ROUNDS: '14'
+      ZEREN_STRESS_ROUNDS: '14'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -94,12 +94,12 @@ jobs:
       - name: Harness, engine, sync, update, doc, preview, MCP and voice tests
         if: needs.scope.outputs.engine == 'true'
         run: |
-          scripts/ci/test-core.sh -p zeron \
+          scripts/ci/test-core.sh -p zeren \
             --test background_engine --test cli --test e2e \
             --test transport_reliability --test update_transaction
       - name: Check the full workspace
         if: needs.scope.outputs.engine == 'true'
-        run: cargo check --locked --workspace --features zeron-harness/native-fixture
+        run: cargo check --locked --workspace --features zeren-harness/native-fixture
       - name: Compiler cache stats
         if: always() && needs.scope.outputs.engine == 'true'
         run: sccache --show-stats || true
@@ -140,7 +140,7 @@ jobs:
     timeout-minutes: 75
     env:
       LUAU_CXXFLAGS: -DNDEBUG
-      ZERON_STRESS_ROUNDS: '35'
+      ZEREN_STRESS_ROUNDS: '35'
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -171,7 +171,7 @@ jobs:
         working-directory: apps/zgx
         run: |
           cargo test --locked --features beta --no-fail-fast --test cli --test chat_paste --test chat_drop
-          cargo test --locked --features beta --no-fail-fast --bin zeron-zgx plugins::
+          cargo test --locked --features beta --no-fail-fast --bin zeren-zgx plugins::
       - name: Fetch prebuilt zgx CLI
         run: bash scripts/ci/fetch-zgx-cli.sh
       - name: Exercise chat actions and attachments
@@ -242,11 +242,11 @@ jobs:
           save-if: 'false'
       - name: Check the native CLI and engine
         shell: bash
-        run: cargo check --locked -p zeron --bins
+        run: cargo check --locked -p zeren --bins
       - name: Check the native desktop app
         working-directory: apps/zgx
         shell: bash
-        run: cargo check --locked --features beta --bin zeron-zgx
+        run: cargo check --locked --features beta --bin zeren-zgx
       - name: Verify Windows packages and installer
         if: runner.os == 'Windows' && needs.scope.outputs.windows-package == 'true'
         shell: pwsh

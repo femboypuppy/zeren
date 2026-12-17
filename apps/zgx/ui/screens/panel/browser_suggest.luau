@@ -636,13 +636,13 @@ function M.use(opts: Options): { [string]: any }
 
 	local function list(box: Ref, root: Ref, radius: number): Node
 		local PAD = 4
-		local GAP = (ui.theme.get("zeron.list.gap") :: number?) or 2
+		local GAP = (ui.theme.get("zeren.list.gap") :: number?) or 2
 		local rows = ui.each(shown, row, {
 			key = function(r: Row): string
 				return r.key
 			end,
 			direction = "column",
-			gap = "$zeron.list.gap",
+			gap = "$zeren.list.gap",
 			w_full = true,
 		})
 		local tall = ui.computed(function(): number
@@ -673,15 +673,15 @@ function M.use(opts: Options): { [string]: any }
 				w = wide,
 				h = motion.tween(target, { duration = 160, ease = "outCubic" }),
 				overflow = "hidden",
-				bg = "$zeron.menu.solid",
+				bg = "$zeren.menu.solid",
 				border = 1,
 				border_sides = { 0, 1, 1, 1 },
-				border_color = "$zeron.field.edge_focus",
+				border_color = "$zeren.field.edge_focus",
 				rounded_tl = 0,
 				rounded_tr = 0,
 				rounded_bl = radius,
 				rounded_br = radius,
-				shadow = "$zeron.menu.shadow",
+				shadow = "$zeren.menu.shadow",
 				role = "listbox",
 				label = ui.t("panel.browser.suggest.label"),
 				ui.div { h = 1, shrink = 0, mx = PAD + 8, bg = "$border.subtle", aria_hidden = true },

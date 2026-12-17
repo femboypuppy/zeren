@@ -7,7 +7,7 @@
  *   version history.
  * - Private and nonexistent pages return the exact same 404 response (no
  *   existence oracle).
- * - Renders a clean, standalone Zeron viewer chrome around a strictly
+ * - Renders a clean, standalone Zeren viewer chrome around a strictly
  *   sandboxed iframe (`/r/<slug>`).
  */
 import { pageAssetKey, pageBlobKey, publicPagesOrigin, serveSandboxedPageHtml } from "./admin-pages";
@@ -53,7 +53,7 @@ const formatPublicDate = (ms: number): string => {
   }
 };
 
-const ZERON_MARK_SVG = `<svg width="20" height="12" viewBox="0 0 49 29" fill="currentColor" aria-hidden="true" style="display:block;flex:none"><rect x="0" y="0" width="9" height="9" rx="2.7"/><rect x="10" y="0" width="9" height="9" rx="2.7"/><rect x="20" y="0" width="9" height="9" rx="2.7"/><rect x="40" y="0" width="9" height="9" rx="2.7"/><rect x="0" y="10" width="9" height="9" rx="2.7"/><rect x="10" y="10" width="9" height="9" rx="2.7"/><rect x="30" y="10" width="9" height="9" rx="2.7"/><rect x="40" y="10" width="9" height="9" rx="2.7"/><rect x="0" y="20" width="9" height="9" rx="2.7"/><rect x="20" y="20" width="9" height="9" rx="2.7"/><rect x="30" y="20" width="9" height="9" rx="2.7"/><rect x="40" y="20" width="9" height="9" rx="2.7"/></svg>`;
+const ZEREN_MARK_SVG = `<svg width="20" height="12" viewBox="0 0 49 29" fill="currentColor" aria-hidden="true" style="display:block;flex:none"><rect x="0" y="0" width="9" height="9" rx="2.7"/><rect x="10" y="0" width="9" height="9" rx="2.7"/><rect x="20" y="0" width="9" height="9" rx="2.7"/><rect x="40" y="0" width="9" height="9" rx="2.7"/><rect x="0" y="10" width="9" height="9" rx="2.7"/><rect x="10" y="10" width="9" height="9" rx="2.7"/><rect x="30" y="10" width="9" height="9" rx="2.7"/><rect x="40" y="10" width="9" height="9" rx="2.7"/><rect x="0" y="20" width="9" height="9" rx="2.7"/><rect x="20" y="20" width="9" height="9" rx="2.7"/><rect x="30" y="20" width="9" height="9" rx="2.7"/><rect x="40" y="20" width="9" height="9" rx="2.7"/></svg>`;
 
 const SHELL_SECURITY_HEADERS: Record<string, string> = {
   "content-type": "text/html; charset=utf-8",
@@ -70,7 +70,7 @@ const renderNotFoundHtml = (): string => `<!doctype html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>Page not found · Zeron</title>
+  <title>Page not found · Zeren</title>
   <style>
     :root { color-scheme: dark; }
     * { box-sizing: border-box; }
@@ -84,7 +84,7 @@ const renderNotFoundHtml = (): string => `<!doctype html>
 </head>
 <body>
   <div class="card">
-    <a class="brand" href="https://zeron.sh" rel="noopener noreferrer">${ZERON_MARK_SVG}<span>Zeron</span></a>
+    <a class="brand" href="https://zeron.sh" rel="noopener noreferrer">${ZEREN_MARK_SVG}<span>Zeren</span></a>
     <h1>Page not found</h1>
     <p>This link may have expired, moved, or is no longer publicly shared.</p>
   </div>
@@ -106,7 +106,7 @@ const renderPublicViewerHtml = (page: PublicPageRow): string => {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>${safeTitle} · Zeron</title>
+  <title>${safeTitle} · Zeren</title>
   <meta name="description" content="${safeDesc}">
   <meta property="og:type" content="article">
   <meta property="og:title" content="${safeTitle}">
@@ -173,7 +173,7 @@ const renderPublicViewerHtml = (page: PublicPageRow): string => {
   <div class="shell" id="shell">
     <header class="bar">
       <div class="bar-left">
-        <a class="brand" href="https://zeron.sh" rel="noopener noreferrer" aria-label="Zeron">${ZERON_MARK_SVG}<span>Zeron</span></a>
+        <a class="brand" href="https://zeron.sh" rel="noopener noreferrer" aria-label="Zeren">${ZEREN_MARK_SVG}<span>Zeren</span></a>
         <span class="sep" aria-hidden="true"></span>
         <span class="title">${safeTitle}</span>
       </div>
@@ -206,7 +206,7 @@ const renderPublicViewerHtml = (page: PublicPageRow): string => {
       var zenExitBtn = document.getElementById("zenExitBtn");
       var theme = "dark";
       try {
-        var saved = localStorage.getItem("zeron-page-theme");
+        var saved = localStorage.getItem("zeren-page-theme");
         if (saved === "light" || saved === "dark") theme = saved;
       } catch (_) {}
       function applyTheme(next) {
@@ -214,7 +214,7 @@ const renderPublicViewerHtml = (page: PublicPageRow): string => {
         root.dataset.theme = next;
         if (themeBtn) themeBtn.title = next === "light" ? "Switch to dark mode" : "Switch to light mode";
         if (frame && frame.contentWindow) {
-          try { frame.contentWindow.postMessage({ type: "zeron-page-theme", theme: next, hostToggle: true }, "*"); } catch (_) {}
+          try { frame.contentWindow.postMessage({ type: "zeren-page-theme", theme: next, hostToggle: true }, "*"); } catch (_) {}
         }
       }
       applyTheme(theme);
@@ -222,14 +222,14 @@ const renderPublicViewerHtml = (page: PublicPageRow): string => {
         frame.addEventListener("load", function(){ applyTheme(theme); });
       }
       window.addEventListener("message", function(e){
-        if (frame && e.source === frame.contentWindow && e.data && e.data.type === "zeron-page-ready") {
+        if (frame && e.source === frame.contentWindow && e.data && e.data.type === "zeren-page-ready") {
           applyTheme(theme);
         }
       });
       if (themeBtn) {
         themeBtn.addEventListener("click", function(){
           var next = theme === "light" ? "dark" : "light";
-          try { localStorage.setItem("zeron-page-theme", next); } catch (_) {}
+          try { localStorage.setItem("zeren-page-theme", next); } catch (_) {}
           applyTheme(next);
         });
       }
@@ -401,7 +401,7 @@ export const handlePublicPagesHost = async (
     });
   }
 
-  // GET /:slug — clean public Zeron viewer shell
+  // GET /:slug — clean public Zeren viewer shell
   if (parts.length === 1 && parts[0]) {
     let slug: string;
     try {

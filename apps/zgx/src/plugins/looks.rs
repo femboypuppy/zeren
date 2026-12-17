@@ -31,25 +31,25 @@ impl Cache {
     }
 
     pub fn theme_file(&self, templates: &Path, id: &str) -> Json {
-        self.read(&templates.join(id).join(THEME_FILE), zeron_theme::luau_data::parse).1
+        self.read(&templates.join(id).join(THEME_FILE), zeren_theme::luau_data::parse).1
     }
 
     pub fn look(&self, templates: &Path, id: &str) -> Json {
-        let zeron = templates.join(live::ZERON);
+        let zeren = templates.join(live::ZEREN);
         let own = id == live::BUILTIN;
-        let dir = if own { zeron.clone() } else { templates.join(id) };
+        let dir = if own { zeren.clone() } else { templates.join(id) };
         let mut stamps = Vec::new();
-        let (stamp, palettes) = if own { (String::new(), Json::Null) } else { self.read(&dir.join(THEME_FILE), zeron_theme::luau_data::parse) };
+        let (stamp, palettes) = if own { (String::new(), Json::Null) } else { self.read(&dir.join(THEME_FILE), zeren_theme::luau_data::parse) };
         stamps.push(stamp);
         let mut out = Map::new();
         for scheme in SCHEMES {
-            let rel = format!("ds/themes/zeron-{scheme}.json");
+            let rel = format!("ds/themes/zeren-{scheme}.json");
             let mut entry = Map::new();
             let (stamp, theme) = self.read(&dir.join(&rel), json5_theme);
             stamps.push(stamp);
             let changed = own || {
-                let (_, zeron_theme) = self.read(&zeron.join(&rel), json5_theme);
-                theme != zeron_theme
+                let (_, zeren_theme) = self.read(&zeren.join(&rel), json5_theme);
+                theme != zeren_theme
             };
             if theme.is_object() && changed {
                 entry.insert("theme".into(), theme);
@@ -96,19 +96,19 @@ mod tests {
         std::fs::write(path, text).unwrap();
     }
 
-    const DARK: &str = "{\n\t// Zeron dark.\n\t\"name\": \"zeron-dark\", \"type\": \"dark\", \"extends\": \"zgx-dark\",\n\t\"tokens\": { \"accent\": \"#9277b0\", \"zeron\": { \"window\": \"#0e0e10\" }, },\n}";
-    const LIGHT: &str = "{ \"name\": \"zeron-light\", \"type\": \"light\", \"extends\": \"zgx-light\", \"tokens\": { \"accent\": \"#7a55c4\" } }";
+    const DARK: &str = "{\n\t// Zeren dark.\n\t\"name\": \"zeren-dark\", \"type\": \"dark\", \"extends\": \"zgx-dark\",\n\t\"tokens\": { \"accent\": \"#9277b0\", \"zeren\": { \"window\": \"#0e0e10\" }, },\n}";
+    const LIGHT: &str = "{ \"name\": \"zeren-light\", \"type\": \"light\", \"extends\": \"zgx-light\", \"tokens\": { \"accent\": \"#7a55c4\" } }";
 
     fn setup(name: &str) -> PathBuf {
         let t = dir(name).join("templates");
-        write(&t, ".zeron/ds/themes/zeron-dark.json", DARK);
-        write(&t, ".zeron/ds/themes/zeron-light.json", LIGHT);
-        write(&t, ".zeron/theme.luau", "-- Zeron's own.\nreturn nil\n");
+        write(&t, ".zeren/ds/themes/zeren-dark.json", DARK);
+        write(&t, ".zeren/ds/themes/zeren-light.json", LIGHT);
+        write(&t, ".zeren/theme.luau", "-- Zeren's own.\nreturn nil\n");
         t
     }
 
     #[test]
-    fn zeron_s_own_look_is_its_two_themes() {
+    fn zeren_s_own_look_is_its_two_themes() {
         let t = setup("own");
         let look = Cache::default().look(&t, live::BUILTIN);
         assert_eq!(look["dark"]["theme"]["tokens"]["accent"], "#9277b0", "comments and trailing commas read");
@@ -122,16 +122,16 @@ mod tests {
         let t = setup("changes");
         let cache = Cache::default();
         write(&t, "pink/zeron-template.json", "{}");
-        write(&t, "pink/ds/themes/zeron-dark.json", &DARK.replace("#9277b0", "#ff3e9a"));
-        write(&t, "pink/ds/themes/zeron-light.json", &LIGHT.replace("#7a55c4", "#d6247a"));
+        write(&t, "pink/ds/themes/zeren-dark.json", &DARK.replace("#9277b0", "#ff3e9a"));
+        write(&t, "pink/ds/themes/zeren-light.json", &LIGHT.replace("#7a55c4", "#d6247a"));
         let pink = cache.look(&t, "pink");
         assert_eq!((pink["dark"]["theme"]["tokens"]["accent"].as_str(), pink["light"]["theme"]["tokens"]["accent"].as_str()), (Some("#ff3e9a"), Some("#d6247a")));
         write(&t, "night/zeron-template.json", "{}");
-        write(&t, "night/ds/themes/zeron-dark.json", &DARK.replace("#9277b0", "#22ccaa"));
+        write(&t, "night/ds/themes/zeren-dark.json", &DARK.replace("#9277b0", "#22ccaa"));
         let night = cache.look(&t, "night");
         assert!(night["dark"].is_object() && night.get("light").is_none());
         write(&t, "copy/zeron-template.json", "{}");
-        write(&t, "copy/ds/themes/zeron-dark.json", DARK);
+        write(&t, "copy/ds/themes/zeren-dark.json", DARK);
         write(&t, "copy/screens/x.luau", "-- a screen");
         assert!(cache.look(&t, "copy").is_null());
         write(&t, "bare/zeron-template.json", "{}");
@@ -150,10 +150,10 @@ mod tests {
     fn a_file_is_read_again_only_once_it_changes() {
         let t = setup("cache");
         write(&t, "pink/zeron-template.json", "{}");
-        write(&t, "pink/ds/themes/zeron-dark.json", &DARK.replace("#9277b0", "#ff3e9a"));
+        write(&t, "pink/ds/themes/zeren-dark.json", &DARK.replace("#9277b0", "#ff3e9a"));
         let cache = Cache::default();
         let first = cache.look(&t, "pink");
-        let path = t.join("pink/ds/themes/zeron-dark.json");
+        let path = t.join("pink/ds/themes/zeren-dark.json");
         let at = std::fs::metadata(&path).unwrap().modified().unwrap();
         std::fs::write(&path, DARK.replace("#9277b0", "#ff3e9b")).unwrap();
         std::fs::File::options().write(true).open(&path).unwrap().set_modified(at).unwrap();
@@ -177,7 +177,7 @@ mod tests {
                 e["theme"]["tokens"]["accent"].as_str().or(e["palette"]["accent"].as_str()).map(|a| format!("{s} {a}"))
             };
             let said: Vec<String> = SCHEMES.iter().filter_map(|s| accent(s)).collect();
-            println!("{}: {}", i.id, if look.is_null() { "Zeron's own".to_string() } else { said.join(", ") });
+            println!("{}: {}", i.id, if look.is_null() { "Zeren's own".to_string() } else { said.join(", ") });
         }
     }
 }

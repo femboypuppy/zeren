@@ -613,7 +613,7 @@ local function connection_line(): Node
 			shrink = 0,
 			px = "$space.2",
 			pb = "$space.2",
-			gap = "$zeron.space.tight",
+			gap = "$zeren.space.tight",
 			items = "center",
 			ui.row {
 				shrink = 0,
@@ -661,7 +661,7 @@ local function foot_notes(): Node
 		ui.div {
 			w_full = true,
 			mt = function(): any
-				return if notice_h:get() > 0 then "$zeron.list.gap" else 0
+				return if notice_h:get() > 0 then "$zeren.list.gap" else 0
 			end,
 			star(),
 		},
@@ -687,12 +687,12 @@ function star(): Node
 			shrink = 0,
 			pl = "$space.2",
 			pr = "$space.1",
-			gap = "$zeron.space.tight",
+			gap = "$zeren.space.tight",
 			items = "center",
 			rounded = "$radius.lg",
-			bg = "$zeron.tone.accent.wash",
-			hover = { bg = "$zeron.tone.accent.edge" },
-			color = "$zeron.tone.accent.ink",
+			bg = "$zeren.tone.accent.wash",
+			hover = { bg = "$zeren.tone.accent.edge" },
+			color = "$zeren.tone.accent.ink",
 			cursor = "pointer",
 			on_click = function()
 				ui.invoke("open_url", REPO)
@@ -707,7 +707,7 @@ function star(): Node
 			ui.div { shrink = 0, y = 0.5, ds.Icon { name = "star-bold", size = 12 } },
 			ui.text { ui.t("shell.sidebar.star"), grow = 1, min_w = 0, text_size = "$font.size.xs", weight = "$font.weight.medium" },
 			ui.div {
-				theme = { zeron = { icon_button = { radius = control.nest("$radius.lg", "$space.1") } } },
+				theme = { zeren = { icon_button = { radius = control.nest("$radius.lg", "$space.1") } } },
 				ds.IconButton { icon = "close", label = ui.t("common.dismiss"), tooltip = locale.s("common.dismiss"), size = "sm", tone = "quiet", on_click = away },
 			},
 		}
@@ -938,11 +938,11 @@ local function copies_menu(c: sessions.Chat): { any }
 		},
 	}
 	table.insert(copies, {
-		label = locale.s("shell.sidebar.menu.zeron_link"),
+		label = locale.s("shell.sidebar.menu.zeren_link"),
 		icon = "arrow-up-right",
 		on_select = function()
 			sessions.link(c.id):after(function(link: any)
-				copy(if type(link) == "string" then link else nil, locale.s("shell.sidebar.menu.zeron_link"))
+				copy(if type(link) == "string" then link else nil, locale.s("shell.sidebar.menu.zeren_link"))
 			end, function()
 				ds.toast.show { title = locale.s("shell.sidebar.menu.link_not_ready"), tone = "danger" }
 			end)
@@ -1533,7 +1533,7 @@ M.Sidebar = ui.component(function(props: Props): Node
 		end,
 		notice = if props.island
 			then nil
-			else ui.column { w_full = true, gap = "$zeron.list.gap", project_filter(), filter_notice() },
+			else ui.column { w_full = true, gap = "$zeren.list.gap", project_filter(), filter_notice() },
 		tip = if props.island then nil else foot_notes(),
 		offset = if props.island then nil else shared.offset,
 		folded = if props.island then nil else shared.folded,

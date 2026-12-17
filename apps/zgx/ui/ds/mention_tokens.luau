@@ -231,8 +231,8 @@ function M.highlight(line: string, state: number): ({ { any } }, number)
 				last -= 1
 			end
 			if last > from then
-				local ink = if trigger == "@" then "$zeron.composer.token.file" else "$zeron.composer.token.action"
-				table.insert(spans, { from, from, "$zeron.composer.token.trigger" } :: any)
+				local ink = if trigger == "@" then "$zeren.composer.token.file" else "$zeren.composer.token.action"
+				table.insert(spans, { from, from, "$zeren.composer.token.trigger" } :: any)
 				table.insert(spans, { from + 1, last, ink, weight = 500 } :: any)
 			end
 		end

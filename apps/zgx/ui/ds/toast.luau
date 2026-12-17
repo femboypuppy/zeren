@@ -174,7 +174,7 @@ local Card = ui.component(function(props: { toast: any }): Node
 		end)
 	end
 	local card: ContainerProps = {
-		w = "$zeron.toast.width",
+		w = "$zeren.toast.width",
 		pl = "$space.4",
 		pr = "$space.2",
 		py = "$space.3",
@@ -189,13 +189,13 @@ local Card = ui.component(function(props: { toast: any }): Node
 		ui.div {
 			pt = ui.raw(1, "centres the 16 glyph on an 18 line"),
 			shrink = 0,
-			color = if tone == "neutral" then "$text.secondary" else `$zeron.tone.{tone}.ink`,
+			color = if tone == "neutral" then "$text.secondary" else `$zeren.tone.{tone}.ink`,
 			Icon { name = GLYPH[tone], size = 16 },
 		},
 		ui.column {
 			grow = 1,
 			min_w = 0,
-			gap = "$zeron.space.hair",
+			gap = "$zeren.space.hair",
 			ui.text { t.title, literal = true, text_size = "$font.size.md", line_height = "$font.line.md", weight = "$font.weight.medium", color = "$text.primary", wrap = true },
 			if t.body
 				then ui.text { t.body, literal = true, text_size = "$font.size.sm", line_height = "$font.line.sm", color = "$text.secondary", wrap = true }
@@ -222,7 +222,7 @@ local Card = ui.component(function(props: { toast: any }): Node
 		},
 		ui.div {
 			mt = ui.raw(-4, "as far from the top as from the end"),
-			theme = { zeron = { icon_button = { radius = control.nest("$radius.xl", 1, "$space.2") } } },
+			theme = { zeren = { icon_button = { radius = control.nest("$radius.xl", 1, "$space.2") } } },
 			shrink = 0,
 			opacity = if t.duration == 0
 				then 1

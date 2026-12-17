@@ -8,7 +8,7 @@ if not any(flag in sys.argv for flag in ("--print", "-p")):
     print("2.1.228 (resource profile replay)")
     sys.exit(0)
 
-with open(os.environ["ZERON_REPLAY_JOURNAL"]) as source:
+with open(os.environ["ZEREN_REPLAY_JOURNAL"]) as source:
     events = [json.loads(line)["event"] for line in source if line.strip()]
 if not any(e["type"] == "done" and e["status"] == "completed" for e in events):
     raise ValueError("Replay requires a successfully completed journal")
@@ -20,10 +20,10 @@ def emit(frame):
 
 emit({"type": "system", "subtype": "init", "model": "haiku", "tools": [],
       "cwd": os.getcwd(), "session_id": "resource-profile-replay"})
-delay = float(os.environ.get("ZERON_REPLAY_DELAY_MS", "40")) / 1000
-repeats = int(os.environ.get("ZERON_REPLAY_REPEAT", "1"))
+delay = float(os.environ.get("ZEREN_REPLAY_DELAY_MS", "40")) / 1000
+repeats = int(os.environ.get("ZEREN_REPLAY_REPEAT", "1"))
 if repeats < 1:
-    raise ValueError("ZERON_REPLAY_REPEAT must be positive")
+    raise ValueError("ZEREN_REPLAY_REPEAT must be positive")
 for request in sys.stdin:
     if not request.strip():
         continue

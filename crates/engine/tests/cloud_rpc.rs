@@ -1,9 +1,9 @@
 use std::sync::{Arc, Mutex};
 
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use zeron_engine::{EdgeConfig, EngineCore, HarnessId, default_registry};
-use zeron_proto::{CloudState, CloudStatus, CloudUsage, VaultStatus};
-use zeron_rpc::{memory_client, methods};
+use zeren_engine::{EdgeConfig, EngineCore, HarnessId, default_registry};
+use zeren_proto::{CloudState, CloudStatus, CloudUsage, VaultStatus};
+use zeren_rpc::{memory_client, methods};
 
 type Seen = Arc<Mutex<Vec<(String, Option<String>)>>>;
 
@@ -224,7 +224,7 @@ async fn waking_on_a_size_and_the_default_size_reach_the_edge() {
     let client = memory_client(core.rpc_service());
     let org = core.workspace.org_id().to_string();
 
-    let woke: zeron_proto::CloudSession = client
+    let woke: zeren_proto::CloudSession = client
         .call_as(
             methods::CLOUD_SESSION_WAKE,
             serde_json::json!({ "chatId": "chat-1", "machine": "xlarge" }),
@@ -233,14 +233,14 @@ async fn waking_on_a_size_and_the_default_size_reach_the_edge() {
         .unwrap();
     assert_eq!(woke.state, CloudState::Starting);
     assert_eq!(woke.machine.as_deref(), Some("xlarge"));
-    let _: zeron_proto::CloudSession = client
+    let _: zeren_proto::CloudSession = client
         .call_as(
             methods::CLOUD_SESSION_WAKE,
             serde_json::json!({ "chatId": "chat-1" }),
         )
         .await
         .unwrap();
-    let fresh: zeron_proto::CloudSession = client
+    let fresh: zeren_proto::CloudSession = client
         .call_as(
             methods::CLOUD_SESSION_RETRY,
             serde_json::json!({ "chatId": "chat-1", "machine": "large" }),
@@ -249,7 +249,7 @@ async fn waking_on_a_size_and_the_default_size_reach_the_edge() {
         .unwrap();
     assert_eq!(fresh.state, CloudState::Provisioning);
     let refused = client
-        .call_as::<zeron_proto::CloudSession>(
+        .call_as::<zeren_proto::CloudSession>(
             methods::CLOUD_SESSION_WAKE,
             serde_json::json!({ "chatId": "chat-1", "machine": "small" }),
         )
@@ -441,9 +441,9 @@ fn cloud_edge(request: &str, body: &str) -> (u16, String) {
 }
 
 async fn create(
-    client: &zeron_rpc::RpcClient,
+    client: &zeren_rpc::RpcClient,
     body: serde_json::Value,
-) -> Result<serde_json::Value, zeron_rpc::RpcError> {
+) -> Result<serde_json::Value, zeren_rpc::RpcError> {
     let mut op = serde_json::json!({ "op": "createChat" });
     op.as_object_mut()
         .unwrap()
@@ -455,7 +455,7 @@ async fn create(
 
 async fn local_project(
     core: &EngineCore,
-    client: &zeron_rpc::RpcClient,
+    client: &zeren_rpc::RpcClient,
     dir: &std::path::Path,
     space_id: &str,
     github_repo: Option<&str>,
@@ -528,7 +528,7 @@ async fn chats_run_on_cloud_get_their_own_session_machines() {
     assert_eq!(side.device_id, "cloud-s-chat-1");
     assert_eq!(side.cwd.as_deref(), Some("/home/user/app"));
 
-    use zeron_rpc::RpcService as _;
+    use zeren_rpc::RpcService as _;
     let rpc = core.rpc_service();
     let agent_creates = |chat_id: &str, device: Option<String>| {
         let mut op = serde_json::json!({
@@ -538,8 +538,8 @@ async fn chats_run_on_cloud_get_their_own_session_machines() {
         if let Some(device) = device {
             op["deviceId"] = serde_json::json!(device);
         }
-        zeron_rpc::with_caller(
-            zeron_rpc::Caller::Agent { chat: None },
+        zeren_rpc::with_caller(
+            zeren_rpc::Caller::Agent { chat: None },
             rpc.handle(methods::MUTATE, op),
         )
     };
@@ -589,8 +589,8 @@ async fn chats_run_on_cloud_get_their_own_session_machines() {
     .await
     .unwrap();
     assert_eq!(session_bodies("chat-isolated")[0]["reach"], "isolated");
-    zeron_rpc::with_caller(
-        zeron_rpc::Caller::Agent { chat: None },
+    zeren_rpc::with_caller(
+        zeren_rpc::Caller::Agent { chat: None },
         rpc.handle(
             methods::MUTATE,
             serde_json::json!({
@@ -702,7 +702,7 @@ async fn cloud_branches_are_github_branches_default_first() {
     )
     .unwrap();
     let client = memory_client(core.rpc_service());
-    let refs: Vec<zeron_proto::RepoRef> = client
+    let refs: Vec<zeren_proto::RepoRef> = client
         .call_as(
             methods::LIST_CLOUD_BRANCHES,
             serde_json::json!({ "repo": "acme/app", "defaultBranch": "main" }),
@@ -734,7 +734,7 @@ async fn catalogs_for_cloud_devices_are_answered_here() {
         Some(EdgeConfig::with_static_token(edge_url, "dev-user")),
     )
     .unwrap();
-    core.workspace.upsert_device_row(&zeron_proto::Device {
+    core.workspace.upsert_device_row(&zeren_proto::Device {
         id: "cloud-acct".into(),
         name: "Cloud".into(),
         platform: "cloud".into(),
@@ -742,7 +742,7 @@ async fn catalogs_for_cloud_devices_are_answered_here() {
         created_at: None,
         version: None,
         cursor_sdk_version: None,
-        capabilities: vec![zeron_proto::CLOUD_ACCOUNT_CAPABILITY.into()],
+        capabilities: vec![zeren_proto::CLOUD_ACCOUNT_CAPABILITY.into()],
     });
     let client = memory_client(core.rpc_service());
 
@@ -756,7 +756,7 @@ async fn catalogs_for_cloud_devices_are_answered_here() {
             .unwrap();
         let mut ids: Vec<&str> = harnesses.iter().filter_map(|h| h["id"].as_str()).collect();
         ids.sort_unstable();
-        let mut cloud: Vec<&str> = zeron_proto::CLOUD_HARNESSES.to_vec();
+        let mut cloud: Vec<&str> = zeren_proto::CLOUD_HARNESSES.to_vec();
         cloud.sort_unstable();
         assert_eq!(ids, cloud, "{harnesses:?}");
         assert!(harnesses.iter().all(|h| h["installed"] == true));
@@ -844,7 +844,7 @@ async fn catalogs_for_cloud_devices_are_answered_here() {
 
 #[tokio::test]
 async fn cloud_agent_settings_are_the_accounts_and_answered_here() {
-    use zeron_rpc::RpcService;
+    use zeren_rpc::RpcService;
     let (edge_url, seen) = scripted_edge(cloud_edge).await;
     let dir = tempfile::tempdir().unwrap();
     let core = EngineCore::assemble(
@@ -857,7 +857,7 @@ async fn cloud_agent_settings_are_the_accounts_and_answered_here() {
     let client = memory_client(core.rpc_service());
 
     let got: serde_json::Value = client
-        .call_as(methods::GET_ZERON_MCP_ONLY, serde_json::json!({ "targetDeviceId": "cloud" }))
+        .call_as(methods::GET_ZEREN_MCP_ONLY, serde_json::json!({ "targetDeviceId": "cloud" }))
         .await
         .unwrap();
     assert_eq!(got["on"], serde_json::json!([]), "{got}");
@@ -866,7 +866,7 @@ async fn cloud_agent_settings_are_the_accounts_and_answered_here() {
 
     let set: serde_json::Value = client
         .call_as(
-            methods::SET_ZERON_MCP_ONLY,
+            methods::SET_ZEREN_MCP_ONLY,
             serde_json::json!({ "targetDeviceId": "cloud", "harness": "codex", "enabled": true }),
         )
         .await
@@ -885,8 +885,8 @@ async fn cloud_agent_settings_are_the_accounts_and_answered_here() {
         .unwrap();
     assert_eq!(native["off"], serde_json::json!(["claude-code"]), "{native}");
     let choices = core.workspace.cloud_agent_choices(HarnessId::Codex);
-    assert_eq!(choices.zeron_mcp_only, Some(true));
-    let here: serde_json::Value = client.call_as(methods::GET_ZERON_MCP_ONLY, serde_json::json!({})).await.unwrap();
+    assert_eq!(choices.zeren_mcp_only, Some(true));
+    let here: serde_json::Value = client.call_as(methods::GET_ZEREN_MCP_ONLY, serde_json::json!({})).await.unwrap();
     assert_eq!(here["on"], serde_json::json!([]), "{here}");
 
     let refused = client
@@ -899,27 +899,27 @@ async fn cloud_agent_settings_are_the_accounts_and_answered_here() {
     assert!(refused.to_string().contains("can't change that on Cloud"), "{refused}");
 
     for caller in [
-        zeron_rpc::Caller::Peer { device: None },
-        zeron_rpc::Caller::Agent { chat: None },
+        zeren_rpc::Caller::Peer { device: None },
+        zeren_rpc::Caller::Agent { chat: None },
     ] {
         let service = core.rpc_service();
-        let (set, got) = zeron_rpc::with_caller(caller.clone(), async move {
+        let (set, got) = zeren_rpc::with_caller(caller.clone(), async move {
             let set = service
                 .handle(
-                    methods::SET_ZERON_MCP_ONLY,
+                    methods::SET_ZEREN_MCP_ONLY,
                     serde_json::json!({ "targetDeviceId": "cloud", "harness": "codex", "enabled": false }),
                 )
                 .await;
             let got = service
-                .handle(methods::GET_ZERON_MCP_ONLY, serde_json::json!({ "targetDeviceId": "cloud" }))
+                .handle(methods::GET_ZEREN_MCP_ONLY, serde_json::json!({ "targetDeviceId": "cloud" }))
                 .await;
             (set.err().map(|e| e.to_string()), got.is_ok())
         })
         .await;
-        assert!(set.is_some_and(|e| e.contains("Zeron's own window")), "{caller:?}");
+        assert!(set.is_some_and(|e| e.contains("Zeren's own window")), "{caller:?}");
         assert!(got, "{caller:?}");
     }
-    assert_eq!(core.workspace.cloud_agent_choices(HarnessId::Codex).zeron_mcp_only, Some(true));
+    assert_eq!(core.workspace.cloud_agent_choices(HarnessId::Codex).zeren_mcp_only, Some(true));
     assert!(seen.lock().unwrap().iter().all(|(r, _)| !r.contains("/device/")), "no machine dialed");
     core.shutdown().await;
 }
@@ -1018,7 +1018,7 @@ async fn provider_switch_is_refused_for_a_host_that_cannot_switch() {
         .await
         .unwrap_err()
         .to_string();
-    assert!(refused.contains("newer Zeron"), "{refused}");
+    assert!(refused.contains("newer Zeren"), "{refused}");
     switch("old-host-chat", "claude-code").await.unwrap();
     switch("own-chat", "codex").await.unwrap();
     core.shutdown().await;
@@ -1182,7 +1182,7 @@ async fn github_logins_are_listed_and_changed_one_at_a_time() {
 
 #[tokio::test]
 async fn a_message_that_waited_days_for_its_machine_goes_once_when_woken() {
-    use zeron_doc::{SessionCommandEntry, SessionCommandPayload, SessionCommandStatus};
+    use zeren_doc::{SessionCommandEntry, SessionCommandPayload, SessionCommandStatus};
     let (edge_url, seen) = scripted_edge(|request, _| {
         if request.contains("/wake") {
             return (
@@ -1211,7 +1211,7 @@ async fn a_message_that_waited_days_for_its_machine_goes_once_when_woken() {
     const DAY: i64 = 24 * 60 * 60 * 1000;
     let now = chrono::Utc::now().timestamp_millis();
     let run = |prompt: &str, message: &str| SessionCommandPayload::Run {
-        request: zeron_proto::RunRequest {
+        request: zeren_proto::RunRequest {
             mcp: None,
             prompt: prompt.into(),
             harness: None,
@@ -1219,12 +1219,12 @@ async fn a_message_that_waited_days_for_its_machine_goes_once_when_woken() {
             reasoning: None,
             model_options: Default::default(),
             cwd: "/tmp".into(),
-            sandbox: zeron_proto::SandboxLevel::WorkspaceWrite,
+            sandbox: zeren_proto::SandboxLevel::WorkspaceWrite,
             auto_approve: true,
             access: Default::default(),
             plan: false,
             code_mode: false,
-            zeron_mcp_only: false,
+            zeren_mcp_only: false,
             attachments: Vec::new(),
             worktree: None,
             resume: None,
@@ -1267,7 +1267,7 @@ async fn a_message_that_waited_days_for_its_machine_goes_once_when_woken() {
             .collect()
     };
     let wake = || async {
-        let _: zeron_proto::CloudSession = client
+        let _: zeren_proto::CloudSession = client
             .call_as(
                 methods::CLOUD_SESSION_WAKE,
                 serde_json::json!({ "chatId": "cloud-chat", "machine": "xlarge" }),

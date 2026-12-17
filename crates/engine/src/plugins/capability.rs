@@ -223,7 +223,7 @@ pub fn diff(before: &Value, after: &Value) -> Diff {
             let any = strings(&before["network"]).iter().any(|h| h == ANY_HOST);
             added(&before["network"], &after["network"])
                 .into_iter()
-                .filter(|h| !any || h == ANY_HOST || zeron_plugin_guard::net::names_exactly(h) || zeron_plugin_guard::net::risky(h))
+                .filter(|h| !any || h == ANY_HOST || zeren_plugin_guard::net::names_exactly(h) || zeren_plugin_guard::net::risky(h))
                 .collect()
         },
         settings_changed,

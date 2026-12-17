@@ -103,13 +103,13 @@ fn strip_part(chat_id: &str, part: &mut MessagePart) -> Option<SidecarPayload> {
         return None;
     }
     let orig_exec_command = match call {
-        zeron_proto::ToolCall::Exec { command } => Some(command.clone()),
+        zeren_proto::ToolCall::Exec { command } => Some(command.clone()),
         _ => None,
     };
-    let orig_delegating = zeron_proto::delegation::is_delegating_command(call);
+    let orig_delegating = zeren_proto::delegation::is_delegating_command(call);
     let orig_prints_secrets = orig_exec_command
         .as_deref()
-        .is_some_and(zeron_proto::redact::command_prints_secrets);
+        .is_some_and(zeren_proto::redact::command_prints_secrets);
     *call = sanitize_tool_call(call);
     if orig_delegating {
         *output = None;
@@ -140,7 +140,7 @@ fn strip_part(chat_id: &str, part: &mut MessagePart) -> Option<SidecarPayload> {
             {
                 *output_bytes = Some(full.len() as u64);
             }
-            *output = Some(zeron_proto::redact::SECRET_OUTPUT_WITHHELD.to_owned());
+            *output = Some(zeren_proto::redact::SECRET_OUTPUT_WITHHELD.to_owned());
         } else {
             *output = None;
             *output_bytes = None;
@@ -216,7 +216,7 @@ mod tests {
     use super::*;
     use crate::schema::{MessageRole, SessionMessageEntry};
     use crate::{MessageStatus, SessionCommandEntry, SessionCommandPayload};
-    use zeron_proto::{ToolCall, ToolDiff};
+    use zeren_proto::{ToolCall, ToolDiff};
 
     fn fat_output() -> String {
         let mut out = String::new();
@@ -425,7 +425,7 @@ mod tests {
     }
 
     #[test]
-    fn rebuild_sanitizes_wrapped_zeron_cli_calls_and_drops_their_output() {
+    fn rebuild_sanitizes_wrapped_zeren_cli_calls_and_drops_their_output() {
         let source = SessionDoc::init("chat-priv").unwrap();
         source
             .push_message(&SessionMessageEntry {
@@ -434,7 +434,7 @@ mod tests {
                 parts: vec![MessagePart::Tool {
                     id: "t1".into(),
                     call: ToolCall::Exec {
-                        command: r#"command zeron tool call send_message '{"chat":"c1","text":"SECRET_MSG"}'"#.into(),
+                        command: r#"command zeren tool call send_message '{"chat":"c1","text":"SECRET_MSG"}'"#.into(),
                     },
                     is_error: false,
                     resolved: true,
@@ -598,7 +598,7 @@ mod tests {
                     MessagePart::Tool {
                         id: "t-cli".into(),
                         call: ToolCall::Exec {
-                            command: "zeron tool call list_devices".into(),
+                            command: "zeren tool call list_devices".into(),
                         },
                         is_error: false,
                         resolved: true,
@@ -717,7 +717,7 @@ mod tests {
         };
         assert_eq!(
             secret_out.as_deref(),
-            Some(zeron_proto::redact::SECRET_OUTPUT_WITHHELD)
+            Some(zeren_proto::redact::SECRET_OUTPUT_WITHHELD)
         );
         assert!(secret_ref.is_none());
         assert!(
@@ -737,7 +737,7 @@ mod tests {
         };
         assert_eq!(
             grant_out.as_deref(),
-            Some(zeron_proto::redact::SECRET_OUTPUT_WITHHELD)
+            Some(zeren_proto::redact::SECRET_OUTPUT_WITHHELD)
         );
         assert!(grant_ref.is_none(), "preexisting output_ref must be cleared");
         assert!(!*grant_trunc);

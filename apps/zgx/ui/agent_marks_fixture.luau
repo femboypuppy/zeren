@@ -93,7 +93,7 @@ local function board(theme: string, title: string): Node
 		w = 560,
 		p = "$space.6",
 		gap = "$space.5",
-		bg = "$zeron.window",
+		bg = "$zeren.window",
 		ui.text { title, text_size = "$font.size.lg", weight = "$font.weight.semibold", color = "$text.primary" },
 		heading("PROVIDERS · ADD AN AGENT (32, on the tile)"),
 		ui.grid { w_full = true, cols = 2, gap = "$space.3", table.unpack(cards) },
@@ -109,6 +109,6 @@ return ui.row {
 	id = "agent-marks",
 	w_full = true,
 	h_full = true,
-	board("zeron-light", "Light"),
-	board("zeron-dark", "Dark"),
+	board("zeren-light", "Light"),
+	board("zeren-dark", "Dark"),
 }

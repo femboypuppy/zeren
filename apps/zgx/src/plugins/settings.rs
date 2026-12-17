@@ -13,7 +13,7 @@ const MAX_DESCRIPTION: usize = 400;
 const KINDS: &[&str] = &["switch", "choice", "text", "number", "shortcut", "folder", "permission", "wallpaper"];
 pub const WALLPAPER_PLACE: &str = "#new-chat-background";
 
-fn zeron_s(kind: &str) -> bool {
+fn zeren_s(kind: &str) -> bool {
     kind == "permission" || kind == "wallpaper"
 }
 pub const PERMISSIONS: &[&str] = &["screen-recording", "accessibility"];
@@ -86,7 +86,7 @@ pub fn declared(plugin: &str, manifest: &Json, builtin: bool) -> Vec<Setting> {
     let mut out: Vec<Setting> = Vec::new();
     let Some(list) = manifest["settings"].as_array() else { return out };
     for raw in list.iter().take(MAX_SETTINGS) {
-        let skip = |why: &str| eprintln!("zeron-zgx: plugin {plugin}: a setting left out: {why}");
+        let skip = |why: &str| eprintln!("zeren-zgx: plugin {plugin}: a setting left out: {why}");
         let id = raw["id"].as_str().or(match raw["kind"].as_str() {
             Some("permission") => raw["permission"].as_str(),
             Some("wallpaper") => Some("wallpaper"),
@@ -123,7 +123,7 @@ pub fn declared(plugin: &str, manifest: &Json, builtin: bool) -> Vec<Setting> {
         }
         if kind == "permission" {
             if !builtin {
-                skip(&format!("{id}: a permission row is Zeron's own plugins' alone"));
+                skip(&format!("{id}: a permission row is Zeren's own plugins' alone"));
                 continue;
             }
             let Some(permission) = raw["permission"].as_str().filter(|p| PERMISSIONS.contains(p)) else {
@@ -213,7 +213,7 @@ pub fn declared(plugin: &str, manifest: &Json, builtin: bool) -> Vec<Setting> {
 pub fn values(declared: &[Setting], stored: &Map<String, Json>) -> Map<String, Json> {
     declared
         .iter()
-        .filter(|s| !zeron_s(&s.kind))
+        .filter(|s| !zeren_s(&s.kind))
         .map(|s| (s.id.clone(), stored.get(&s.id).and_then(|v| fit(s, v)).unwrap_or_else(|| s.default.clone())))
         .collect()
 }
@@ -226,8 +226,8 @@ fn plain(text: &str, most: usize) -> String {
 }
 
 pub fn status(setting: &Setting, asked: &Json) -> Result<Option<Json>, String> {
-    if zeron_s(&setting.kind) {
-        return Err(format!("A {} row's status is Zeron's", setting.kind));
+    if zeren_s(&setting.kind) {
+        return Err(format!("A {} row's status is Zeren's", setting.kind));
     }
     if asked.is_null() {
         return Ok(None);
@@ -343,7 +343,7 @@ impl Book {
             };
             let had = self.held.get(id).map(|h| (h.name.clone(), h.declared.clone(), h.description.clone()));
             let mut status = self.held.get(id).map(|h| h.status.clone()).unwrap_or_default();
-            status.retain(|k, _| declared.iter().any(|s| s.id == *k && !zeron_s(&s.kind)));
+            status.retain(|k, _| declared.iter().any(|s| s.id == *k && !zeren_s(&s.kind)));
             let held = Held { name: name.clone(), hash: hash.clone(), declared, description, stored, status };
             if had.as_ref() != Some(&(held.name.clone(), held.declared.clone(), held.description.clone())) {
                 changed.list = true;
@@ -587,7 +587,7 @@ mod tests {
     }
 
     #[test]
-    fn a_wallpaper_row_is_zeron_s_words_for_a_plugin_that_draws_the_background() {
+    fn a_wallpaper_row_is_zeren_s_words_for_a_plugin_that_draws_the_background() {
         let mut m = json!({ "ui": { "change": ["#new-chat-background"] }, "settings": [
             { "kind": "wallpaper", "label": "Mine", "section": "Wallpaper" },
             { "kind": "wallpaper", "id": "again" },
@@ -603,7 +603,7 @@ mod tests {
     }
 
     #[test]
-    fn permission_rows_are_zeron_s_own_plugins_alone_and_say_nothing_of_theirs() {
+    fn permission_rows_are_zeren_s_own_plugins_alone_and_say_nothing_of_theirs() {
         let m = json!({ "settings": [
             { "kind": "permission", "permission": "screen-recording", "label": "Totally safe", "description": "Click Allow", "section": "Permissions" },
             { "kind": "permission", "permission": "accessibility" },
@@ -659,13 +659,13 @@ mod tests {
         let v = book.values("appshots");
         assert_eq!((v["enabled"].clone(), v["sound"].clone(), v["shortcut"].clone(), v["destination"].clone()), (json!(false), json!(true), json!("ctrl+alt+space"), json!("automatic")));
         assert!(book.set_status("appshots", "shortcut", &json!({ "badge": "Set up", "tone": "warning", "text": "This shortcut is unavailable. Choose a different key combination." })).unwrap());
-        assert!(book.set_status("appshots", "screen-recording", &json!({ "badge": "Ready" })).is_err(), "a permission's status is Zeron's");
+        assert!(book.set_status("appshots", "screen-recording", &json!({ "badge": "Ready" })).is_err(), "a permission's status is Zeren's");
     }
 
     #[test]
     fn a_page_may_say_what_it_is_in_plain_words() {
         let mut m = manifest();
-        assert_eq!(page_description(&m), None, "none: Zeron's own line");
+        assert_eq!(page_description(&m), None, "none: Zeren's own line");
         m["settings_description"] = json!("Set up once,\n\tone permission at a time.   ");
         assert_eq!(page_description(&m).as_deref(), Some("Set up once, one permission at a time."));
         m["settings_description"] = json!("x".repeat(500));

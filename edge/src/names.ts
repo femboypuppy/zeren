@@ -14,7 +14,7 @@ const CONFUSABLE: Record<string, string> = {
   ι: "i", κ: "k", ν: "v", ο: "o", ρ: "p", τ: "t", υ: "u", χ: "x", ω: "w", ζ: "z", "ı": "i"
 };
 
-const ORG_BRANDS = ["zeron", "anthropic", "openai", "github", "microsoft", "workos", "google", "apple"];
+const ORG_BRANDS = ["zeren", "anthropic", "openai", "github", "microsoft", "workos", "google", "apple"];
 const WHOLE_WORD = new Set(["google", "apple"]);
 
 const latin = (name: string): string =>

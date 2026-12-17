@@ -1,7 +1,7 @@
 use std::{cell::RefCell, future::Future, pin::Pin, rc::Rc, task::Poll};
 
 use serde_json::{Map, Value as Json, json};
-use zeron_proto::invocation::{Invocation, SkillCommand};
+use zeren_proto::invocation::{Invocation, SkillCommand};
 use zgx_script::{ScriptHost, Value};
 
 use crate::engine;
@@ -214,7 +214,7 @@ mod tests {
     use super::*;
 
     fn decode(link: &str) -> Json {
-        let hex = link.split("zeron-invoke:").nth(1).unwrap().trim_end_matches(')');
+        let hex = link.split("zeren-invoke:").nth(1).unwrap().trim_end_matches(')');
         let bytes: Vec<u8> = (0..hex.len()).step_by(2).map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap()).collect();
         serde_json::from_slice(&bytes).unwrap()
     }
@@ -245,15 +245,15 @@ mod tests {
             &[json!({ "name": "review" })],
             &[json!({ "name": "a[b]", "path": "/s/x.md", "description": "", "enabled": true })],
         );
-        assert!(rows[0].link.starts_with("[/review](zeron-invoke:"));
+        assert!(rows[0].link.starts_with("[/review](zeren-invoke:"));
         assert_eq!(decode(&rows[0].link), json!({ "kind": "command", "name": "review" }));
-        assert!(rows[1].link.starts_with("[$a\\[b\\]](zeron-invoke:"));
+        assert!(rows[1].link.starts_with("[$a\\[b\\]](zeren-invoke:"));
         assert_eq!(decode(&rows[1].link), json!({ "kind": "skill", "name": "a[b]", "path": "/s/x.md" }));
     }
 
     #[test]
     fn a_picked_skill_reaches_claude_code_as_its_slash_command() {
-        use zeron_proto::{
+        use zeren_proto::{
             HarnessId,
             invocation::{harness_prompt, invocation_links},
         };
@@ -295,7 +295,7 @@ mod tests {
             assert!(commands + skills > 0, "{harness} listed nothing");
             for r in &rows {
                 let back = decode(&r.link);
-                assert_eq!(zeron_proto::invocation::invocation_links(&r.link).len(), 1, "the engine doesn't read {}", r.link);
+                assert_eq!(zeren_proto::invocation::invocation_links(&r.link).len(), 1, "the engine doesn't read {}", r.link);
                 assert_eq!(back["name"], json!(r.name), "{}", r.link);
                 assert_eq!(back["kind"], json!(r.kind));
             }

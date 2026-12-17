@@ -2,10 +2,10 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use zeron_doc::{MessagePart, MessageRole, MessageStatus, SessionMessageEntry, SubagentStatus};
-use zeron_engine::{EngineCore, EngineProfile, HarnessRegistry, SteerOutcome};
-use zeron_harness::ClaudeHarness;
-use zeron_proto::{HarnessId, RunRequest, SandboxLevel, SessionStatus};
+use zeren_doc::{MessagePart, MessageRole, MessageStatus, SessionMessageEntry, SubagentStatus};
+use zeren_engine::{EngineCore, EngineProfile, HarnessRegistry, SteerOutcome};
+use zeren_harness::ClaudeHarness;
+use zeren_proto::{HarnessId, RunRequest, SandboxLevel, SessionStatus};
 
 const CHAT: &str = "claude-subagents";
 const CHIP: &str = "forked-command-fanout-a4d8fe55a62c09757";
@@ -24,7 +24,7 @@ fn request(dir: &Path, scenario: &str) -> RunRequest {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         attachments: vec![],
         worktree: None,
         resume: None,

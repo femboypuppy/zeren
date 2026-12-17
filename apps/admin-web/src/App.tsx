@@ -201,7 +201,7 @@ export function App() {
   const [detailLoading, setDetailLoading] = createSignal(false);
   const [detailError, setDetailError] = createSignal<string | null>(null);
 
-  // Zeron Pages state (sidebar recent 5 + directory + active page detail)
+  // Zeren Pages state (sidebar recent 5 + directory + active page detail)
   const [recentPages, setRecentPages] = createSignal<AdminPageSummary[]>([]);
   const [recentPagesTotal, setRecentPagesTotal] = createSignal(0);
   const [pagesFilters, setPagesFilters] = createSignal<PageFilters>({
@@ -936,20 +936,20 @@ export function App() {
     ({ page, slug, pr, contributor, title }) => {
       if (page === "pages") {
         document.title = slug
-          ? `${title ?? slug} — Pages · Zeron Admin`
-          : "Pages — Zeron Admin";
+          ? `${title ?? slug} — Pages · Zeren Admin`
+          : "Pages — Zeren Admin";
       } else if (page === "prs") {
         document.title = pr
-          ? `${pr.owner}/${pr.repo}#${pr.prNumber} — Pull Requests · Zeron Admin`
-          : "Pull Requests — Zeron Admin";
+          ? `${pr.owner}/${pr.repo}#${pr.prNumber} — Pull Requests · Zeren Admin`
+          : "Pull Requests — Zeren Admin";
       } else if (page === "contributors") {
         document.title = contributor
-          ? `@${contributor} — Contributors · Zeron Admin`
-          : "Contributors — Zeron Admin";
+          ? `@${contributor} — Contributors · Zeren Admin`
+          : "Contributors — Zeren Admin";
       } else if (page === "settings") {
-        document.title = "Settings — Zeron Admin";
+        document.title = "Settings — Zeren Admin";
       } else {
-        document.title = "Errors — Zeron Admin";
+        document.title = "Errors — Zeren Admin";
       }
     },
   );
@@ -1486,7 +1486,7 @@ export function App() {
                               <div class="empty-title">Superadmins only</div>
                               <p class="empty-desc">
                                 Managing user accounts is limited to members of{" "}
-                                <code>ZERON_SUPERADMIN</code>.
+                                <code>ZEREN_SUPERADMIN</code>.
                               </p>
                             </div>
                           }

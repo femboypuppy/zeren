@@ -105,7 +105,7 @@ export interface AdminActor {
   readonly userId: string;
   readonly email: string;
   readonly name: string | null;
-  /** Listed in ZERON_SUPERADMIN: may delete user accounts. Never true for the operator token. */
+  /** Listed in ZEREN_SUPERADMIN: may delete user accounts. Never true for the operator token. */
   readonly superadmin: boolean;
 }
 
@@ -125,7 +125,7 @@ export const MCP_CONSENT_TTL_SECONDS = 5 * 60;
 export const MCP_CODE_TTL_SECONDS = 120;
 export const MCP_CODE_PREFIX = "zmac_";
 export const WORKOS_AUTHORIZE_URL = "https://api.workos.com/user_management/authorize";
-export const GENERIC_UNAUTHORIZED_OAUTH_DESC = "This account is not authorized for Zeron Admin access.";
+export const GENERIC_UNAUTHORIZED_OAUTH_DESC = "This account is not authorized for Zeren Admin access.";
 
 export const b64urlEncode = (bytes: Uint8Array): string => {
   let binary = "";
@@ -164,7 +164,7 @@ export const signingSecret = (
 const hmacKey = async (secret: string, purpose: CookiePurpose): Promise<CryptoKey> =>
   crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(`zeron-admin-v1:${purpose}:${secret}`),
+    new TextEncoder().encode(`zeren-admin-v1:${purpose}:${secret}`),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"]
@@ -221,12 +221,12 @@ export const parseCookies = (header: string | null): Record<string, string> => {
 };
 
 const isHttps = (url: URL): boolean => url.protocol === "https:";
-export const sessionCookieName = (url: URL): string => (isHttps(url) ? "__Host-zeron_admin" : "zeron_admin");
-export const stateCookieName = (url: URL): string => (isHttps(url) ? "__Host-zeron_admin_state" : "zeron_admin_state");
+export const sessionCookieName = (url: URL): string => (isHttps(url) ? "__Host-zeren_admin" : "zeren_admin");
+export const stateCookieName = (url: URL): string => (isHttps(url) ? "__Host-zeren_admin_state" : "zeren_admin_state");
 export const consentCookieName = (url: URL): string =>
-  isHttps(url) ? "__Host-zeron_admin_consent" : "zeron_admin_consent";
+  isHttps(url) ? "__Host-zeren_admin_consent" : "zeren_admin_consent";
 export const siwcStateCookieName = (url: URL): string =>
-  isHttps(url) ? "__Host-zeron_siwc_state" : "zeron_siwc_state";
+  isHttps(url) ? "__Host-zeren_siwc_state" : "zeren_siwc_state";
 
 export const formatCookie = (name: string, value: string, url: URL, maxAgeSeconds: number): string => {
   const parts = [`${name}=${value}`, "Path=/", "HttpOnly", "SameSite=Lax", `Max-Age=${maxAgeSeconds}`];
@@ -243,7 +243,7 @@ export const parseAdminAccess = (raw: string | undefined): string[] =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-/** Whether `ADMIN_ACCESS` (or `ZERON_SUPERADMIN`) references any WorkOS organization ids (`org_…`). */
+/** Whether `ADMIN_ACCESS` (or `ZEREN_SUPERADMIN`) references any WorkOS organization ids (`org_…`). */
 export const adminAccessUsesOrgs = (...raws: (string | undefined)[]): boolean =>
   raws.some((raw) => parseAdminAccess(raw).some((entry) => entry.startsWith("org_")));
 
@@ -256,18 +256,18 @@ type AdminIdentity = {
 
 /**
  * ADMIN_ACCESS: who may open admin.zeron.sh (all maintainers).
- * ZERON_SUPERADMIN: the smaller group that may also delete user accounts.
+ * ZEREN_SUPERADMIN: the smaller group that may also delete user accounts.
  * Both take the same entries (email, @domain, user_ id, org_ id, *), and a
  * superadmin is always an admin. Fail-closed when a list is unset outside
  * `AUTH_MODE=dev`. Exact-address and `@domain` rules require
  * `emailVerified === true`; `user_` and `org_` rules don't depend on it.
  */
-export const isAdminAllowed = (env: Pick<Env, "ADMIN_ACCESS" | "ZERON_SUPERADMIN" | "AUTH_MODE">, identity: AdminIdentity): boolean =>
+export const isAdminAllowed = (env: Pick<Env, "ADMIN_ACCESS" | "ZEREN_SUPERADMIN" | "AUTH_MODE">, identity: AdminIdentity): boolean =>
   matchesAccessList(env.ADMIN_ACCESS, env.AUTH_MODE, identity) ||
-  (parseAdminAccess(env.ZERON_SUPERADMIN).length > 0 && isSuperadmin(env, identity));
+  (parseAdminAccess(env.ZEREN_SUPERADMIN).length > 0 && isSuperadmin(env, identity));
 
-export const isSuperadmin = (env: Pick<Env, "ADMIN_ACCESS" | "ZERON_SUPERADMIN" | "AUTH_MODE">, identity: AdminIdentity): boolean =>
-  matchesAccessList(env.ZERON_SUPERADMIN, env.AUTH_MODE, identity);
+export const isSuperadmin = (env: Pick<Env, "ADMIN_ACCESS" | "ZEREN_SUPERADMIN" | "AUTH_MODE">, identity: AdminIdentity): boolean =>
+  matchesAccessList(env.ZEREN_SUPERADMIN, env.AUTH_MODE, identity);
 
 const matchesAccessList = (raw: string | undefined, authMode: string, identity: AdminIdentity): boolean => {
   const entries = parseAdminAccess(raw);
@@ -315,7 +315,7 @@ export const verifyAdminAllowedLive = async (
       readonly email: string;
       readonly name: string | null;
       readonly orgIds: readonly string[];
-      /** Listed in ZERON_SUPERADMIN, judged against the same live identity. */
+      /** Listed in ZEREN_SUPERADMIN, judged against the same live identity. */
       readonly superadmin: boolean;
     }
   | { readonly allowed: false; readonly status: 403 | 503; readonly reason: "forbidden" | "upstream_unavailable" }
@@ -336,7 +336,7 @@ export const verifyAdminAllowedLive = async (
       return { allowed: false, status: 503, reason: "upstream_unavailable" };
     }
 
-    const usesOrgs = adminAccessUsesOrgs(env.ADMIN_ACCESS, env.ZERON_SUPERADMIN);
+    const usesOrgs = adminAccessUsesOrgs(env.ADMIN_ACCESS, env.ZEREN_SUPERADMIN);
     const live = { userId: identity.userId, email: liveEmail, emailVerified: liveEmailVerified, orgIds: [] };
     // Without org rules, a non-superadmin answer here is final. With them, an
     // admin may still be a superadmin through an org, so look orgs up first.
@@ -624,7 +624,7 @@ export const errorPage = (
   for (const [k, v] of new Headers(headers).entries()) h.append(k, v);
   const body = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(title)} — Zeron Admin</title>
+<title>${escapeHtml(title)} — Zeren Admin</title>
 <style>
   body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0c10;color:#e6e8ef;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
   .card{max-width:460px;width:calc(100% - 32px);background:#12141b;border:1px solid #242836;border-radius:14px;padding:28px;box-shadow:0 16px 40px rgba(0,0,0,.45)}
@@ -701,7 +701,7 @@ export const renderMcpConsentResponse = async (
 
   const body = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Authorize MCP Client — Zeron Admin</title>
+<title>Authorize MCP Client — Zeren Admin</title>
 <style>
   body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0c10;color:#e6e8ef;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif;padding:16px}
   .card{max-width:480px;width:100%;background:#12141b;border:1px solid #242836;border-radius:14px;padding:28px;box-shadow:0 16px 40px rgba(0,0,0,.45)}
@@ -720,7 +720,7 @@ export const renderMcpConsentResponse = async (
 </style></head>
 <body><div class="card">
   <h1>Authorize ${escapeHtml(mcp.clientName)}?</h1>
-  <p>This MCP client is requesting full <code>${escapeHtml(mcp.scope)}</code> access to Zeron Admin on your behalf. Approve only if you initiated this request.</p>
+  <p>This MCP client is requesting full <code>${escapeHtml(mcp.scope)}</code> access to Zeren Admin on your behalf. Approve only if you initiated this request.</p>
   <div class="meta">
     <div class="row"><span class="label">Client</span><strong>${escapeHtml(mcp.clientName)}</strong></div>
     <div class="row"><span class="label">Redirect URI</span><code>${escapeHtml(mcp.redirectUri)}</code></div>
@@ -953,7 +953,7 @@ export const handleAdminAuthRoute = async (
     }
 
     let orgIds: string[] = [];
-    if (adminAccessUsesOrgs(env.ADMIN_ACCESS, env.ZERON_SUPERADMIN)) {
+    if (adminAccessUsesOrgs(env.ADMIN_ACCESS, env.ZEREN_SUPERADMIN)) {
       try {
         const orgs = await listOrgs(env.WORKOS_API_KEY, exchanged.user.id);
         orgIds = orgs.map((o) => o.organizationId);
@@ -985,7 +985,7 @@ export const handleAdminAuthRoute = async (
       headers.append("set-cookie", clearCookie(sessionCookieName(url), url));
       return errorPage(
         "Access denied",
-        "Your WorkOS account is not authorized to view the Zeron admin dashboard. An operator can grant access by adding your WorkOS user ID, email, or org ID to ADMIN_ACCESS in Cloudflare.",
+        "Your WorkOS account is not authorized to view the Zeren admin dashboard. An operator can grant access by adding your WorkOS user ID, email, or org ID to ADMIN_ACCESS in Cloudflare.",
         403,
         `<div class="meta">Email: <code>${escapeHtml(exchanged.user.email)}</code><br>User ID: <code>${escapeHtml(exchanged.user.id)}</code></div>`,
         headers

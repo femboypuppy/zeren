@@ -47,9 +47,9 @@ test("with Cloud on, Providers offers Cloud: its agents' accounts, no switch or 
 	local dialog = 'role:dialog "Agent settings"'
 	expect(shows(app, dialog, "For every Cloud chat")).to_be(true)
 	expect(shows(app, dialog, "Updates")).to_be(false)
-	app:click(`{dialog} >> role:switch "Only Zeron's MCP servers"`)
+	app:click(`{dialog} >> role:switch "Only Zeren's MCP servers"`)
 	app:frames(10)
-	expect(asked(app, "settings.engine:SetZeronMcpOnly:codex:cloud")).to_be(true)
+	expect(asked(app, "settings.engine:SetZerenMcpOnly:codex:cloud")).to_be(true)
 	app:click(`{dialog} >> role:button "Done"`)
 	app:frames(30)
 	expect(shows(app, PAGE, "Add Muse Code account")).to_be(true)

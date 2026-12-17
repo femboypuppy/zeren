@@ -1,4 +1,4 @@
-use zeron_proto::providers::api_key_option;
+use zeren_proto::providers::api_key_option;
 
 use super::*;
 
@@ -184,7 +184,7 @@ pub(super) fn key_detected(
     entry: &serde_json::Value,
 ) -> Option<Detected> {
     let key = key_entry_secret(harness, entry)?;
-    let provider = zeron_proto::providers::account_group_label(harness, store_key);
+    let provider = zeren_proto::providers::account_group_label(harness, store_key);
     let plain = valid_key(&key).then_some(key.as_str());
     let identity = match str_field(entry, "baseUrl") {
         Some(url) => format!("{url}\0{key}"),
@@ -263,7 +263,7 @@ impl AgentAccounts {
         let key = key.trim();
         let Some(option) = api_key_option(harness, provider) else {
             return Err(EngineError::Other(format!(
-                "Zeron doesn't add {provider} keys for {}.",
+                "Zeren doesn't add {provider} keys for {}.",
                 stores::cli_name(harness)
             )));
         };
@@ -316,7 +316,7 @@ impl AgentAccounts {
                 let entry = key_entry(harness, key);
                 let mut detected = key_detected(harness, provider, &entry)
                     .ok_or_else(|| EngineError::Other("That key couldn't be stored.".into()))?;
-                let group = zeron_proto::providers::account_group_label(harness, provider);
+                let group = zeren_proto::providers::account_group_label(harness, provider);
                 name_key_profile(&mut detected.profile, &group, Some(key), name.as_deref());
                 self.save_new_login(harness, &detected).await?;
                 let _ops = self.inner.ops.lock().await;
@@ -337,7 +337,7 @@ impl AgentAccounts {
     async fn check_api_key(&self, provider: &str, key: &str) -> Result<(), EngineError> {
         let Some(check) = key_check(provider) else {
             return Err(EngineError::Other(
-                "Zeron can't check that provider's keys yet.".into(),
+                "Zeren can't check that provider's keys yet.".into(),
             ));
         };
         let base = self
@@ -393,9 +393,9 @@ impl AgentAccounts {
         command.kill_on_drop(true);
         command
             .env("HERMES_HOME", &self.inner.config.hermes_home)
-            .stdin(zeron_harness::process::Stdio::piped())
-            .stdout(zeron_harness::process::Stdio::piped())
-            .stderr(zeron_harness::process::Stdio::piped());
+            .stdin(zeren_harness::process::Stdio::piped())
+            .stdout(zeren_harness::process::Stdio::piped())
+            .stderr(zeren_harness::process::Stdio::piped());
         #[cfg(unix)]
         unsafe {
             command.pre_exec(|| {
@@ -428,7 +428,7 @@ impl AgentAccounts {
             .rev()
             .find(|l| !l.trim().is_empty() && !l.contains("GetPassWarning"))
             .unwrap_or("hermes refused the key");
-        Err(EngineError::Other(zeron_harness::redact::redact_output(
+        Err(EngineError::Other(zeren_harness::redact::redact_output(
             &without(last.trim(), key),
         )))
     }
@@ -493,7 +493,7 @@ impl AgentAccounts {
             .filter(|slot| slot.profile.auth_kind == AgentAuthKind::ApiKey)
             .ok_or_else(|| EngineError::Other("Only an API key takes a name here.".into()))?;
         let key = key_entry_secret(harness, &slot.credentials);
-        let provider = zeron_proto::providers::account_group_label(
+        let provider = zeren_proto::providers::account_group_label(
             harness,
             slot.store_key.as_deref().unwrap_or_default(),
         );

@@ -10,7 +10,7 @@ use hyper::body::Frame;
 use hyper::header::{HeaderMap, HeaderName, HeaderValue};
 use hyper::{Method, StatusCode};
 
-use zeron_mcp::http::{ExternalMcpProxy, ExternalProxyRequest, ExternalProxyResponse};
+use zeren_mcp::http::{ExternalMcpProxy, ExternalProxyRequest, ExternalProxyResponse};
 
 use super::{McpServers, ResolvedUpstream};
 
@@ -69,7 +69,7 @@ impl McpGateway {
                 if same && attempt.previous().len() <= 5 { attempt.follow() } else { attempt.stop() }
             }))
             .connect_timeout(Duration::from_secs(30))
-            .user_agent(concat!("zeron/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("zeren/", env!("CARGO_PKG_VERSION")))
             .build()
             .map_err(|e| format!("failed to construct MCP gateway HTTP client: {e}"));
         Self { servers, http }
@@ -181,7 +181,7 @@ impl ExternalMcpProxy for McpGateway {
                             "mcp gateway: OAuth refresh after 401 failed"
                         );
                         return Err(format!(
-                            "MCP server '{}' needs re-authentication in Zeron (Settings → MCP): {refresh_err}",
+                            "MCP server '{}' needs re-authentication in Zeren (Settings → MCP): {refresh_err}",
                             req.server_id
                         ));
                     }
@@ -216,7 +216,7 @@ impl ExternalMcpProxy for McpGateway {
                 );
                 if resp.status() == reqwest::StatusCode::UNAUTHORIZED {
                     return Err(format!(
-                        "MCP server '{}' rejected its credentials (HTTP 401); sign in again in Zeron (Settings → MCP)",
+                        "MCP server '{}' rejected its credentials (HTTP 401); sign in again in Zeren (Settings → MCP)",
                         req.server_id
                     ));
                 }

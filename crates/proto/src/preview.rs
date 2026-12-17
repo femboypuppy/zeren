@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 pub const PREVIEW_PROXY_PORT: u16 = 7331;
 
-pub const ORIGIN_ENV: &str = "ZERON_ORIGIN";
+pub const ORIGIN_ENV: &str = "ZEREN_ORIGIN";
 
 pub fn chat_origin(chat_id: &str) -> String {
     format!("chat:{chat_id}")
@@ -27,7 +27,7 @@ pub struct PreviewService {
     pub pid: u32,
     pub cwd: String,
     pub started_at: u64,
-    pub zeron_owned: bool,
+    pub zeren_owned: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chat_id: Option<String>,
     #[serde(default, skip_serializing_if = "String::is_empty")]

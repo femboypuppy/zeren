@@ -122,7 +122,7 @@ describe("multiple accounts per provider", () => {
     await put({ key: "ordinary-test-key" });
     const direct = value(await vault().accounts(ctx.caller, "anthropic-key"))[0]!.slot;
     const upstream = mockUpstream({ "https://gateway.example/prefix/usage": () => json({
-      schema: "zeron.claude-usage.v1", active_key: "Key 1", privateField: "omit",
+      schema: "zeren.claude-usage.v1", active_key: "Key 1", privateField: "omit",
       keys: [{ label: "Key 1", starting_credit_usd: 200, estimated_remaining_usd: 190, month: { requests: 4 } }]
     }) });
     expect(value(await vault().accountUsage(ctx.caller, "anthropic-key", direct)).body).toEqual({ supported: false });

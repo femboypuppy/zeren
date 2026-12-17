@@ -405,7 +405,7 @@ function AiReviewCard(props: AiReviewCardProps) {
               <SparklesIcon size={12} />
             </Show>
           </span>
-          <span class="pr-ai-card-title">Zeron AI Review</span>
+          <span class="pr-ai-card-title">Zeren AI Review</span>
 
           <Show when={isActive()}>
             <span class="pr-live-stage mono">{props.run.stage}</span>

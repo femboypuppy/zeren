@@ -529,7 +529,7 @@ mod tests {
     }
 
     #[test]
-    fn a_group_zeron_cant_add_to_says_the_agents_own_way() {
+    fn a_group_zeren_cant_add_to_says_the_agents_own_way() {
         assert_eq!(
             account_group_hint(HarnessId::Pi, "kimi-coding").as_deref(),
             Some("To add another Kimi account, run /login in Pi.")

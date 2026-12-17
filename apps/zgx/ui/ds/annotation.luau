@@ -16,7 +16,7 @@ export type Annotation = {
 	styles: { { string } },
 }
 
-M.SCHEME = "zeron-annotation:"
+M.SCHEME = "zeren-annotation:"
 
 local MAX_HTML, MAX_TEXT, MAX_SHORT, MAX_URL, MAX_PATH, MAX_STYLES = 2400, 240, 240, 2048, 8, 24
 

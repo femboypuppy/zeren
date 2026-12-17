@@ -67,7 +67,7 @@ publish()
 
 store.session:set({ id = "chat-1", state = "ready", title = "Parent", harness = "claude-code", model = "claude-code/opus-5.5", effort = "high", access = "supervised", project = "p1", device = "d", branch = "main", cwd = "/proj" } :: any)
 ui.command { id = "parent_in_worktree", title = "The parent works in an existing worktree", run = function()
-	parent_place = { branch = "feature", cwd = "/proj/.zeron/worktrees/feature" }
+	parent_place = { branch = "feature", cwd = "/proj/.zeren/worktrees/feature" }
 	local parent = table.clone(store.session:peek() :: any)
 	parent.branch, parent.cwd = parent_place.branch, parent_place.cwd
 	store.session:set(parent)
@@ -196,7 +196,7 @@ stub_lanes.watch = function(slot: string, id: string?, frozen: boolean?, _chat: 
 	if id then
 		lanes.view(slot).messages:set({ { id = `{id}-m`, role = "assistant", text = `This is {id}` } })
 		if id == "side-a" then
-			lanes.view(slot).session:set({ id = id, state = "ready", harness = "codex", model = "codex/gpt-6.1", effort = "medium", access = "edits", project = "p1", device = "d", branch = "feature", cwd = "/proj/.zeron/worktrees/feature", running = false, steers = true, context_tokens = 52000, context_window = 200000 })
+			lanes.view(slot).session:set({ id = id, state = "ready", harness = "codex", model = "codex/gpt-6.1", effort = "medium", access = "edits", project = "p1", device = "d", branch = "feature", cwd = "/proj/.zeren/worktrees/feature", running = false, steers = true, context_tokens = 52000, context_window = 200000 })
 		end
 	end
 end
@@ -289,7 +289,7 @@ end
 local invocations_stub = require("@app/screens/chat/invocations") :: any
 invocations_stub.read = function(harness: string, target: any): any
 	note(`invocations:{harness}:{target.chat or target.space or "?"}`)
-	return settled(true, { rows = { { kind = "command", name = "review", label = "/review", detail = "Review the diff", link = "[/review](zeron-invoke:review)" } } })
+	return settled(true, { rows = { { kind = "command", name = "review", label = "/review", detail = "Review the diff", link = "[/review](zeren-invoke:review)" } } })
 end
 stub_store.queue = function(id: string, op: any)
 	note(`queue:{id}:{op.op}:{op.item}`)

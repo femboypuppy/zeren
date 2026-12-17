@@ -257,7 +257,7 @@ pub(super) fn shell_with(items: Vec<Item>, github: World) -> (TestApp, Heard) {
         offline(&host);
         {
             let heard = heard.clone();
-            host.action("zeron.open", move |v: zgx_script::Value| heard.borrow_mut().push(("zeron.open".into(), v.to_json())));
+            host.action("zeren.open", move |v: zgx_script::Value| heard.borrow_mut().push(("zeren.open".into(), v.to_json())));
         }
         host.action("close", |_| {});
         expose_surface(&host);
@@ -385,7 +385,7 @@ fn github_shows_each_session_s_pull_request_beside_its_title() {
     app.frames(5);
     {
         let heard = heard.borrow();
-        assert!(heard.iter().any(|(k, v)| k == "zeron.open" && v.contains("\"a1\"")), "{heard:?}");
+        assert!(heard.iter().any(|(k, v)| k == "zeren.open" && v.contains("\"a1\"")), "{heard:?}");
         let (_, tab) = heard.iter().find(|(k, _)| k == "plugin.github.open_tab").expect("a tab asked for");
         let tab: serde_json::Value = serde_json::from_str(tab).unwrap();
         assert_eq!((tab["session"].as_str(), tab["kind"].as_str(), tab["data"]["number"].as_f64()), (Some("a1"), Some("github-pr"), Some(1264.)));
@@ -679,21 +679,21 @@ fn counting_watch() -> Item {
     let before = std::env::var("GITHUB_ISOLATION_FROM").ok();
     let watch = before.as_ref().map(PathBuf::from).unwrap_or_else(|| src.join("watch.luau"));
     std::fs::copy(watch, dir.path().join("watch.luau")).unwrap();
-    let mut sdk = std::fs::read_to_string(src.join("zeron.luau")).unwrap();
+    let mut sdk = std::fs::read_to_string(src.join("zeren.luau")).unwrap();
     if before.is_some() {
         sdk = sdk.replace("\t\tlocal mine = ui.computed(function(): any\n\t\t\tlocal pr = (github_heard:get() or {})[session]\n\t\t\treturn if pr == false then nil else pr\n\t\tend)\n\t\treturn function(): any\n\t\t\treturn mine:get()\n\t\tend", "\t\treturn function(): any\n\t\t\tlocal pr = (github_heard:get() or {})[session]\n\t\t\treturn if pr == false then nil else pr\n\t\tend");
     }
-    std::fs::write(dir.path().join("zeron.luau"), sdk).unwrap();
+    std::fs::write(dir.path().join("zeren.luau"), sdk).unwrap();
     std::fs::write(
         dir.path().join("init.luau"),
-        r#"local zeron = require("./zeron")("github")
-local pulls = require("./pulls")(zeron)
-local watch = require("./watch")(zeron, pulls)
+        r#"local zeren = require("./zeren")("github")
+local pulls = require("./pulls")(zeren)
+local watch = require("./watch")(zeren, pulls)
 local reads: { [string]: number } = {}
-zeron.place {
+zeren.place {
 	at = ".session-title",
 	after = function(): Node
-		local id = zeron.need("session").id
+		local id = zeren.need("session").id
 		local pr = watch.pr(id)
 		return ui.text {
 			class = "pr-reads",
@@ -1179,7 +1179,7 @@ fn github_s_viewer_merges_closes_and_reviews_a_pull_request() {
     let head = "f".repeat(40);
     let detail = json!({
         "title": "Add the primitives", "body": "", "url": "https://github.com/zeronsh/zgx/pull/1264", "number": 1264, "state": "OPEN",
-        "headRefName": "zeron/primitives", "baseRefName": "main", "headRefOid": head,
+        "headRefName": "zeren/primitives", "baseRefName": "main", "headRefOid": head,
         "mergeable": "MERGEABLE", "mergeStateStatus": "CLEAN", "viewerDidAuthor": false, "isCrossRepository": false,
         "allCommits": { "totalCount": 3 },
         "ci": { "state": "passed" }, "statusCheckRollup": [ { "name": "Build", "status": "COMPLETED", "conclusion": "SUCCESS" } ],
@@ -1190,7 +1190,7 @@ fn github_s_viewer_merges_closes_and_reviews_a_pull_request() {
     app.frames(10);
     assert_eq!(app.error(), None);
     let tree = app.tree();
-    for text in ["\"Ready to merge\"", "\"Approved by theo, every check passed, no conflicts with", "\"How it goes in\"", "\"The 3 commits become one on main", "\"Merge commit\"", "\"Rebase and merge\"", "\"Delete the branch after\"", "\"zeron/primitives goes from GitHub."] {
+    for text in ["\"Ready to merge\"", "\"Approved by theo, every check passed, no conflicts with", "\"How it goes in\"", "\"The 3 commits become one on main", "\"Merge commit\"", "\"Rebase and merge\"", "\"Delete the branch after\"", "\"zeren/primitives goes from GitHub."] {
         assert!(tree.contains(text), "{text}: {tree}");
     }
     app.click("#github-pr-review >> role:button \"Approve\"");
@@ -1200,7 +1200,7 @@ fn github_s_viewer_merges_closes_and_reviews_a_pull_request() {
     app.frames(10);
     let all = runs(&asked);
     let merged = all.iter().position(|r| ran(r, &["mergePullRequest", "\"how\":\"SQUASH\"", &head])).unwrap_or_else(|| panic!("{all:?}"));
-    assert!(all[merged..].iter().any(|r| ran(r, &["DELETE", "repos/zeronsh/zgx/git/refs/heads/zeron/primitives"])), "{all:?}");
+    assert!(all[merged..].iter().any(|r| ran(r, &["DELETE", "repos/zeronsh/zgx/git/refs/heads/zeren/primitives"])), "{all:?}");
     assert!(all[merged..].iter().any(|r| ran(r, &["pullRequest(number"])), "{all:?}");
     app.click("role:button \"More\"");
     app.frames(5);
@@ -1212,7 +1212,7 @@ fn github_s_viewer_merges_closes_and_reviews_a_pull_request() {
 
 #[test]
 fn github_s_viewer_says_what_stands_in_a_merge_s_way_and_what_became_of_one() {
-    let base = json!({ "title": "T", "body": "", "url": "https://github.com/zeronsh/zgx/pull/1264", "number": 1264, "baseRefName": "main", "headRefName": "zeron/x" });
+    let base = json!({ "title": "T", "body": "", "url": "https://github.com/zeronsh/zgx/pull/1264", "number": 1264, "baseRefName": "main", "headRefName": "zeren/x" });
     let with = |extra: serde_json::Value| {
         let mut d = base.clone();
         for (k, v) in extra.as_object().unwrap() {
@@ -1269,7 +1269,7 @@ fn a_picture_in_a_pull_request_tab_opens_in_the_lightbox_over_the_window() {
 }
 
 #[test]
-fn github_s_viewer_opens_its_links_where_zeron_opens_links() {
+fn github_s_viewer_opens_its_links_where_zeren_opens_links() {
     let head = "e".repeat(40);
     let detail = json!({
         "title": "T", "body": "", "url": "https://github.com/zeronsh/zgx/pull/1264", "number": 1264, "state": "OPEN", "headRefOid": head,
@@ -2135,7 +2135,7 @@ fn a_plugin_without_locales_says_what_it_did_in_any_language() {
 }
 
 #[test]
-fn the_design_system_lent_to_a_plugin_has_zeron_s_words_from_the_first_load() {
+fn the_design_system_lent_to_a_plugin_has_zeren_s_words_from_the_first_load() {
     let dir = std::env::temp_dir().join(format!("zgx-lent-ds-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
@@ -2163,7 +2163,7 @@ ui.contribute { target = "#page-title", after = ui.text { id = "lent-words", loc
     app.frames(30);
     assert_eq!(app.text("lent-words"), "Working", "{}", app.tree());
     choose_language(&mut app, "zh-Hans");
-    assert_ne!(app.text("lent-words"), "Working", "Zeron's words follow the language in a plugin too");
+    assert_ne!(app.text("lent-words"), "Working", "Zeren's words follow the language in a plugin too");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -2778,7 +2778,7 @@ fn github_puts_create_pull_request_and_its_pull_request_in_git_s_slot() {
     app.click("#github-git-create-pr");
     app.frames(5);
     let opened: Vec<String> = heard.borrow().iter().filter(|(k, _)| k == "plugin.github.open_url").map(|(_, v)| v.clone()).collect();
-    assert!(opened.iter().any(|u| u.contains("https://github.com/zeronsh/zeron/compare/main...feature/graph?expand=1")), "{opened:?}");
+    assert!(opened.iter().any(|u| u.contains("https://github.com/femboypuppy/zeren/compare/main...feature/graph?expand=1")), "{opened:?}");
     let (mut app, heard, _) = git_tab(
         git_world(),
         Some(json!({ "viewer": "ada", "repository": "zeronsh/zeron", "branches": { "feature/graph": branch_pr(77, "OPEN", json!({ "headRefName": "feature/graph", "title": "Graph lanes" })) } })),
@@ -2804,7 +2804,7 @@ fn git_s_tab_opens_to_the_scope_it_was_asked_for() {
 #[test]
 fn git_puts_the_branch_s_totals_in_the_panel_home_and_opens_its_changes() {
     let records = json!({ "sessions": { "chat-1": {
-        "title": "Parent", "status": "idle", "device": "d", "cwd": "/proj", "branch": "zeron/panel-home", "project": "p1",
+        "title": "Parent", "status": "idle", "device": "d", "cwd": "/proj", "branch": "zeren/panel-home", "project": "p1",
     } }, "files_read": true });
     let mut service = git_world();
     service["branch_totals"] = json!({ "base": "main", "adds": 2034, "dels": 51 });
@@ -2897,15 +2897,15 @@ fn git_s_diff_comments_go_to_the_chat_s_draft_and_mark_their_lines() {
 #[test]
 fn github_puts_the_branch_s_pull_request_under_it_in_the_panel_home() {
     let records = json!({ "sessions": { "chat-1": {
-        "title": "Parent", "status": "idle", "device": "d", "cwd": "/proj", "branch": "zeron/panel-home", "project": "p1",
+        "title": "Parent", "status": "idle", "device": "d", "cwd": "/proj", "branch": "zeren/panel-home", "project": "p1",
     } }, "files_read": true });
     let pr = json!({
-        "number": 1200, "title": "Panel home details", "url": "https://github.com/zeronsh/zeron/pull/1200",
-        "state": "OPEN", "isDraft": false, "isCrossRepository": false, "headRefName": "zeron/panel-home", "baseRefName": "main",
+        "number": 1200, "title": "Panel home details", "url": "https://github.com/femboypuppy/zeren/pull/1200",
+        "state": "OPEN", "isDraft": false, "isCrossRepository": false, "headRefName": "zeren/panel-home", "baseRefName": "main",
         "reviewRequests": { "nodes": [] },
         "commits": { "nodes": [{ "commit": { "statusCheckRollup": { "state": "SUCCESS" } } }] },
     });
-    let github = json!({ "viewer": "ada", "repository": "zeronsh/zeron", "branches": { "zeron/panel-home": pr } });
+    let github = json!({ "viewer": "ada", "repository": "zeronsh/zeron", "branches": { "zeren/panel-home": pr } });
     let (mut app, heard, _) = git_in("panel_home_fixture.luau", records.clone(), git_world(), Some(github));
     assert_eq!(app.error(), None);
     assert!(app.wait_until(|app| app.find("#github-panel-pr").is_some()), "{}", app.tree());
@@ -2939,11 +2939,11 @@ fn history_of(app: &mut TestApp) {
 
 #[test]
 fn history_s_refs_keep_to_their_room_and_fold_the_rest() {
-    let refs = ["HEAD -> zeron/create-readme-update-pr", "origin/zeron/create-readme-update-pr", "tag: v1.0.0-release-candidate", "origin/main", "release/9"];
-    let names = ["zeron/create-readme-update-pr", "v1.0.0-release-candidate", "origin/main", "release/9"];
+    let refs = ["HEAD -> zeren/create-readme-update-pr", "origin/zeren/create-readme-update-pr", "tag: v1.0.0-release-candidate", "origin/main", "release/9"];
+    let names = ["zeren/create-readme-update-pr", "v1.0.0-release-candidate", "origin/main", "release/9"];
     let mut w = git_world();
     w["history"]["commits"][0]["refs"] = json!(refs);
-    w["history"]["commits"][0]["remotes"] = json!(["origin/zeron/create-readme-update-pr", "origin/main"]);
+    w["history"]["commits"][0]["remotes"] = json!(["origin/zeren/create-readme-update-pr", "origin/main"]);
     let (mut app, _heard, _) = git_tab(w, None);
     history_of(&mut app);
     let row = "role:button \"Merge main into feature/graph\"";
@@ -3034,7 +3034,7 @@ fn github_puts_faces_pull_requests_and_its_menu_items_in_git_s_history() {
         "commits": {
             "1111111111111111111111111111111111111111": {
                 "author": { "user": { "login": "ada", "avatarUrl": "https://avatars.githubusercontent.com/u/1" } },
-                "associatedPullRequests": { "nodes": [{ "number": 1142, "title": "Graph lanes", "url": "https://github.com/zeronsh/zeron/pull/1142", "state": "MERGED", "merged": true }] },
+                "associatedPullRequests": { "nodes": [{ "number": 1142, "title": "Graph lanes", "url": "https://github.com/femboypuppy/zeren/pull/1142", "state": "MERGED", "merged": true }] },
             },
             "2222222222222222222222222222222222222222": { "author": { "user": { "login": "ada", "avatarUrl": "https://avatars.githubusercontent.com/u/1" } }, "associatedPullRequests": { "nodes": [] } },
         },
@@ -3057,7 +3057,7 @@ fn github_puts_faces_pull_requests_and_its_menu_items_in_git_s_history() {
         .unwrap();
     assert!(app.host.run_command("fixture.menu_run"));
     assert!(
-        app.wait_until(|_| heard.borrow().iter().any(|(k, v)| k == "plugin.github.open_url" && v.contains("https://github.com/zeronsh/zeron/commit/1111111111"))),
+        app.wait_until(|_| heard.borrow().iter().any(|(k, v)| k == "plugin.github.open_url" && v.contains("https://github.com/femboypuppy/zeren/commit/1111111111"))),
         "{:?}",
         heard.borrow().iter().filter(|(k, _)| k.contains("open_url")).collect::<Vec<_>>()
     );
@@ -3355,7 +3355,7 @@ fn every_list_row_hovers_by_the_design_system_s_one_recipe() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let read = |p: &str| std::fs::read_to_string(dir.join(p)).unwrap_or_else(|e| panic!("{p}: {e}"));
     let recipe = read("ui/ds/list_row.luau");
-    for must in ["require(\"@self/surface\")", "depth = \"flat\"", "rounded = 0", "border = 0", "M.HOVER, M.PRESSED, M.SELECTED = \"$hover\", \"$pressed\", \"$zeron.selected.flat.bg\""] {
+    for must in ["require(\"@self/surface\")", "depth = \"flat\"", "rounded = 0", "border = 0", "M.HOVER, M.PRESSED, M.SELECTED = \"$hover\", \"$pressed\", \"$zeren.selected.flat.bg\""] {
         assert!(recipe.contains(must), "ds/list_row lacks {must}");
     }
     for never in ["shadow", "inset_shadow", "border_color"] {
@@ -3364,7 +3364,7 @@ fn every_list_row_hovers_by_the_design_system_s_one_recipe() {
     let surface = read("ui/ds/surface.luau");
     assert!(surface.contains("hover = { bg = \"$hover\" }, active = { bg = \"$pressed\" }"), "Surface's hover isn't the theme's wash");
     let flat = surface.split("depth = \"flat\",").nth(1).unwrap_or_default().split("},").next().unwrap_or_default();
-    assert!(flat.contains("$zeron.selected.flat.bg") && !flat.contains("shadow") && !flat.contains("ring"), "flat selection: {flat}");
+    assert!(flat.contains("$zeren.selected.flat.bg") && !flat.contains("shadow") && !flat.contains("ring"), "flat selection: {flat}");
     for (file, uses) in [
         ("ui/ds/git.luau", "require(\"@self/list_row\")"),
         ("plugins-builtin/git/history.luau", "require(\"@ds/list_row\")"),
@@ -3423,7 +3423,7 @@ fn shell_with_agents(items: Vec<Item>, answer: serde_json::Value) -> (TestApp, H
         let host = super::lend_design_system(ScriptHost::new(runtime, path.clone()), &path);
         host.shared("zgx.window.size", zgx_script::window_size_value(1200., 800.));
         offline(&host);
-        host.action("zeron.open", |_| {});
+        host.action("zeren.open", |_| {});
         host.action("close", |_| {});
         expose_surface(&host);
         let mut plugins = Vec::new();
@@ -3478,7 +3478,7 @@ fn own_plugin(id: &str, permissions: &[&str], init: &str) -> (tempfile::TempDir,
     let root = dir.path().join(id);
     std::fs::create_dir_all(&root).unwrap();
     std::fs::write(root.join("init.luau"), init).unwrap();
-    std::fs::write(root.join("zeron.luau"), include_str!("../../plugins-sdk/zeron.luau")).unwrap();
+    std::fs::write(root.join("zeren.luau"), include_str!("../../plugins-sdk/zeren.luau")).unwrap();
     std::fs::write(
         root.join("zeron-plugin.json"),
         json!({ "id": id, "name": "Watcher", "version": "1.0.0", "entry": "init.luau", "permissions": permissions }).to_string(),
@@ -3506,17 +3506,17 @@ fn account_rotate_says_what_its_service_did() {
 #[test]
 fn a_window_listens_through_the_engine_and_hears_only_its_own_listeners() {
     let init = r#"
-local zeron = require("./zeron")("watcher")
-zeron.on("usage.threshold", function(e, event)
-	zeron.toast(`{event} {e.remaining}`)
+local zeren = require("./zeren")("watcher")
+zeren.on("usage.threshold", function(e, event)
+	zeren.toast(`{event} {e.remaining}`)
 end, { below = 10, provider = "claude-code" })
-local stop = zeron.on("turn.finished", function(e) zeron.toast("never") end)
+local stop = zeren.on("turn.finished", function(e) zeren.toast("never") end)
 stop()
-zeron.usage({ provider = "claude-code" }):after(function(rows)
-	zeron.toast(`usage {#rows} {rows[1].windows[1].remaining}`)
+zeren.usage({ provider = "claude-code" }):after(function(rows)
+	zeren.toast(`usage {#rows} {rows[1].windows[1].remaining}`)
 end)
-zeron.switch_account({ provider = "claude-code", account = "a2" }):after(nil, function(err)
-	zeron.toast(`switch {zeron.reason(err)}`)
+zeren.switch_account({ provider = "claude-code", account = "a2" }):after(nil, function(err)
+	zeren.toast(`switch {zeren.reason(err)}`)
 end)
 "#;
     let (_dir, item) = own_plugin("watcher", &["usage.read"], init);
@@ -3539,14 +3539,14 @@ end)
     let toasts = said(&heard, "plugin.watcher.toast");
     assert!(toasts.iter().any(|t| t.contains("usage 1 60")), "{toasts:?}");
     assert!(toasts.iter().any(|t| t.contains("switch not_allowed")), "{toasts:?}");
-    tell(&mut app, "watcher", "zeron:usage.threshold", json!({ "listener": key, "data": { "remaining": 5 } }));
-    tell(&mut app, "watcher", "zeron:usage.threshold", json!({ "listener": "w999", "data": { "remaining": 1 } }));
+    tell(&mut app, "watcher", "zeren:usage.threshold", json!({ "listener": key, "data": { "remaining": 5 } }));
+    tell(&mut app, "watcher", "zeren:usage.threshold", json!({ "listener": "w999", "data": { "remaining": 1 } }));
     tell(&mut app, "watcher", "usage.threshold", json!({ "remaining": 2 }));
     let toasts = said(&heard, "plugin.watcher.toast");
     assert_eq!(toasts.iter().filter(|t| t.contains("usage.threshold")).count(), 1, "{toasts:?}");
     assert!(toasts.iter().any(|t| t.contains("usage.threshold 5")), "{toasts:?}");
     assert!(!toasts.iter().any(|t| t.contains("never")), "{toasts:?}");
-    tell(&mut app, "watcher", "zeron:plugin.notice", json!({ "listener": "@notice", "data": { "notice": "Its usage.changed listener failed (3 times in a row): boom" } }));
+    tell(&mut app, "watcher", "zeren:plugin.notice", json!({ "listener": "@notice", "data": { "notice": "Its usage.changed listener failed (3 times in a row): boom" } }));
     let problems = said(&heard, "plugin.watcher.problem");
     assert!(problems.iter().any(|p| p.contains("Its usage.changed listener failed (3 times in a row)")), "{problems:?}");
     assert_eq!(app.error(), None);
@@ -3579,15 +3579,15 @@ fn keep_going_says_what_its_service_sent() {
 #[test]
 fn a_window_sends_starts_and_answers_through_the_engine() {
     let init = r#"
-local zeron = require("./zeron")("sender")
-zeron.send_message({ chat = "c1", text = "hello", mode = "steer" }):after(function(r)
-	zeron.toast(`sent {r.delivery}`)
+local zeren = require("./zeren")("sender")
+zeren.send_message({ chat = "c1", text = "hello", mode = "steer" }):after(function(r)
+	zeren.toast(`sent {r.delivery}`)
 end)
-zeron.new_chat({ prompt = "Fix the build", harness = "claude-code", effort = "high" }):after(function(r)
-	zeron.toast(`started {r.chat}`)
+zeren.new_chat({ prompt = "Fix the build", harness = "claude-code", effort = "high" }):after(function(r)
+	zeren.toast(`started {r.chat}`)
 end)
-zeron.answer({ chat = "c1", answers = { q1 = "Yes" } }):after(nil, function(err)
-	zeron.toast(`answer {zeron.reason(err)}`)
+zeren.answer({ chat = "c1", answers = { q1 = "Yes" } }):after(nil, function(err)
+	zeren.toast(`answer {zeren.reason(err)}`)
 end)
 "#;
     let (_dir, item) = own_plugin("sender", &["messages.send"], init);
@@ -3615,12 +3615,12 @@ end)
 #[test]
 fn sdk_copies_match_canonical() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-    let canonical = std::fs::read(root.join("plugins-sdk/zeron.luau")).unwrap();
+    let canonical = std::fs::read(root.join("plugins-sdk/zeren.luau")).unwrap();
     let mut seen = 0;
     let mut stale = Vec::new();
     for group in ["plugins-builtin", "plugins-dev"] {
         for entry in std::fs::read_dir(root.join(group)).unwrap().flatten() {
-            let copy = entry.path().join("zeron.luau");
+            let copy = entry.path().join("zeren.luau");
             let Ok(bytes) = std::fs::read(&copy) else { continue };
             seen += 1;
             if bytes != canonical {
@@ -3629,5 +3629,5 @@ fn sdk_copies_match_canonical() {
         }
     }
     assert!(seen >= 14, "expected the SDK in every builtin and example, found {seen}");
-    assert!(stale.is_empty(), "stale SDK copies (re-copy plugins-sdk/zeron.luau): {stale:?}");
+    assert!(stale.is_empty(), "stale SDK copies (re-copy plugins-sdk/zeren.luau): {stale:?}");
 }

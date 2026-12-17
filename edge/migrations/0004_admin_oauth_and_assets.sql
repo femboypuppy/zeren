@@ -1,5 +1,5 @@
 -- Single-use OAuth authorization codes, rotating refresh token families,
--- and page-to-asset ownership links for Zeron Admin (admin.zeron.sh / pages.zeron.sh).
+-- and page-to-asset ownership links for Zeren Admin (admin.zeron.sh / pages.zeron.sh).
 -- Applies cleanly on top of 0001_errors.sql, 0002_pages.sql, and 0003_pr_reviews.sql.
 
 CREATE TABLE IF NOT EXISTS admin_oauth_codes (

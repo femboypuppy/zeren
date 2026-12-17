@@ -13,9 +13,9 @@ for t in misc geometry session_publication restart_resume side_chats message_que
 done
 
 exec cargo nextest run --config-file scripts/ci/nextest.toml --locked --no-fail-fast \
-  -p zeron-harness -p zeron-engine -p zeron-sync -p zeron-update -p zeron-doc -p zeron-preview \
-  -p zeron-mcp -p zeron-proto -p zeron-rpc -p zeron-orb -p zeron-voice-session -p zeron-voice-media \
-  -p zeron-cli -p zeron-launch -p zeron-notify -p zeron-voice \
-  --features zeron-harness/native-fixture \
+  -p zeren-harness -p zeren-engine -p zeren-sync -p zeren-update -p zeren-doc -p zeren-preview \
+  -p zeren-mcp -p zeren-proto -p zeren-rpc -p zeren-orb -p zeren-voice-session -p zeren-voice-media \
+  -p zeren-cli -p zeren-launch -p zeren-notify -p zeren-voice \
+  --features zeren-harness/native-fixture \
   --lib --bins "${tests[@]}" \
-  -E 'not ((package(zeron-proto) & not test(voice)) | (package(zeron-rpc) & kind(lib)))' "$@"
+  -E 'not ((package(zeren-proto) & not test(voice)) | (package(zeren-rpc) & kind(lib)))' "$@"

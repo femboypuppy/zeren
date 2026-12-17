@@ -16,15 +16,15 @@ use tokio_tungstenite::tungstenite::handshake::server::{
 };
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 
-use zeron_doc::{MessagePart, MessageRole, MessageStatus, SessionMessageEntry};
-use zeron_engine::{EngineCore, HarnessRegistry};
-use zeron_harness::{Harness, HarnessError, RunControls};
-use zeron_mcp::{Origin, Tools, Zeron};
-use zeron_proto::{
+use zeren_doc::{MessagePart, MessageRole, MessageStatus, SessionMessageEntry};
+use zeren_engine::{EngineCore, HarnessRegistry};
+use zeren_harness::{Harness, HarnessError, RunControls};
+use zeren_mcp::{Origin, Tools, Zeren};
+use zeren_proto::{
     AgentEvent, DoneStatus, HarnessId, Model, ReasoningLevel, RunRequest, Session, SessionStatus,
     SteeringMode,
 };
-use zeron_rpc::{
+use zeren_rpc::{
     DeviceFrameHeader, LinkCache, LinkCacheConfig, StaticToken, decode_device_frame,
     encode_device_frame,
 };
@@ -195,7 +195,7 @@ const CHAT: &str = "whale";
 const MESSAGES: usize = 20_000;
 const MESSAGE_BYTES: usize = 2 * 1024;
 
-fn config() -> zeron_proto::ChatConfig {
+fn config() -> zeren_proto::ChatConfig {
     serde_json::from_value(
         json!({"harness": "mock", "model": null, "reasoning": null, "sandbox": "workspace-write"}),
     )
@@ -253,11 +253,11 @@ async fn agents_reach_a_huge_chat_on_another_device() {
     links.probe_timeout = Duration::from_secs(20);
     reader.set_links(LinkCache::new(links));
 
-    let zeron = Arc::new(Zeron::with_client(
-        zeron_rpc::memory_client(reader.rpc_service()),
+    let zeren = Arc::new(Zeren::with_client(
+        zeren_rpc::memory_client(reader.rpc_service()),
         Origin::default(),
     ));
-    let tools = Tools::new(zeron.clone());
+    let tools = Tools::new(zeren.clone());
 
     let read_one = || tools.call("read_chat", json!({"chat": CHAT, "limit": 1}));
     let started = Instant::now();
@@ -361,7 +361,7 @@ async fn agents_reach_a_huge_chat_on_another_device() {
     let hosts_before = counters.host_sockets.load(Ordering::SeqCst);
     let clients_before = counters.client_sockets.load(Ordering::SeqCst);
     let started = Instant::now();
-    let everything = zeron
+    let everything = zeren
         .transcript_on(CHAT, Some("device-b"))
         .await
         .expect("a full read");

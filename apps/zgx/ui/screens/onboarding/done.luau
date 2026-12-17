@@ -14,8 +14,8 @@ local function tick(): Node
 		items = "center",
 		justify = "center",
 		rounded = "$radius.full",
-		bg = "$zeron.tone.success.wash",
-		color = "$zeron.tone.success.ink",
+		bg = "$zeren.tone.success.wash",
+		color = "$zeren.tone.success.ink",
 		ds.Icon { name = "check-circle", size = 16 },
 	}
 end
@@ -75,7 +75,7 @@ return function(props: Props): Node
 	return Onboarding.Step {
 		back = Onboarding.Back { on_click = props.on_back },
 		continue = {
-			label = (if named then ui.t("onboarding.done.open_org", { org = org }) else ui.t("onboarding.done.open_zeron")) :: any,
+			label = (if named then ui.t("onboarding.done.open_org", { org = org }) else ui.t("onboarding.done.open_zeren")) :: any,
 			max_w = 260,
 			on_click = actions.finish,
 		},

@@ -1,4 +1,4 @@
--- Zeron's panel fit, the policy alone (no state): its widths and which columns a window has room for.
+-- Zeren's panel fit, the policy alone (no state): its widths and which columns a window has room for.
 
 local M = {}
 

@@ -56,13 +56,13 @@ fn endpoint_with(_var: impl Fn(&str) -> Option<String>) -> Endpoint {
 
 #[cfg(not(feature = "beta"))]
 fn endpoint_with(var: impl Fn(&str) -> Option<String>) -> Endpoint {
-    let base = match var("ZERON_ZGX_ENV").as_deref() {
+    let base = match var("ZEREN_ZGX_ENV").as_deref() {
         Some("production" | "prod") => &PRODUCTION,
         _ => &STAGING,
     };
-    let edge = var("ZERON_ZGX_EDGE");
-    let client = var("ZERON_ZGX_WORKOS_CLIENT");
-    let port = var("ZERON_ZGX_CALLBACK_PORT").and_then(|p| p.parse().ok());
+    let edge = var("ZEREN_ZGX_EDGE");
+    let client = var("ZEREN_ZGX_WORKOS_CLIENT");
+    let port = var("ZEREN_ZGX_CALLBACK_PORT").and_then(|p| p.parse().ok());
     let custom = edge.is_some() || client.is_some() || port.is_some();
     Endpoint {
         name: if custom { "custom" } else { base.name },
@@ -87,10 +87,10 @@ mod endpoint_tests {
 
     fn staging_vars(key: &str) -> Option<String> {
         match key {
-            "ZERON_ZGX_ENV" => Some("staging".into()),
-            "ZERON_ZGX_EDGE" => Some("https://staging.zeron.sh".into()),
-            "ZERON_ZGX_WORKOS_CLIENT" => Some("client_01KWD0E9SYPV2WE4QN9TP9DP0W".into()),
-            "ZERON_ZGX_CALLBACK_PORT" => Some("27642".into()),
+            "ZEREN_ZGX_ENV" => Some("staging".into()),
+            "ZEREN_ZGX_EDGE" => Some("https://staging.zeron.sh".into()),
+            "ZEREN_ZGX_WORKOS_CLIENT" => Some("client_01KWD0E9SYPV2WE4QN9TP9DP0W".into()),
+            "ZEREN_ZGX_CALLBACK_PORT" => Some("27642".into()),
             _ => None,
         }
     }
@@ -113,7 +113,7 @@ mod endpoint_tests {
     fn a_development_build_is_staging_unless_told() {
         let at = endpoint_with(|_| None);
         assert_eq!((at.name, at.edge.as_str(), at.port), ("staging", STAGING.edge, STAGING.port));
-        let at = endpoint_with(|key| (key == "ZERON_ZGX_ENV").then(|| "production".into()));
+        let at = endpoint_with(|key| (key == "ZEREN_ZGX_ENV").then(|| "production".into()));
         assert_eq!((at.name, at.edge.as_str(), at.port), ("production", PRODUCTION.edge, PRODUCTION.port));
         assert_eq!(endpoint_with(staging_vars).name, "custom");
     }
@@ -334,7 +334,7 @@ impl Auth {
     fn new() -> Self {
         let endpoint = endpoint();
         eprintln!(
-            "zeron-zgx: account: {} ({}, callback port {}), kept by the engine",
+            "zeren-zgx: account: {} ({}, callback port {}), kept by the engine",
             endpoint.name, endpoint.edge, endpoint.port
         );
         Self {
@@ -434,7 +434,7 @@ impl Auth {
         if now_signed_in {
             self.failure.set(None);
         } else if was_signed_in && self.failure.get().is_none() && !self.signed_out_here.get() {
-            eprintln!("zeron-zgx: account: the session ended");
+            eprintln!("zeren-zgx: account: the session ended");
             self.failure.set(Some("expired"));
         }
         engine::get().session(now_signed_in);
@@ -448,7 +448,7 @@ impl Auth {
         zgx::timer::sleep(RESTORE_WAIT).await;
         let kept = session_exists() && engine::get().can_start();
         if *self.session.borrow() == Session::Unknown && gives_up_on_session(kept) {
-            eprintln!("zeron-zgx: account: no answer from the engine yet; shown signed out");
+            eprintln!("zeren-zgx: account: no answer from the engine yet; shown signed out");
             self.gave_up.set(true);
             self.publish();
         }
@@ -476,11 +476,11 @@ impl Auth {
             Ok(()) => {
                 self.signed_out_here.set(false);
                 self.publish();
-                eprintln!("zeron-zgx: account: signed in");
+                eprintln!("zeren-zgx: account: signed in");
                 Ok(self.value())
             }
             Err(outcome) => {
-                eprintln!("zeron-zgx: account: sign-in didn't finish ({outcome})");
+                eprintln!("zeren-zgx: account: sign-in didn't finish ({outcome})");
                 self.failure.set(Some(outcome));
                 self.publish();
                 Err(outcome)
@@ -498,7 +498,7 @@ impl Auth {
             .call_soon("SignIn", params)
             .await
             .map_err(|error| {
-                eprintln!("zeron-zgx: account: the engine didn't start a sign-in: {error}");
+                eprintln!("zeren-zgx: account: the engine didn't start a sign-in: {error}");
                 engine::outcome(&error)
             })?;
         if let Some(url) = answer["url"].as_str().filter(|url| !url.is_empty()) {
@@ -506,7 +506,7 @@ impl Auth {
                 return Err("failed");
             }
             if let Err(error) = open_sign_in(url) {
-                eprintln!("zeron-zgx: account: the browser didn't open: {error}");
+                eprintln!("zeren-zgx: account: the browser didn't open: {error}");
                 return Err("failed");
             }
         }
@@ -542,13 +542,13 @@ impl Auth {
         self.access.borrow_mut().take();
         crate::errors::set_bearer(None);
         if let Err(error) = engine::get().call("SignOut", json!({})).await {
-            eprintln!("zeron-zgx: account: the engine didn't sign out: {error}");
+            eprintln!("zeren-zgx: account: the engine didn't sign out: {error}");
         }
         *self.session.borrow_mut() = Session::SignedOut;
         self.failure.set(None);
         engine::get().session(false);
         self.publish();
-        eprintln!("zeron-zgx: account: signed out");
+        eprintln!("zeren-zgx: account: signed out");
     }
 
     async fn bearer(&self) -> Result<String, Outcome> {
@@ -845,7 +845,7 @@ pub fn open_sign_in(url: &str) -> std::io::Result<()> {
     if no_browser(url) {
         return Ok(());
     }
-    if cfg!(target_os = "macos") && std::env::var_os("ZERON_ZGX_PRIVATE_SIGNIN").is_some() {
+    if cfg!(target_os = "macos") && std::env::var_os("ZEREN_ZGX_PRIVATE_SIGNIN").is_some() {
         return std::process::Command::new("/usr/bin/open")
             .args(["-na", "Google Chrome", "--args", "--incognito", url])
             .spawn()
@@ -855,11 +855,11 @@ pub fn open_sign_in(url: &str) -> std::io::Result<()> {
 }
 
 pub fn no_browser(url: &str) -> bool {
-    let Some(setting) = crate::dev::smoke_switch("ZERON_ZGX_NO_BROWSER") else {
+    let Some(setting) = crate::dev::smoke_switch("ZEREN_ZGX_NO_BROWSER") else {
         return false;
     };
     let host = url.split("://").nth(1).and_then(|rest| rest.split(['/', '?']).next()).unwrap_or("");
-    eprintln!("zeron-zgx: (not opened: a page on {host})");
+    eprintln!("zeren-zgx: (not opened: a page on {host})");
     if setting != "1" {
         #[cfg(unix)]
         {
@@ -872,7 +872,7 @@ pub fn no_browser(url: &str) -> bool {
                 .open(&setting)
                 .and_then(|mut file| file.write_all(url.as_bytes()));
             if let Err(error) = written {
-                eprintln!("zeron-zgx: the page couldn't be written for the rig: {error}");
+                eprintln!("zeren-zgx: the page couldn't be written for the rig: {error}");
             }
         }
     }
@@ -903,7 +903,7 @@ enum Http {
 fn request(method: &str, url: &str, bearer: Option<&str>, body: Option<Json>) -> Http {
     let agent = ureq::AgentBuilder::new()
         .timeout(HTTP_TIMEOUT)
-        .user_agent("zeron-zgx")
+        .user_agent("zeren-zgx")
         .build();
     let mut req = agent.request(method, url).set("accept", "application/json");
     if let Some(token) = bearer {
@@ -923,7 +923,7 @@ fn request(method: &str, url: &str, bearer: Option<&str>, body: Option<Json>) ->
 fn request_bytes(method: &str, url: &str, bearer: &str, bytes: &[u8], content_type: &str) -> Http {
     let agent = ureq::AgentBuilder::new()
         .timeout(HTTP_TIMEOUT)
-        .user_agent("zeron-zgx")
+        .user_agent("zeren-zgx")
         .build();
     let answer = agent
         .request(method, url)

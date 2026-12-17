@@ -11,7 +11,7 @@ pub struct TranscriptUpdate {
     #[serde(flatten)]
     pub frame: TranscriptFrame,
     #[serde(default)]
-    pub context_usage: Option<zeron_proto::ContextUsage>,
+    pub context_usage: Option<zeren_proto::ContextUsage>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub replay_baseline: Option<TranscriptBaseline>,
 }
@@ -103,7 +103,7 @@ pub struct TranscriptWindowInfo {
 #[serde(rename_all = "camelCase")]
 pub struct PendingInput {
     pub request_id: String,
-    pub questions: Vec<zeron_proto::UserInputQuestion>,
+    pub questions: Vec<zeren_proto::UserInputQuestion>,
 }
 
 impl TranscriptWindow {
@@ -950,7 +950,7 @@ mod context_update_tests {
         let value = serde_json::to_value(TranscriptUpdate {
             frame: TranscriptFrame::reset::<SessionMessageEntry>(&[]),
             replay_baseline: Some(TranscriptBaseline::default()),
-            context_usage: Some(zeron_proto::ContextUsage {
+            context_usage: Some(zeren_proto::ContextUsage {
                 tokens: Some(0),
                 window: Some(200000),
             }),

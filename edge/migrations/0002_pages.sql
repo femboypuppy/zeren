@@ -1,8 +1,8 @@
--- Zeron Admin Pages storage (D1 / SQLite).
+-- Zeren Admin Pages storage (D1 / SQLite).
 -- HTML blobs and uploaded media live in R2 (`BLOBS` binding) under
 -- `admin-pages/blobs/<sha256>.html` and `admin-pages/assets/<assetId>`.
--- Apply locally:  npx wrangler d1 migrations apply zeron-errors --local
--- Apply remote:   npx wrangler d1 migrations apply zeron-errors --remote
+-- Apply locally:  npx wrangler d1 migrations apply zeren-errors --local
+-- Apply remote:   npx wrangler d1 migrations apply zeren-errors --remote
 
 CREATE TABLE IF NOT EXISTS admin_pages (
   id TEXT PRIMARY KEY,

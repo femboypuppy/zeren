@@ -4,7 +4,7 @@ use zgx_script::{ScriptHost, testing::TestApp};
 const LONG: &str = "Everything to read again before the release goes out on Friday";
 
 fn mount() -> TestApp {
-    let ui = std::env::var_os("ZERON_ZGX_TEST_UI")
+    let ui = std::env::var_os("ZEREN_ZGX_TEST_UI")
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui"));
     let path = ui.join("shell_fixture.luau");

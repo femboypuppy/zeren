@@ -26,14 +26,14 @@ end)
 
 test("words: only links exactly as written count: not escaped text, code, a picture's own, a bad number or label", function()
 	for _, text in {
-		"\\[Image 1](zeron-image:1)",
-		"`[Image 1](zeron-image:1)`",
-		"![Image 1](zeron-image:1)",
-		"[Image 2](zeron-image:1)",
-		"[Image 0](zeron-image:0)",
-		"[a]b](zeron-attachment:1)",
-		"[x](zeron-attachment:01)",
-		"[x](zeron-attachment:1x)",
+		"\\[Image 1](zeren-image:1)",
+		"`[Image 1](zeren-image:1)`",
+		"![Image 1](zeren-image:1)",
+		"[Image 2](zeren-image:1)",
+		"[Image 0](zeren-image:0)",
+		"[a]b](zeren-attachment:1)",
+		"[x](zeren-attachment:01)",
+		"[x](zeren-attachment:1x)",
 	} do
 		expect(`{text}: {#AM.mentions(text)}`).to_be(`{text}: 0`)
 	end
@@ -111,11 +111,11 @@ test("a picture with a screenshot's name, mentioned, goes with its cleaned scree
 	settle(app)
 	expect(app:wait('~"what is"', { timeout_ms = 2000 })).to_be(true)
 	local calls = app:state("calls")
-	expect(calls).to_contain("send:s2:what is [Screenshot 1.10.14 PM.png](zeron-attachment:1)")
+	expect(calls).to_contain("send:s2:what is [Screenshot 1.10.14 PM.png](zeren-attachment:1)")
 	expect(calls).to_contain("attname:Screenshot 1.10.14 PM.png")
 	local tree = app:tree("#transcript")
 	expect(tree).to_contain("what is Screenshot 1.10.14 PM.png")
-	expect(tree).never.to_contain("zeron-attachment")
+	expect(tree).never.to_contain("zeren-attachment")
 end)
 
 test("files with odd names go as their escaped links, each by its own number, and show as their chips", function()
@@ -130,7 +130,7 @@ test("files with odd names go as their escaped links, each by its own number, an
 	local calls = app:state("calls")
 	expect(calls).to_contain(AM.link(2, "notes (draft) [v2] \u{1F4DD}.md"))
 	expect(calls).to_contain(AM.link(3, "see (attachment: other).txt"))
-	expect(app:tree("#transcript")).never.to_contain("zeron-attachment")
+	expect(app:tree("#transcript")).never.to_contain("zeren-attachment")
 end)
 
 test("two files of one name are two numbers, each its own", function()
@@ -153,7 +153,7 @@ test("removing an attachment deletes inline chips mentioning it; one typed by ha
 	app:command("attach_odd")
 	settle(app)
 	mention(app, "Screenshot")
-	app:type(BOX, "and [mine](zeron-attachment:9)")
+	app:type(BOX, "and [mine](zeren-attachment:9)")
 	settle(app)
 	app:hover('role:button "Screenshot 1.10.14 PM.png"')
 	app:frames(10)
@@ -167,8 +167,8 @@ test("removing an attachment deletes inline chips mentioning it; one typed by ha
 	local said = sent(app)
 	expect(said).never.to_contain("Screenshot 1.10.14 PM.png")
 	expect(said).to_contain("and mine")
-	expect(said).never.to_contain("zeron-image")
-	expect(said).never.to_contain("zeron-attachment")
+	expect(said).never.to_contain("zeren-image")
+	expect(said).never.to_contain("zeren-attachment")
 end)
 
 test("an Appshot mentioned goes by its window title with image extension", function()
@@ -181,7 +181,7 @@ test("an Appshot mentioned goes by its window title with image extension", funct
 	settle(app)
 	expect(app:wait('~"look"', { timeout_ms = 2000 })).to_be(true)
 	local calls = app:state("calls")
-	expect(calls).to_contain("send:s2:look [Release notes.png](zeron-attachment:1)")
+	expect(calls).to_contain("send:s2:look [Release notes.png](zeren-attachment:1)")
 	expect(calls).to_contain("attname:Release notes.png")
 end)
 
@@ -191,7 +191,7 @@ test("after a relaunch, read back with its uploads' names, the message shows its
 	settle(app)
 	local tree = app:tree("#mu1")
 	expect(tree).to_contain("Look at Image 1 and notes [v2].md")
-	expect(tree).never.to_contain("zeron-")
+	expect(tree).never.to_contain("zeren-")
 end)
 
 test("dragged in from the panel, a file and a side chat are mentioned as what's attached", function()
@@ -231,7 +231,7 @@ test("dragged in from the panel, a file and a side chat are mentioned as what's 
 	local sent = app:state("fixture_sent")
 	local text = sent[#sent].text
 	expect(text).to_contain(AM.link(1, "notes.md"))
-	expect(text).to_contain("[Look into the flake](zeron-chat:s1)")
+	expect(text).to_contain("[Look into the flake](zeren-chat:s1)")
 	expect(AM.prompt(text)).to_contain("see notes.md")
 	expect(app:error()).to_be_nil()
 	local page = mount("chat_fixture.luau")
@@ -244,6 +244,6 @@ test("dragged in from the panel, a file and a side chat are mentioned as what's 
 	page:frames(30)
 	local tree = page:tree("#dragged1")
 	expect(tree).to_contain("see notes.md Look into the flake")
-	expect(tree).never.to_contain("zeron-")
+	expect(tree).never.to_contain("zeren-")
 	expect(page:error()).to_be_nil()
 end)

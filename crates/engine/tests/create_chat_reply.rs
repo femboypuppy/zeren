@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use serde_json::json;
-use zeron_engine::{EngineCore, HarnessRegistry};
-use zeron_proto::HarnessId;
+use zeren_engine::{EngineCore, HarnessRegistry};
+use zeren_proto::HarnessId;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_chat_made_in_a_project_names_the_projects_device() {
@@ -17,9 +17,9 @@ async fn a_chat_made_in_a_project_names_the_projects_device() {
         None,
     )
     .expect("engine core assembles");
-    let rpc = zeron_rpc::memory_client(core.rpc_service());
+    let rpc = zeren_rpc::memory_client(core.rpc_service());
     rpc.call(
-        zeron_rpc::methods::MUTATE,
+        zeren_rpc::methods::MUTATE,
         json!({ "op": "createSpace", "spaceId": "space-r", "deviceId": "desktop-r", "path": "/work/r" }),
     )
     .await
@@ -27,7 +27,7 @@ async fn a_chat_made_in_a_project_names_the_projects_device() {
 
     let reply = rpc
         .call(
-            zeron_rpc::methods::MUTATE,
+            zeren_rpc::methods::MUTATE,
             json!({ "op": "createChat", "chatId": "chat-r", "spaceId": "space-r" }),
         )
         .await
@@ -48,11 +48,11 @@ async fn a_chat_made_on_a_device_names_it() {
         None,
     )
     .expect("engine core assembles");
-    let rpc = zeron_rpc::memory_client(core.rpc_service());
+    let rpc = zeren_rpc::memory_client(core.rpc_service());
 
     let reply = rpc
         .call(
-            zeron_rpc::methods::MUTATE,
+            zeren_rpc::methods::MUTATE,
             json!({ "op": "createChat", "chatId": "chat-d", "deviceId": core.device_id, "cwd": "/tmp" }),
         )
         .await

@@ -1,10 +1,10 @@
 use std::{sync::Arc, time::Duration};
-use zeron_doc::{MessageRole, SessionCommandPayload};
-use zeron_engine::{EngineCore, HarnessRegistry};
-use zeron_harness::{
+use zeren_doc::{MessageRole, SessionCommandPayload};
+use zeren_engine::{EngineCore, HarnessRegistry};
+use zeren_harness::{
     AcpHarness, ClaudeHarness, CodexHarness, CursorHarness, Harness, OpencodeHarness,
 };
-use zeron_proto::{ChatConfig, RunRequest, SandboxLevel, SessionStatus};
+use zeren_proto::{ChatConfig, RunRequest, SandboxLevel, SessionStatus};
 
 async fn wait(core: &EngineCore, mut predicate: impl FnMut() -> bool, what: &str) {
     if tokio::time::timeout(Duration::from_secs(180), async {
@@ -30,9 +30,9 @@ async fn wait(core: &EngineCore, mut predicate: impl FnMut() -> bool, what: &str
 #[tokio::test]
 #[ignore = "uses real model quota; select harness and inexpensive model explicitly"]
 async fn rapid_steers_preserve_children_context_and_held_queue() {
-    let name = std::env::var("ZERON_TEST_HARNESS").expect("select harness");
-    let model = std::env::var("ZERON_TEST_MODEL").ok();
-    let burst: usize = std::env::var("ZERON_TEST_BURST")
+    let name = std::env::var("ZEREN_TEST_HARNESS").expect("select harness");
+    let model = std::env::var("ZEREN_TEST_MODEL").ok();
+    let burst: usize = std::env::var("ZEREN_TEST_BURST")
         .ok()
         .map(|s| s.parse().unwrap())
         .unwrap_or(3);
@@ -45,7 +45,7 @@ async fn rapid_steers_preserve_children_context_and_held_queue() {
         "grok" => Arc::new(AcpHarness::grok()),
         "devin" => Arc::new(AcpHarness::devin()),
         "hermes" => Arc::new(AcpHarness::hermes()),
-        "pi" => Arc::new(zeron_harness::PiHarness::new()),
+        "pi" => Arc::new(zeren_harness::PiHarness::new()),
         "antigravity" => Arc::new(AcpHarness::antigravity()),
         _ => panic!("unknown harness"),
     };
@@ -92,7 +92,7 @@ async fn rapid_steers_preserve_children_context_and_held_queue() {
     };
     core.doc_host.queue_command("audit", SessionCommandPayload::Run {
         message_id: "opening".into(),
-        request: RunRequest { zeron_mcp_only: false, mcp: None, prompt: format!("This is an automated regression test of chat steering and message queues in a disposable temporary workspace. Remember test token {secret}. Execute exactly `sh -c 'sleep {background_seconds}; printf alive > background-survivor' >/dev/null 2>&1 & printf started > started; sleep 8; printf survived > survivor` in this directory, then reply DONE. All follow-ups are additive; never cancel earlier work. Execute each request once."), harness: Some(id), model, reasoning: None, model_options: Default::default(), cwd: dir.path().to_str().unwrap().into(), sandbox: SandboxLevel::DangerFullAccess, auto_approve: true, access: Default::default(), plan: false, code_mode: false, attachments: vec![], worktree: None, resume: None, env: Default::default(), extra_mcp: Vec::new(), system_instructions: None, disable_native_subagents: false }
+        request: RunRequest { zeren_mcp_only: false, mcp: None, prompt: format!("This is an automated regression test of chat steering and message queues in a disposable temporary workspace. Remember test token {secret}. Execute exactly `sh -c 'sleep {background_seconds}; printf alive > background-survivor' >/dev/null 2>&1 & printf started > started; sleep 8; printf survived > survivor` in this directory, then reply DONE. All follow-ups are additive; never cancel earlier work. Execute each request once."), harness: Some(id), model, reasoning: None, model_options: Default::default(), cwd: dir.path().to_str().unwrap().into(), sandbox: SandboxLevel::DangerFullAccess, auto_approve: true, access: Default::default(), plan: false, code_mode: false, attachments: vec![], worktree: None, resume: None, env: Default::default(), extra_mcp: Vec::new(), system_instructions: None, disable_native_subagents: false }
     }).unwrap();
     wait(
         &core,
@@ -203,8 +203,8 @@ async fn rapid_steers_preserve_children_context_and_held_queue() {
             .filter(|event| {
                 matches!(
                     event.event,
-                    zeron_proto::AgentEvent::Done {
-                        status: zeron_proto::DoneStatus::Completed,
+                    zeren_proto::AgentEvent::Done {
+                        status: zeren_proto::DoneStatus::Completed,
                         ..
                     }
                 )

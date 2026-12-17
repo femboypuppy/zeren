@@ -1,10 +1,10 @@
 /**
- * GitHub integration for Zeron Admin:
- * 1. Zeron Bot (`zeronsh` GitHub App via `VAULT` service binding) — syncs PRs,
+ * GitHub integration for Zeren Admin:
+ * 1. Zeren Bot (`zeronsh` GitHub App via `VAULT` service binding) — syncs PRs,
  *    reads diffs/files, mints short-lived checkout tokens for Boat.dev VMs, and
  *    can optionally post bot reviews.
  * 2. Per-admin personal GitHub account (`admin_connections` scope=`user`) —
- *    connected via GitHub Device Flow (using the Zeron GitHub App client ID via
+ *    connected via GitHub Device Flow (using the Zeren GitHub App client ID via
  *    VAULT) or a Personal Access Token so admins can post comments, inline diff
  *    comments, and PR reviews directly as themselves.
  */
@@ -120,7 +120,7 @@ const aadForGithubRow = (userId: string, rowId: string, accountLabel: string | n
 const ghHeaders = (token: string, extra: Record<string, string> = {}): Record<string, string> => ({
   accept: "application/vnd.github+json",
   authorization: `Bearer ${token}`,
-  "user-agent": "zeron-admin",
+  "user-agent": "zeren-admin",
   "x-github-api-version": "2022-11-28",
   ...extra
 });
@@ -388,10 +388,10 @@ export const listAdminOwnedGithubRepos = async (
 };
 
 /**
- * Mint a 1-hour Zeron Bot installation token via VAULT for first-party `zeronsh/*`
+ * Mint a 1-hour Zeren Bot installation token via VAULT for first-party `zeronsh/*`
  * repos, or for ownership-verified external repos (proving ownership to Vault via
  * the verifying admin's GitHub token, and falling back cleanly to that admin's
- * personal token if Zeron Bot is not installed on the external repo).
+ * personal token if Zeren Bot is not installed on the external repo).
  */
 export const getBotTokenForRepo = async (
   env: Env,
@@ -414,11 +414,11 @@ export const getBotTokenForRepo = async (
       } catch (err) {
         return {
           ok: false,
-          error: `Zeron Vault RPC error: ${err instanceof Error ? err.message : String(err)}`
+          error: `Zeren Vault RPC error: ${err instanceof Error ? err.message : String(err)}`
         };
       }
     }
-    return { ok: false, error: "VAULT service binding is unavailable for Zeron Bot tokens." };
+    return { ok: false, error: "VAULT service binding is unavailable for Zeren Bot tokens." };
   }
 
   // External repo outside zeronsh: MUST be ownership-verified in admin_verified_repos
@@ -452,7 +452,7 @@ export const getBotTokenForRepo = async (
   }
 
   const isWrite = options.permissions === "write";
-  const writeUnavailableError = `Auto-posting requires the Zeron Bot GitHub App to be installed on "${verified.fullName}" (personal GitHub tokens are not used for automated writes).`;
+  const writeUnavailableError = `Auto-posting requires the Zeren Bot GitHub App to be installed on "${verified.fullName}" (personal GitHub tokens are not used for automated writes).`;
 
   const tryVerifiedReadFallback = async (): Promise<
     | { readonly ok: true; readonly token: string; readonly expiresAt: number; readonly identityLabel?: string }
@@ -503,7 +503,7 @@ export const getBotTokenForRepo = async (
               : res.message
         };
       }
-      // For read-only sync/inspection on verified external repos without Zeron Bot installed,
+      // For read-only sync/inspection on verified external repos without Zeren Bot installed,
       // re-verify current GitHub ownership/write access before falling back to the owner's token.
       if (res.status === 404 || res.error === "not_found" || res.error === "unavailable" || res.error === "disabled") {
         return tryVerifiedReadFallback();
@@ -2283,7 +2283,7 @@ export const handleAdminGithubConnectionApi = async (
   return undefined;
 };
 
-/** Helper to resolve either a specific/default admin personal GitHub token or Zeron Bot token for posting. */
+/** Helper to resolve either a specific/default admin personal GitHub token or Zeren Bot token for posting. */
 export const resolveCommentPostingToken = async (
   env: Env,
   actor: AdminActor,

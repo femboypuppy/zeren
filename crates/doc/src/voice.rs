@@ -1,5 +1,5 @@
 use crate::{DocError, MessagePart, MessageRole, MessageStatus, SessionDoc, SessionMessageEntry};
-use zeron_proto::voice::{MAX_TRANSCRIPT_BYTES, VoiceRole, VoiceTranscript};
+use zeren_proto::voice::{MAX_TRANSCRIPT_BYTES, VoiceRole, VoiceTranscript};
 
 pub fn commit_voice_transcript(
     doc: &SessionDoc,

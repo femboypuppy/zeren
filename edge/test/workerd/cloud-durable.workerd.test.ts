@@ -627,17 +627,17 @@ describe("a machine whose data is gone", () => {
     await expect
       .poll(async () => {
         const state = await boatState();
-        next = state.sandboxes.find((b) => b.id !== s.sandboxId && b.env.ZERON_RUNNER_ENROLL?.includes(`.${s.deviceId}.`));
+        next = state.sandboxes.find((b) => b.id !== s.sandboxId && b.env.ZEREN_RUNNER_ENROLL?.includes(`.${s.deviceId}.`));
         return next !== undefined;
       })
       .toBe(true);
-    expect(next!.env.ZERON_CLOUD_REPO).toBe(created.env.ZERON_CLOUD_REPO);
-    expect(next!.env.ZERON_CLOUD_BRANCH).toBe(created.env.ZERON_CLOUD_BRANCH);
-    expect(next!.env.ZERON_CLOUD_CHAT).toBe(s.chatId);
+    expect(next!.env.ZEREN_CLOUD_REPO).toBe(created.env.ZEREN_CLOUD_REPO);
+    expect(next!.env.ZEREN_CLOUD_BRANCH).toBe(created.env.ZEREN_CLOUD_BRANCH);
+    expect(next!.env.ZEREN_CLOUD_CHAT).toBe(s.chatId);
     await expect.poll(async () => (await boatState()).sandboxes.find((b) => b.id === s.sandboxId)?.deleted).toBe(true);
 
     const key = await runnerKey();
-    const code = next!.env.ZERON_RUNNER_ENROLL!.split(".").at(-1)!;
+    const code = next!.env.ZEREN_RUNNER_ENROLL!.split(".").at(-1)!;
     expect((await enroll(u, s.deviceId, code, key.publicKey)).status).toBe(200);
     await expect.poll(async () => (await session(u, s.chatId))?.state).toBe("ready");
     expect(await session(u, s.chatId)).toMatchObject({ machine: "large", sandbox: { id: next!.id } });

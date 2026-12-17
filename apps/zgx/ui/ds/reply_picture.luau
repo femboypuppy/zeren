@@ -56,18 +56,18 @@ local function measures(): { [string]: number }
 		return cached_measures
 	end
 	local m = {
-		W = n("zeron.prose.picture.w", 660),
-		H = n("zeron.prose.picture.h", 420),
-		PLACE = n("zeron.prose.picture.place", 1.6),
-		R = n("zeron.prose.picture.radius", 12),
-		MIN = n("zeron.prose.picture.min", 64),
-		TALL = n("zeron.prose.picture.tall", 0.5),
-		WIDE = n("zeron.prose.picture.wide", 5),
-		INSET = n("zeron.prose.picture.tray.inset", 4),
-		ROW = n("zeron.prose.picture.tray.row", 300),
-		CONTROL = n("zeron.prose.picture.control.inset", 6),
-		THUMB_W = n("zeron.prose.picture.thumb.w", 240),
-		THUMB_H = n("zeron.prose.picture.thumb.h", 160),
+		W = n("zeren.prose.picture.w", 660),
+		H = n("zeren.prose.picture.h", 420),
+		PLACE = n("zeren.prose.picture.place", 1.6),
+		R = n("zeren.prose.picture.radius", 12),
+		MIN = n("zeren.prose.picture.min", 64),
+		TALL = n("zeren.prose.picture.tall", 0.5),
+		WIDE = n("zeren.prose.picture.wide", 5),
+		INSET = n("zeren.prose.picture.tray.inset", 4),
+		ROW = n("zeren.prose.picture.tray.row", 300),
+		CONTROL = n("zeren.prose.picture.control.inset", 6),
+		THUMB_W = n("zeren.prose.picture.thumb.w", 240),
+		THUMB_H = n("zeren.prose.picture.thumb.h", 160),
 	}
 	if theme ~= nil then
 		cached_theme = theme
@@ -454,7 +454,7 @@ local Frame = ui.component(function(props: FrameProps): Node
 
 	local frame: { [any]: any } = {
 		relative = true,
-		rounded = "$zeron.prose.picture.radius",
+		rounded = "$zeren.prose.picture.radius",
 		overflow = "hidden",
 		border = 1,
 		border_over = true,
@@ -552,7 +552,7 @@ local Frame = ui.component(function(props: FrameProps): Node
 	local open_menu = ui.use_state(false)
 	return ContextMenu {
 		open = open_menu,
-		ring = "$zeron.prose.picture.radius",
+		ring = "$zeren.prose.picture.radius",
 		label = locale.t("ds.reply_picture.actions"),
 		max_w = if props.fixed then nil else "100%",
 		w = if props.fixed then nil else Motion.tween(ui.computed(function(): number
@@ -651,8 +651,8 @@ function M.Line(props: LineProps): Node
 			words,
 			literal = true,
 			truncate = true,
-			text_size = "$zeron.prose.small.size",
-			line_height = "$zeron.prose.small.line",
+			text_size = "$zeren.prose.small.size",
+			line_height = "$zeren.prose.small.line",
 			underline = if click then true else nil,
 			underline_offset = if click then 4 else nil,
 		},
@@ -875,7 +875,7 @@ function M.Run(props: RunProps): Node
 				ui.div {
 					relative = true,
 					rounded = ui.raw(m.R + m.INSET, "concentric: the pictures' corner plus the tray's inset"),
-					bg = "$zeron.prose.code.bg",
+					bg = "$zeren.prose.code.bg",
 					w = function(): number
 						return laid_now().w + m.INSET * 2
 					end,

@@ -186,11 +186,11 @@ local PROJECT_MIN, PROJECT_MAX, BRANCH_MAX, BRANCH_FLOOR = 44, 140, 180, 36
 local DEVICE_MAX, DEVICE_KEEP, DEVICE_MIN = 120, 72, 36
 local PLACE_CHEVRON = 14
 local CHIP_H, CHIP_RADIUS = 24, "$radius.lg"
-local LIFT = "$zeron.space.hair"
+local LIFT = "$zeren.space.hair"
 type Folded = { level: number, access_at: { [string]: number }, where_icon: number?, model_at: { [string]: number }? }
 local FOOTER_SIDES, FOOTER_GAP = 20, 4
 local function head_gap(): number
-	local v = ui.theme.get("zeron.composer.chip.below")
+	local v = ui.theme.get("zeren.composer.chip.below")
 	return if type(v) == "number" then v else 12
 end
 local NARROW = 480
@@ -241,7 +241,7 @@ local function plan_row(plan: State<boolean>): Node
 		ui.column {
 			grow = 1,
 			min_w = 0,
-			gap = "$zeron.space.hair",
+			gap = "$zeren.space.hair",
 			ui.text {
 				locale.t("ds.composer.plan.mode"),
 				text_size = "$font.size.md",
@@ -574,7 +574,7 @@ local function work_in(
 			end))
 		)
 	end
-	return ui.column { w_full = true, gap = "$zeron.list.gap", table.unpack(rows) }
+	return ui.column { w_full = true, gap = "$zeren.list.gap", table.unpack(rows) }
 end
 
 local function fixed_work_in(corridor: Menu.Corridor, fixed: () -> Fixed?, on_reach: ((reach: string) -> ())?): Node
@@ -621,7 +621,7 @@ local function fixed_work_in(corridor: Menu.Corridor, fixed: () -> Fixed?, on_re
 			end, submenu(corridor, locale.t("ds.composer.reach.label"), reach, REACHES, 1, nil, nil, nil, on_reach))
 		)
 	end
-	return ui.column { w_full = true, gap = "$zeron.list.gap", table.unpack(rows) }
+	return ui.column { w_full = true, gap = "$zeren.list.gap", table.unpack(rows) }
 end
 
 local function ring(used: number | () -> number, usage: (() -> Usage?)?, side: () -> string): Node
@@ -635,7 +635,7 @@ local function ring(used: number | () -> number, usage: (() -> Usage?)?, side: (
 		return ui.row {
 			id = "composer-context",
 			h = CHIP_H,
-			px = "$zeron.space.tight",
+			px = "$zeren.space.tight",
 			items = "center",
 			rounded = CHIP_RADIUS,
 			hover = { bg = "$hover" },
@@ -827,7 +827,7 @@ fn fill(input: FillInput) -> vec4<f32> {
 local lightboxes = 0
 
 return ui.component(function(props: Props): Node
-	local TRAY_GAP, TRAY_TUCK = "zeron.space.tight", 40
+	local TRAY_GAP, TRAY_TUCK = "zeren.space.tight", 40
 	local function tray_gap(): number
 		local _ = ui.theme.current:get()
 		return (ui.theme.get(TRAY_GAP) :: number?) or 6
@@ -856,7 +856,7 @@ return ui.component(function(props: Props): Node
 			return Layout.measurement(if peek then pill_w:peek() else pill_w:get()).width
 		end,
 		estimate = function(line_height: number): Layout.Sample?
-			local line = ui.theme.get("zeron.composer.line")
+			local line = ui.theme.get("zeren.composer.line")
 			if type(line) == "number" and math.abs(line - line_height) > 0.01 then
 				return nil
 			end
@@ -1038,7 +1038,7 @@ return ui.component(function(props: Props): Node
 			width = pill_w:get(),
 			sample = metrics.sample:get(),
 			trailing_width = trailing_seen:get(),
-			control_corner = control.nest("$zeron.composer.radius", Layout.BORDER),
+			control_corner = control.nest("$zeren.composer.radius", Layout.BORDER),
 			header_height = head_h_seen:get(),
 			header_gap = head_gap(),
 			expanded = read(props.expanded) == true,
@@ -1392,7 +1392,7 @@ return ui.component(function(props: Props): Node
 		icon = true,
 		label = locale.t("ds.composer.stop"),
 		on_click = props.on_stop,
-		ui.div { w = 10, h = 10, rounded = ui.raw(3, "the stop glyph's corner"), bg = "$zeron.primary.text" },
+		ui.div { w = 10, h = 10, rounded = ui.raw(3, "the stop glyph's corner"), bg = "$zeren.primary.text" },
 	}
 	local function ask_controls(): Node
 		return ui.row {
@@ -1493,7 +1493,7 @@ return ui.component(function(props: Props): Node
 			left = presented(function(g) return g.controls.voice.left end),
 			right = presented(function(g) return g.controls.voice.right end),
 			bottom = presented(function(g) return g.controls.voice.bottom end),
-			h = "$zeron.composer.voice.h",
+			h = "$zeren.composer.voice.h",
 			ref = track_w,
 			overflow = "hidden",
 			rounded = "$radius.full",
@@ -1514,13 +1514,13 @@ return ui.component(function(props: Props): Node
 					gap = "$space.2",
 					items = "center",
 					rounded = "$radius.full",
-					bg = "$zeron.composer.voice.bg",
+					bg = "$zeren.composer.voice.bg",
 					ui.div {
 						w = 8,
 						h = 8,
 						shrink = 0,
 						rounded = "$radius.full",
-						bg = "$zeron.composer.voice.ink",
+						bg = "$zeren.composer.voice.ink",
 						opacity = ui.loop { from = 0.35, to = 1, duration = 900, fps = 30 },
 					},
 					if spoken and spoken.levels and spoken.phase then VoiceWave { levels = spoken.levels, phase = spoken.phase } else ui.div {
@@ -1529,7 +1529,7 @@ return ui.component(function(props: Props): Node
 						min_w = 24,
 						bg_shader = VOICE,
 						shader_clock = true,
-						shader_params = { ui.theme.get("zeron.composer.voice.ink"), { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } },
+						shader_params = { ui.theme.get("zeren.composer.voice.ink"), { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, { 0, 0, 0, 0 } },
 					},
 					ui.text {
 						clock,
@@ -1602,7 +1602,7 @@ return ui.component(function(props: Props): Node
 					else nil,
 				source = if group
 					then function(item: cargo.Item): { [string]: any }?
-						local radius = ui.theme.get("zeron.composer.chip.radius")
+						local radius = ui.theme.get("zeren.composer.chip.radius")
 						return Lightbox.source(group, item.id, if type(radius) == "number" then radius else 0)
 					end
 					else nil,
@@ -1742,7 +1742,7 @@ return ui.component(function(props: Props): Node
 		w_full = true,
 		h = presented(function(g) return g.height end),
 		overflow = "hidden",
-		rounded = "$zeron.composer.radius",
+		rounded = "$zeren.composer.radius",
 		border = Layout.BORDER,
 		border_color = "#00000000",
 		on_file_hover = if props.on_files or props.drop_overlay ~= false
@@ -1790,7 +1790,7 @@ return ui.component(function(props: Props): Node
 				value = value,
 				atoms = props.atoms,
 				atom_style = if props.atoms
-					then { bg = "$zeron.chip.bg", color = "$text.primary", padding = { 2, 7, 2.4 }, radius = 5 }
+					then { bg = "$zeren.chip.bg", color = "$text.primary", padding = { 2, 7, 2.4 }, radius = 5 }
 					else nil,
 				on_atom_hover = if props.atoms
 					then function(atom: any)
@@ -1868,11 +1868,11 @@ return ui.component(function(props: Props): Node
 				bg = "#00000000",
 				focus = { border = 0, outline = 0 },
 				wrap = true,
-				text_size = "$zeron.composer.text",
-				line_height = "$zeron.composer.line",
+				text_size = "$zeren.composer.text",
+				line_height = "$zeren.composer.line",
 				color = "$text.primary",
-				caret_color = "$zeron.composer.caret",
-				caret_width = ui.theme.get("zeron.composer.caret_width"),
+				caret_color = "$zeren.composer.caret",
+				caret_width = ui.theme.get("zeren.composer.caret_width"),
 				highlight = mentions.highlight,
 				active_descendant = m.descendant,
 				on_caret = if spoken
@@ -2119,8 +2119,8 @@ return ui.component(function(props: Props): Node
 				return ui.button {
 					label = label :: any,
 					h = CHIP_H,
-					px = "$zeron.space.tight",
-					gap = "$zeron.space.tight",
+					px = "$zeren.space.tight",
+					gap = "$zeren.space.tight",
 					items = "center",
 					min_w = 0,
 					rounded = CHIP_RADIUS,
@@ -2239,7 +2239,7 @@ return ui.component(function(props: Props): Node
 				return if on_tray() then `${TRAY_GAP}` else 0
 			end :: any,
 			px = function(): any
-				return if on_tray() then ui.raw(view_geometry:get().tray_inset, "the pill's controls' inset") else "$zeron.space.snug"
+				return if on_tray() then ui.raw(view_geometry:get().tray_inset, "the pill's controls' inset") else "$zeren.space.snug"
 			end :: any,
 			items = "center",
 			gap = "$space.1",
@@ -2361,7 +2361,7 @@ return ui.component(function(props: Props): Node
 		w_full = true,
 		relative = true,
 		opacity = function(): number
-			return if disabled() then (ui.theme.get("zeron.disabled") :: number?) or 0.4 else 1
+			return if disabled() then (ui.theme.get("zeren.disabled") :: number?) or 0.4 else 1
 		end,
 		ui.presence(function(): string?
 			return if footer_on_tray and footer_on_tray() then "tray" else nil
@@ -2374,11 +2374,11 @@ return ui.component(function(props: Props): Node
 				bottom = 0,
 				h = tray_h,
 				pointer_events = "none",
-				rounded = "$zeron.composer.tray.radius",
+				rounded = "$zeren.composer.tray.radius",
 				rounded_tl = 0,
 				rounded_tr = 0,
 				bg = function(): string
-					return if material.see_through() then "$zeron.composer.tint" else "$zeron.composer.solid"
+					return if material.see_through() then "$zeren.composer.tint" else "$zeren.composer.solid"
 				end,
 				backdrop_blur = function(): number
 					return if material.see_through() then 16 else 0
@@ -2405,17 +2405,17 @@ return ui.component(function(props: Props): Node
 				top = 0,
 				bottom = 0,
 				pointer_events = "none",
-				rounded = "$zeron.composer.radius",
+				rounded = "$zeren.composer.radius",
 				border = 1,
-				border_color = "$zeron.composer.edge",
+				border_color = "$zeren.composer.edge",
 				bg = function()
-					return if material.see_through() then "$zeron.composer.tint" else "$zeron.composer.solid"
+					return if material.see_through() then "$zeren.composer.tint" else "$zeren.composer.solid"
 				end,
 				backdrop_blur = function()
 					return if material.see_through() then 16 else 0
 				end,
 				shadow = function()
-					return if material.see_through() then "$zeron.composer.rest" else "$zeron.composer.shadow"
+					return if material.see_through() then "$zeren.composer.rest" else "$zeren.composer.shadow"
 				end,
 			},
 			ui.column { ref = deck_size, w_full = true, shrink = 0, trays },
@@ -2442,7 +2442,7 @@ return ui.component(function(props: Props): Node
 			local _ = ui.theme.current:get()
 			return Layout.calculate({
 				width = pill_w:peek(), sample = nil, trailing_width = trailing_seen:get(),
-				control_corner = control.nest("$zeron.composer.radius", Layout.BORDER),
+				control_corner = control.nest("$zeren.composer.radius", Layout.BORDER),
 				header_height = 0, header_gap = 0, expanded = read(props.expanded) == true,
 				cargo = false, asking = false, dictating = false, multiline = false,
 			}, false).height

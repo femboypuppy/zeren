@@ -385,10 +385,10 @@ local function number_tasks(list: { MarkdownBlock }, into: { [any]: number })
 end
 
 
-local SIZE = "$zeron.prose.size"
-local LINE = "$zeron.prose.line"
-local SMALL_SIZE = "$zeron.prose.small.size"
-local SMALL_LINE = "$zeron.prose.small.line"
+local SIZE = "$zeren.prose.size"
+local LINE = "$zeren.prose.line"
+local SMALL_SIZE = "$zeren.prose.small.size"
+local SMALL_LINE = "$zeren.prose.small.line"
 
 local function size_of(ctx: Ctx?): (string, string)
 	if ctx and ctx.small then
@@ -403,21 +403,21 @@ end
 
 local CHIP_PADDING = { 2, 7, 2 }
 local CHIP_PADDING_TIGHT = { 2, 7, 3 }
-local CHIP_RADIUS = ui.raw(5, "Zeron's inline chip corner (chip.rs)")
+local CHIP_RADIUS = ui.raw(5, "Zeren's inline chip corner (chip.rs)")
 local function chip_padding(span: { [any]: any }): { number }
 	return if span.text_size ~= nil then CHIP_PADDING_TIGHT else CHIP_PADDING
 end
 local function chip_icon(icon: { [string]: any }): { [string]: any }
 	icon.size = 13
 	icon.gap = 2
-	icon.bg = "$zeron.chip.well"
+	icon.bg = "$zeren.chip.well"
 	icon.radius = 3
 	icon.pad = 2
 	return icon
 end
 
 local function mention_chip(span: { [any]: any }, target: string, name: string)
-	local chat = string.match(target, "^zeron%-chat:") ~= nil
+	local chat = string.match(target, "^zeren%-chat:") ~= nil
 	local dir = string.sub(target, -1) == "/"
 	local file = string.match(string.match(target, "^[^#]*") or target, "([^/]+)/?$") or name
 	file = string.match(file, "^(.-):%d") or file
@@ -426,12 +426,12 @@ local function mention_chip(span: { [any]: any }, target: string, name: string)
 	span.underline = false
 	span.underline_offset = nil
 	span.hover = {}
-	span.bg = "$zeron.chip.bg"
+	span.bg = "$zeren.chip.bg"
 	span[1] = name
 	span.padding = chip_padding(span)
 	span.radius = CHIP_RADIUS
 	span.icon = if chat
-		then chip_icon { src = "assets/icons/ui/side-chat.svg", tint = "$zeron.chip.glyph" }
+		then chip_icon { src = "assets/icons/ui/side-chat.svg", tint = "$zeren.chip.glyph" }
 		else chip_icon { src = `assets/icons/files/{set}/{FileIcon.of(if string.find(file, ".", 1, true) or dir then file else name, dir)}.svg` }
 end
 
@@ -490,13 +490,13 @@ local function attachment_chip(span: { [any]: any }, name: string, item: { kind:
 	span.underline_offset = nil
 	span.hover = {}
 	span.color = nil
-	span.bg = "$zeron.chip.bg"
+	span.bg = "$zeren.chip.bg"
 	span[1] = name
 	span.padding = chip_padding(span)
 	span.radius = CHIP_RADIUS
 	local glyph = if item.kind == "chat" then "side-chat" elseif item.kind == "image" then "gallery" else item.icon
 	span.icon = if glyph
-		then chip_icon { src = `assets/icons/ui/{glyph}.svg`, tint = "$zeron.chip.glyph" }
+		then chip_icon { src = `assets/icons/ui/{glyph}.svg`, tint = "$zeren.chip.glyph" }
 		else chip_icon { src = `assets/icons/files/{set}/{FileIcon.of(name, false)}.svg` }
 end
 
@@ -509,11 +509,11 @@ local function invocation_chip(span: { [any]: any }, name: string)
 	span.underline = false
 	span.underline_offset = nil
 	span.hover = {}
-	span.bg = "$zeron.chip.bg"
+	span.bg = "$zeren.chip.bg"
 	span[1] = name
 	span.padding = chip_padding(span)
 	span.radius = CHIP_RADIUS
-	span.icon = chip_icon { src = `assets/icons/ui/{glyph}.svg`, tint = "$zeron.chip.glyph" }
+	span.icon = chip_icon { src = `assets/icons/ui/{glyph}.svg`, tint = "$zeren.chip.glyph" }
 end
 
 local URL = "https?://[%w%-%._~:/%?#%[%]@!%$&'%(%)%*%+,;=%%]+"
@@ -596,7 +596,7 @@ local function runs_now(list: { MarkdownRun }, style: { [string]: any }?, ctx: C
 			props[k] = v
 		end
 	end
-	local inline = ui.theme.get("zeron.prose.code.inline")
+	local inline = ui.theme.get("zeren.prose.code.inline")
 	local f = if ctx then ctx.find else nil
 	local marks: { { number } } = if f then MarkdownFind.occurrences(MarkdownFind.words(list), f.q) else {}
 	local base = if f then f.n else 0
@@ -620,7 +620,7 @@ local function runs_now(list: { MarkdownRun }, style: { [string]: any }?, ctx: C
 		if span.icon then
 			for i, m in marks do
 				if m[1] <= to and m[2] >= from then
-					span.bg = if base + i == cur then "$zeron.editor.match_current" else "$zeron.editor.match"
+					span.bg = if base + i == cur then "$zeren.editor.match_current" else "$zeren.editor.match"
 				end
 			end
 			table.insert(props, ui.span(span))
@@ -678,7 +678,7 @@ local function runs_now(list: { MarkdownRun }, style: { [string]: any }?, ctx: C
 				if hi > cur_b then
 					local hit = table.clone(span)
 					hit[1] = string.sub(text, cur_b + 1, hi)
-					hit.bg = if base + i == cur then "$zeron.editor.match_current" else "$zeron.editor.match"
+					hit.bg = if base + i == cur then "$zeren.editor.match_current" else "$zeren.editor.match"
 					table.insert(props, ui.span(hit))
 					cur_b = hi
 				end
@@ -709,10 +709,10 @@ local function runs_now(list: { MarkdownRun }, style: { [string]: any }?, ctx: C
 		end
 		if r.c then
 			span.font = look.code_family()
-			span.bg = "$zeron.prose.code_wash"
+			span.bg = "$zeren.prose.code_wash"
 			span.color = accented_ink(span.color)
 			span.padding = { 4, 1 }
-			span.radius = ui.raw(4.5, "Zeron's inline code corner")
+			span.radius = ui.raw(4.5, "Zeren's inline code corner")
 			span.text_size = inline
 		end
 		local pending = r.a == PENDING_LINK
@@ -720,14 +720,14 @@ local function runs_now(list: { MarkdownRun }, style: { [string]: any }?, ctx: C
 		local named = (r :: any).attached
 		if named and ctx and ctx.attached and ctx.attached[named] then
 			attachment_chip(span, named, ctx.attached[named])
-		elseif r.a and string.match(r.a, "^zeron%-invoke:") then
+		elseif r.a and string.match(r.a, "^zeren%-invoke:") then
 			invocation_chip(span, r.x)
-		elseif r.a and (string.match(r.a, "^zeron%-image:%d+$") or string.match(r.a, "^zeron%-attachment:%d+$")) then
-			local is_image = string.match(r.a, "^zeron%-image:") ~= nil
+		elseif r.a and (string.match(r.a, "^zeren%-image:%d+$") or string.match(r.a, "^zeren%-attachment:%d+$")) then
+			local is_image = string.match(r.a, "^zeren%-image:") ~= nil
 				or AttachmentMentions.is_image_name(r.x)
 				or (ctx ~= nil and ctx.attached ~= nil and ctx.attached[r.x] ~= nil and ctx.attached[r.x].kind == "image")
 			attachment_chip(span, r.x, { kind = if is_image then "image" else "file" })
-		elseif r.a and string.match(r.a, "^zeron%-annotation:") then
+		elseif r.a and string.match(r.a, "^zeren%-annotation:") then
 			attachment_chip(span, r.x, { kind = "file", icon = "cursor" })
 		elseif chip and chip.skill then
 			invocation_chip(span, "$" .. chip.skill)
@@ -738,8 +738,8 @@ local function runs_now(list: { MarkdownRun }, style: { [string]: any }?, ctx: C
 			span.hover = { underline = true, color = "$accent" }
 			if not pending then
 				if
-					string.match(r.a, "^zeron%-file:")
-					or string.match(r.a, "^zeron%-chat:")
+					string.match(r.a, "^zeren%-file:")
+					or string.match(r.a, "^zeren%-chat:")
 					or (chip and chip.file)
 				then
 					mention_chip(span, r.a, r.x)
@@ -795,7 +795,7 @@ local function runs(list: { MarkdownRun }, style: { [string]: any }?, ctx: Ctx?,
 	end
 	local targets: { string } = {}
 	for _, r in list do
-		if r.a and r.a ~= PENDING_LINK and not opens(r.a) and not string.match(r.a, "^zeron%-") then
+		if r.a and r.a ~= PENDING_LINK and not opens(r.a) and not string.match(r.a, "^zeren%-") then
 			table.insert(targets, r.a)
 		end
 	end
@@ -874,8 +874,8 @@ local TableBlock = ui.component(function(props: { b: any, ctx: Ctx?, veil_id: st
 		local text: { [string]: any } = {
 			class = "md-text",
 			wrap = long[c] == true,
-			text_size = "$zeron.prose.small.size",
-			line_height = "$zeron.prose.small.line",
+			text_size = "$zeren.prose.small.size",
+			line_height = "$zeren.prose.small.line",
 		}
 		if head then
 			text.weight = "$font.weight.medium"
@@ -978,8 +978,8 @@ local function code_text(text: string, lang: string, wrap: boolean?, find: CodeF
 	local props: { [any]: any } = {
 		wrap = wrap,
 		font = "$font.mono",
-		text_size = "$zeron.prose.code.size",
-		line_height = "$zeron.prose.code.line",
+		text_size = "$zeren.prose.code.size",
+		line_height = "$zeren.prose.code.line",
 		color = "$text.primary",
 		literal = true,
 		pl = "$space.4",
@@ -1013,7 +1013,7 @@ local function code_text(text: string, lang: string, wrap: boolean?, find: CodeF
 						string.sub(t, cur_b + 1, hi),
 						color = color,
 						literal = true,
-						bg = if base + i == cur then "$zeron.editor.match_current" else "$zeron.editor.match",
+						bg = if base + i == cur then "$zeren.editor.match_current" else "$zeren.editor.match",
 					})
 					cur_b = hi
 				end
@@ -1082,9 +1082,9 @@ local CodeBlock = ui.component(function(props: { lang: string, text: string, cla
 		w_full = true,
 		min_w = 0,
 		rounded = "$radius.xl",
-		bg = "$zeron.prose.code.bg",
+		bg = "$zeren.prose.code.bg",
 		border = 1,
-		border_color = "$zeron.prose.code.edge",
+		border_color = "$zeren.prose.code.edge",
 		overflow = "hidden",
 		ui.row {
 			h = 34,
@@ -1236,7 +1236,7 @@ local function marker(ordered: boolean, n: number, ctx: Ctx?): Node
 			tabular = true,
 			text_size = size,
 			line_height = line,
-			color = "$zeron.prose.marker",
+			color = "$zeren.prose.marker",
 		}
 	end
 	return ui.row {
@@ -1246,7 +1246,7 @@ local function marker(ordered: boolean, n: number, ctx: Ctx?): Node
 		shrink = 0,
 		items = "center",
 		pl = "$space.1",
-		ui.div { w = 5, h = 5, rounded = "$radius.full", bg = "$zeron.prose.marker" },
+		ui.div { w = 5, h = 5, rounded = "$radius.full", bg = "$zeren.prose.marker" },
 	}
 end
 
@@ -1331,7 +1331,7 @@ local function block(b: MarkdownBlock, ink: string?, ctx: Ctx?, veil_id: string?
 		return runs(b.s, style, ctx, veil_id)
 	elseif b.t == "h" then
 		local level = math.min(b.l, 3)
-		local key = `zeron.prose.h{level}`
+		local key = `zeren.prose.h{level}`
 		local small = ctx ~= nil and ctx.small == true
 		return runs(b.s, {
 			heading = b.l,
@@ -1436,13 +1436,13 @@ local function block(b: MarkdownBlock, ink: string?, ctx: Ctx?, veil_id: string?
 				}
 			)
 		end
-		return ui.column { role = "list", w_full = true, gap = "$zeron.space.tight", items }
+		return ui.column { role = "list", w_full = true, gap = "$zeren.space.tight", items }
 	elseif b.t == "quote" then
 		return ui.row {
 			class = "md-quote",
 			w_full = true,
 			gap = "$space.4",
-			ui.div { w = 2, shrink = 0, rounded = "$radius.full", bg = "$zeron.prose.quote_rail" },
+			ui.div { w = 2, shrink = 0, rounded = "$radius.full", bg = "$zeren.prose.quote_rail" },
 			ui.column { grow = 1, min_w = 0, gap = "$space.3", blocks(b.b, "$text.secondary", ctx, if veil_id then `{veil_id}.q` else nil) },
 		}
 	elseif b.t == "hr" then

@@ -1,24 +1,24 @@
 [[profile.default.overrides]]
-filter = 'package(zeron-harness) & test(mcp_injection_reaches_isolated_server_processes)'
+filter = 'package(zeren-harness) & test(mcp_injection_reaches_isolated_server_processes)'
 retries = 2
 
 [test-groups.preview-discovery]
 max-threads = 1
 
 [[profile.default.overrides]]
-filter = 'binary_id(zeron-preview::discovery)'
+filter = 'binary_id(zeren-preview::discovery)'
 test-group = 'preview-discovery'
 
 [profile.ci]
 default-filter = '''
 not (
-  (package(zeron-engine) & (
+  (package(zeren-engine) & (
     test(=doc_host::sync_lifecycle_tests::cold_jobs_get_a_real_timed_turn_without_any_writer_ending)
     | test(=doc_host::sync_lifecycle_tests::slow_checkpoints_survive_idle_grace_with_all_slots_occupied)
     | test(/^doc_host::sync_lifecycle_tests::forty_eight_/)))
-  | (binary_id(zeron-harness::codex) & test(=an_app_server_that_keeps_dying_reports_what_it_printed))
-  | binary_id(zeron-preview::leak)
-  | (binary_id(zeron-preview::discovery) & (test(=a_discovered_server_is_probed_once_not_every_cycle)
+  | (binary_id(zeren-harness::codex) & test(=an_app_server_that_keeps_dying_reports_what_it_printed))
+  | binary_id(zeren-preview::leak)
+  | (binary_id(zeren-preview::discovery) & (test(=a_discovered_server_is_probed_once_not_every_cycle)
       | test(=authentication_callbacks_receive_no_discovery_connections)))
 )
 '''

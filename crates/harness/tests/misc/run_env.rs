@@ -5,8 +5,8 @@ use std::time::Duration;
 
 use tokio::sync::{mpsc, oneshot};
 
-use zeron_harness::{CancellationToken, ClaudeHarness, CodexHarness, Harness, RunControls};
-use zeron_proto::{RunRequest, SandboxLevel, UserInputAnswer, UserInputQuestion};
+use zeren_harness::{CancellationToken, ClaudeHarness, CodexHarness, Harness, RunControls};
+use zeren_proto::{RunRequest, SandboxLevel, UserInputAnswer, UserInputQuestion};
 
 fn env_dumper(dir: &Path) -> PathBuf {
     use std::os::unix::fs::PermissionsExt;
@@ -35,7 +35,7 @@ fn request(cwd: &Path) -> RunRequest {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         resume: None,
         attachments: Vec::new(),
         worktree: None,

@@ -1,6 +1,6 @@
 use super::*;
 use tokio::sync::watch;
-use zeron_proto::voice::remote as wire;
+use zeren_proto::voice::remote as wire;
 
 type PreparedResult = Option<Result<wire::Prepared, VoiceRejection>>;
 pub(crate) struct Attempt {
@@ -304,7 +304,7 @@ impl VoiceManager {
         doc: Arc<crate::doc_host::ChatDocHandle>,
         sessions: crate::sessions::SessionsEngine,
         workspace: crate::workspace_host::WorkspaceHost,
-        expected: zeron_proto::Chat,
+        expected: zeren_proto::Chat,
         epoch: u64,
         attempt: CancellationToken,
     ) -> Result<wire::Prepared, VoiceRejection> {

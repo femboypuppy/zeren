@@ -109,7 +109,7 @@ for _, scheme in { "light", "dark" } do
 		menu = "Fixture",
 		run = function()
 			ui.theme.follow_system(false)
-			ui.theme.current:set(`zeron-{scheme}`)
+			ui.theme.current:set(`zeren-{scheme}`)
 		end,
 	}
 end
@@ -357,7 +357,7 @@ stub.link = function(id: string): any
 	note(`link:{id}`)
 	return {
 		after = function(_, ok: (any) -> ())
-			ok(`zeron://open/chat/{id}?workspace=0123456789abcdef`)
+			ok(`zeren://open/chat/{id}?workspace=0123456789abcdef`)
 		end,
 	}
 end
@@ -470,12 +470,12 @@ ui.command {
 		for i = 1, 4 do
 			table.insert(model.devices, { id = `cloud-m{i}`, name = "Cloud session", platform = "cloud", here = false, online = false, cloud = true })
 		end
-		local zeron = { github = "zeronsh/zeron", repository = "github.com/zeronsh/zeron", path = "/home/user/zeron", git = true }
+		local zeren = { github = "zeronsh/zeron", repository = "github.com/femboypuppy/zeren", path = "/home/user/zeren", git = true }
 		for i, created in { 100, 300, 200 } do
-			table.insert(model.projects, { id = `zc{i}`, name = "zeron", device = `cloud-m{i}`, path = zeron.path, git = true, github = zeron.github, repository = zeron.repository, created = created })
+			table.insert(model.projects, { id = `zc{i}`, name = "zeren", device = `cloud-m{i}`, path = zeren.path, git = true, github = zeren.github, repository = zeren.repository, created = created })
 		end
 		table.insert(model.projects, { id = "app1", name = "app", device = "cloud-m4", path = "/home/user/app", git = true, github = "acme/app", repository = "github.com/acme/app", created = 150 })
-		table.insert(model.projects, { id = "zmac", name = "zeron", device = "mac", path = "/work/zeron", git = true, github = "zeronsh/zeron", repository = "github.com/zeronsh/zeron", created = 50 })
+		table.insert(model.projects, { id = "zmac", name = "zeren", device = "mac", path = "/work/zeren", git = true, github = "zeronsh/zeron", repository = "github.com/femboypuppy/zeren", created = 50 })
 		table.insert(model.chats, { id = "zc1a", title = "Cloud fix", project = "zc1", device = "cloud-m1", status = "working", updated = NOW - 120, created = NOW - HOUR, agent = "claude" })
 		table.insert(model.chats, { id = "zc2a", title = "Cloud docs", project = "zc2", device = "cloud-m2", updated = NOW - 2 * HOUR, created = NOW - 3 * HOUR, agent = "claude" })
 		table.insert(model.archived, { id = "zc3a", title = "Cloud old", project = "zc3", device = "cloud-m3", updated = NOW - 30 * HOUR, created = NOW - 31 * HOUR, agent = "claude" })
@@ -640,7 +640,7 @@ projects_stub.forget_icon = function(url: string)
 	note(`forget_icon:{url}`)
 end
 projects_stub.icon_file = function(url: string): any
-	return answer(uploaded[url] or "assets/favicons/zeron.png")
+	return answer(uploaded[url] or "assets/favicons/zeren.png")
 end
 projects_stub.delete = function(id: string): any
 	note(`delete_project:{id}`)
@@ -1516,7 +1516,7 @@ ui.effect(function()
 		require("@app/screens/plugins")
 	end
 end)
-ui.command { id = "theme_light", title = "Light theme", run = function() ui.theme.follow_system(false); ui.theme.current:set("zeron-light") end }
-ui.command { id = "theme_dark", title = "Dark theme", run = function() ui.theme.follow_system(false); ui.theme.current:set("zeron-dark") end }
+ui.command { id = "theme_light", title = "Light theme", run = function() ui.theme.follow_system(false); ui.theme.current:set("zeren-light") end }
+ui.command { id = "theme_dark", title = "Dark theme", run = function() ui.theme.follow_system(false); ui.theme.current:set("zeren-dark") end }
 local shell = require("@app/screens/shell")
 return shell()

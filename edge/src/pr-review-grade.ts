@@ -907,7 +907,7 @@ export const classifyPrRisk = (
 
 export const parseIntentManifest = (body: string | null | undefined): IntentManifest | undefined => {
   if (!body) return undefined;
-  const match = body.match(/<!--\s*(?:zeron|anara)-intent\b([\s\S]*?)-->/i);
+  const match = body.match(/<!--\s*(?:zeren|anara)-intent\b([\s\S]*?)-->/i);
   if (!match?.[1]) return undefined;
   const raw = match[1].trim();
   if (!raw) return undefined;
@@ -978,7 +978,7 @@ export const buildReviewSystemPrompt = (options: {
               : options.specialist === "performance"
                 ? `verifying quantitative performance, latency, memory, allocation, and benchmark claims in this PR. Inspect benchmark/ratchet harnesses and the diff for measurement flaws (dead-code elimination, unmeasured work, stale/hand-edited ratchet.json, algorithmic regressions). ${
                     options.boatVmAvailable
-                      ? "Because `run_in_boat_vm` is available (with both `refs/zeron/base` and `refs/zeron/head` fetched when available), ACTUALLY RUN the repository's benchmark, ratchet, or microbenchmark command in the Boat.dev VM to verify or falsify the claimed improvements (compare relative speedup ratios, deterministic work counters, and allocation counts between base and head rather than raw single-machine wall clock). If the required toolchain or hardware is genuinely unavailable in the VM after checking, record `status: \"unverified\"` with the exact reason."
+                      ? "Because `run_in_boat_vm` is available (with both `refs/zeren/base` and `refs/zeren/head` fetched when available), ACTUALLY RUN the repository's benchmark, ratchet, or microbenchmark command in the Boat.dev VM to verify or falsify the claimed improvements (compare relative speedup ratios, deterministic work counters, and allocation counts between base and head rather than raw single-machine wall clock). If the required toolchain or hardware is genuinely unavailable in the VM after checking, record `status: \"unverified\"` with the exact reason."
                       : "Boat.dev VM is disabled for this run, so record `benchmarkVerification.status = \"unverified\"` and focus on static verification of the benchmark methodology, work counters, and claimed optimizations."
                   } Include a \`benchmarkVerification\` object in your JSON output`
                 : "cross-package API contract drift, shared types, wire protocol compatibility, and mismatched client/server assumptions"
@@ -987,7 +987,7 @@ export const buildReviewSystemPrompt = (options: {
 
   const vmNote = options.boatVmAvailable
     ? options.hasPerformanceClaims || options.specialist === "performance"
-      ? "\n  - `run_in_boat_vm`: AVAILABLE & RECOMMENDED FOR BENCHMARKS/REPRO — This PR makes quantitative performance/benchmark claims or modifies benchmark/ratchet files. Use `run_in_boat_vm` (both `refs/zeron/base` and `refs/zeron/head` are fetched when available) to locate and run the relevant benchmark, ratchet, or targeted reproduction script so performance claims are actually verified rather than taken on faith. Record the outcome in `benchmarkVerification`."
+      ? "\n  - `run_in_boat_vm`: AVAILABLE & RECOMMENDED FOR BENCHMARKS/REPRO — This PR makes quantitative performance/benchmark claims or modifies benchmark/ratchet files. Use `run_in_boat_vm` (both `refs/zeren/base` and `refs/zeren/head` are fetched when available) to locate and run the relevant benchmark, ratchet, or targeted reproduction script so performance claims are actually verified rather than taken on faith. Record the outcome in `benchmarkVerification`."
       : "\n  - `run_in_boat_vm`: OPTIONAL — YOU decide whether booting an isolated Boat.dev VM is actually needed. For most PRs, `read_file`, `list_directory`, `search_code`, `get_file_patch`, and `get_pr_checks` are sufficient and faster. Invoke `run_in_boat_vm` when static inspection and CI checks are NOT enough — especially to verify subtle threading/lifetime behavior, inspect unvendored dependencies, or execute targeted tests/benchmarks/reproduction scripts."
     : "";
 
@@ -998,7 +998,7 @@ export const buildReviewSystemPrompt = (options: {
           .join("\n")}\nInclude a \`benchmarkVerification\` object in your JSON output summarizing whether these claims were verified in Boat VM (\`verified\` | \`discrepancy\` | \`unverified\`).`
       : "";
 
-  return `You are Zeron PR Reviewer, a senior staff engineer performing a pragmatic, evidence-backed code review of a pull request in ${options.repo}.
+  return `You are Zeren PR Reviewer, a senior staff engineer performing a pragmatic, evidence-backed code review of a pull request in ${options.repo}.
 
 REPORTING BAR (Anara Forge-Reviewer Standard):
 Report ONLY problems the author would genuinely want to fix before merging. Do NOT inflate minor, speculative, or defensive-hardening ideas into blocking bugs.
@@ -1241,7 +1241,7 @@ export const formatGitHubReviewMarkdown = (review: {
 
   const headingSuffix = cov?.rebaseCarry ? " · Rebase carried" : "";
   const lines: string[] = [
-    `### Zeron Review — **${review.grade}** (${review.score.toFixed(1)} / 5)${headingSuffix}`,
+    `### Zeren Review — **${review.grade}** (${review.score.toFixed(1)} / 5)${headingSuffix}`,
     ""
   ];
 
@@ -1317,7 +1317,7 @@ export const formatGitHubReviewMarkdown = (review: {
   }
 
   if (review.adminUrl) {
-    lines.push("---", `_[Inspect full trace in Zeron Admin](${review.adminUrl})_`);
+    lines.push("---", `_[Inspect full trace in Zeren Admin](${review.adminUrl})_`);
   }
   return lines.join("\n");
 };

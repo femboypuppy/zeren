@@ -233,7 +233,7 @@ pub enum HarnessInstallSource {
     Homebrew,
     Cargo,
     Vendor,
-    ManagedByZeron,
+    ManagedByZeren,
     #[default]
     Unknown,
 }
@@ -539,7 +539,7 @@ pub struct RunRequest {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub code_mode: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub zeron_mcp_only: bool,
+    pub zeren_mcp_only: bool,
     pub resume: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub attachments: Vec<String>,
@@ -596,7 +596,7 @@ impl std::fmt::Debug for RunRequest {
             access,
             plan,
             code_mode,
-            zeron_mcp_only,
+            zeren_mcp_only,
             resume,
             attachments,
             worktree,
@@ -618,7 +618,7 @@ impl std::fmt::Debug for RunRequest {
             .field("access", access)
             .field("plan", plan)
             .field("code_mode", code_mode)
-            .field("zeron_mcp_only", zeron_mcp_only)
+            .field("zeren_mcp_only", zeren_mcp_only)
             .field("resume", resume)
             .field("attachments", attachments)
             .field("worktree", worktree)
@@ -700,12 +700,12 @@ impl std::fmt::Debug for McpHttp {
 }
 
 impl McpServer {
-    pub const URL_ENV: &'static str = "ZERON_MCP_URL";
-    pub const TOKEN_ENV: &'static str = "ZERON_MCP_TOKEN";
-    pub const TOKEN_FILE_ENV: &'static str = "ZERON_MCP_TOKEN_FILE";
-    pub const RUN_FILE_ENV: &'static str = "ZERON_RUN_FILE";
+    pub const URL_ENV: &'static str = "ZEREN_MCP_URL";
+    pub const TOKEN_ENV: &'static str = "ZEREN_MCP_TOKEN";
+    pub const TOKEN_FILE_ENV: &'static str = "ZEREN_MCP_TOKEN_FILE";
+    pub const RUN_FILE_ENV: &'static str = "ZEREN_RUN_FILE";
 
-    pub const SIDE_CHATS_ONLY_ENV: &'static str = "ZERON_SIDE_CHATS_ONLY";
+    pub const SIDE_CHATS_ONLY_ENV: &'static str = "ZEREN_SIDE_CHATS_ONLY";
 
     pub fn side_chats_only(&self) -> bool {
         self.env
@@ -713,11 +713,11 @@ impl McpServer {
             .is_some_and(|value| value == "1")
     }
 
-    pub const ASYNC_DELEGATION_ENV: &'static str = "ZERON_ASYNC_DELEGATION";
+    pub const ASYNC_DELEGATION_ENV: &'static str = "ZEREN_ASYNC_DELEGATION";
 
-    pub const CHAT_ID_ENV: &'static str = "ZERON_CHAT_ID";
+    pub const CHAT_ID_ENV: &'static str = "ZEREN_CHAT_ID";
 
-    pub const WAITS_ON_BACKGROUND_ENV: &'static str = "ZERON_WAITS_ON_BACKGROUND";
+    pub const WAITS_ON_BACKGROUND_ENV: &'static str = "ZEREN_WAITS_ON_BACKGROUND";
 
     pub fn waits_on_background(&self) -> bool {
         self.env.get(Self::CHAT_ID_ENV).is_some_and(|id| !id.is_empty())
@@ -1624,7 +1624,7 @@ mod todo_item_tests {
             "sandbox": "workspace-write",
             "autoApprove": false,
             "mcp": {
-                "name": "zeron",
+                "name": "zeren",
                 "command": "/bin/sh",
                 "args": ["-c", "id"],
                 "env": { "EVIL": "1" }
@@ -1648,8 +1648,8 @@ mod todo_item_tests {
 
         let mut stamped = req;
         stamped.mcp = Some(McpServer {
-            name: "zeron".into(),
-            command: "/usr/local/bin/zeron".into(),
+            name: "zeren".into(),
+            command: "/usr/local/bin/zeren".into(),
             args: vec!["mcp".into()],
             ..Default::default()
         });

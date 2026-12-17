@@ -81,7 +81,7 @@ fn tell_interface(supported: bool) {
         return;
     }
     if !supported {
-        eprintln!("zeron-zgx: engine: doesn't serve this interface ({INTERFACE}): an older engine");
+        eprintln!("zeren-zgx: engine: doesn't serve this interface ({INTERFACE}): an older engine");
     }
     INTERFACES.with(|w| {
         for shared in w.borrow().iter() {
@@ -140,7 +140,7 @@ pub fn install(cx: &mut WindowContext, host: &ScriptHost) {
                     let (stale, ours) = judged;
                     if stale {
                         eprintln!(
-                            "zeron-zgx: engine: older than the one on disk ({} vs {}){}",
+                            "zeren-zgx: engine: older than the one on disk ({} vs {}){}",
                             running.as_deref().unwrap_or("unknown"),
                             on_disk.as_deref().unwrap_or("?"),
                             if ours { "" } else { "; not this app's to restart" }
@@ -159,13 +159,13 @@ fn install_restart(host: &ScriptHost) {
     host.async_action("engine.restart", |_| { let allowed = crate::plugins::preview::refuse("engine.restart"); async move { allowed?;
         let engine = engine::get();
         let Some(config) = engine.config() else {
-            return Err("Zeron isn't available here".into());
+            return Err("Zeren isn't available here".into());
         };
         let Some(rpc) = engine.current() else {
             return Err("offline".into());
         };
         if config.follows_bundle() {
-            eprintln!("zeron-zgx: engine: restarting Zeron's engine");
+            eprintln!("zeren-zgx: engine: restarting Zeren's engine");
             engine.stop().await?;
             return Ok(Value::Nil);
         }
@@ -174,7 +174,7 @@ fn install_restart(host: &ScriptHost) {
         if config.startable().is_none() || running.is_none() || running != manager::started_build(config) {
             return Err("This engine wasn't started by this app.".into());
         }
-        eprintln!("zeron-zgx: engine: starting the engine on disk in place of an older one");
+        eprintln!("zeren-zgx: engine: starting the engine on disk in place of an older one");
         engine.stop().await?;
         Ok(Value::Nil)
     } });
@@ -204,7 +204,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("zgx-engine-stamp-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let bin = dir.join("zeron-engine");
+        let bin = dir.join("zeren-engine");
         std::fs::write(&bin, b"one").unwrap();
         let first = super::stamp_of(&bin).expect("a stamp");
         assert_eq!(super::stamp_of(&bin), Some(first.clone()), "unchanged: the same stamp");

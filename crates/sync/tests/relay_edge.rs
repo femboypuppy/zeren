@@ -4,14 +4,14 @@ use std::time::{Duration, Instant};
 
 use futures::future::BoxFuture;
 use loro::{ExportMode, LoroDoc, VersionVector};
-use zeron_sync::SyncError;
-use zeron_sync::chat_client::{ChatClient, ChatDocSink, ChatTransport, CheckpointFetcher, RowImportOutcome};
-use zeron_sync::chat_relay::{RelayEvent, RelayHandle, RelayImport, RelayPolicy};
+use zeren_sync::SyncError;
+use zeren_sync::chat_client::{ChatClient, ChatDocSink, ChatTransport, CheckpointFetcher, RowImportOutcome};
+use zeren_sync::chat_relay::{RelayEvent, RelayHandle, RelayImport, RelayPolicy};
 
 const TOKEN: &str = "relay-e2e@org1";
 
 fn ws_base() -> String {
-    std::env::var("ZERON_EDGE_WS").unwrap_or_else(|_| "ws://127.0.0.1:27640".into())
+    std::env::var("ZEREN_EDGE_WS").unwrap_or_else(|_| "ws://127.0.0.1:27640".into())
 }
 
 fn http_base() -> String {
@@ -150,7 +150,7 @@ impl Peer {
         let policy = RelayPolicy { confirm_queue: host };
         let relay = RelayHandle::spawn(name, sink.clone(), policy);
         let http = Arc::new(Http { chat: chat.into(), device: name.into() });
-        let url = Arc::new(zeron_sync::StaticUrl(format!(
+        let url = Arc::new(zeren_sync::StaticUrl(format!(
             "{}/chat2/{chat}/ws?device={name}&token={TOKEN}",
             ws_base()
         )));

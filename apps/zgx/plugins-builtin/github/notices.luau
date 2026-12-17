@@ -26,8 +26,8 @@ local function news(was: Seen, now: Seen): string?
 	return nil
 end
 
-return function(zeron: any, watch: any)
-	local seen = zeron.store("pr_seen", {} :: { [string]: Seen })
+return function(zeren: any, watch: any)
+	local seen = zeren.store("pr_seen", {} :: { [string]: Seen })
 
 	local function saw(ids: { string })
 		local before = seen:peek() or {}
@@ -49,9 +49,9 @@ return function(zeron: any, watch: any)
 					changed = true
 					local said = if was and was.number == now.number then news(was, now) else nil
 					if said then
-						local session = zeron.context_of("session", id) or {}
-						zeron.notify({
-							title = zeron.s("notices.title", { number = now.number, said = zeron.s(`notices.{said}`) }),
+						local session = zeren.context_of("session", id) or {}
+						zeren.notify({
+							title = zeren.s("notices.title", { number = now.number, said = zeren.s(`notices.{said}`) }),
 							body = session.title or pr.title or "",
 							session = id,
 						})
@@ -68,7 +68,7 @@ return function(zeron: any, watch: any)
 		saw({ id })
 	end)
 	ui.effect(function()
-		local ok, all = pcall(zeron.github.heard)
+		local ok, all = pcall(zeren.github.heard)
 		local ids: { string } = {}
 		for id, pr in (if ok and type(all) == "table" then all else {}) do
 			if type(pr) == "table" then

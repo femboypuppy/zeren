@@ -32,7 +32,7 @@ test("error reporting defaults on, toggles off, and reverts if saving fails", fu
 	local switch = `{PAGE} >> role:switch "{LABEL}"`
 	expect(asked(app, "errors.get")).to_be(true)
 	expect(app:tree(switch)).never.to_contain("unchecked")
-	expect(shows(app, PAGE, "Automatically send scrubbed crash and error reports to Zeron")).to_be(true)
+	expect(shows(app, PAGE, "Automatically send scrubbed crash and error reports to Zeren")).to_be(true)
 	app:click(switch)
 	app:frames(10)
 	expect(asked(app, "errors.set")).to_be(true)
@@ -49,7 +49,7 @@ test("error reporting shows env override and locks switch off when disabled by e
 	end)
 	local switch = `{PAGE} >> role:switch "{LABEL}"`
 	expect(app:tree(switch)).to_contain("unchecked")
-	expect(shows(app, PAGE, "Disabled by ZERON_DISABLE_ERROR_REPORTING.")).to_be(true)
+	expect(shows(app, PAGE, "Disabled by ZEREN_DISABLE_ERROR_REPORTING.")).to_be(true)
 	app:click(switch)
 	app:frames(10)
 	expect(asked(app, "errors.set")).to_be(false)

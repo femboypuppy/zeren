@@ -71,7 +71,7 @@ nightly schedule, and by manual dispatch. It runs these jobs in order:
 | Android APK | Android app, Rust crates, Android build scripts, or shared iOS assets changed |
 | Voice (audio stack, Windows media runtime) | nightly or manual run only |
 
-The `iOS core` paths come from the Cargo graph: every crate `zeron-mobile`
+The `iOS core` paths come from the Cargo graph: every crate `zeren-mobile`
 depends on. The `zgx` suite runs `scripts/ci/test-zgx.sh rust` (Rust host unit
 tests), `scripts/ci/test-zgx.sh tests` (integration tests in `apps/zgx/tests/`),
 and `scripts/ci/test-zgx.sh ui` (`zgx test ui` Luau UI tests) on macOS and
@@ -94,7 +94,7 @@ everything.
 - **Nightly** (`release-profile-tests.yml`): Linux core suite in the release
   profile.
 - **Weekly** (`weekly-tests.yml`): the tests no other workflow runs. That is
-  every `zeron-engine` integration binary, plus the crates whose own tests have
+  every `zeren-engine` integration binary, plus the crates whose own tests have
   no other runner (term, syntax, theme, veil, visual, visual-gpu, zatex,
   notify).
 
@@ -109,7 +109,7 @@ It leaves out these slow and soak tests, which the nightly runs keep:
 - two preview discovery tests that assert nothing happens during a sleep.
 
 The Cursor shim stress test runs 14 rounds instead of 100
-(`ZERON_STRESS_ROUNDS`).
+(`ZEREN_STRESS_ROUNDS`).
 
 Test binaries that run nothing on Linux are not built there:
 
@@ -238,7 +238,7 @@ Admission never blocks CI. It lets the run start anyway if:
 - the API rate limit runs out for more than 10 minutes.
 
 The `GITHUB_TOKEN` gets 1000 to 5000 API requests an hour per repository,
-depending on the plan; zeron has seen 5000. To stay well under that,
+depending on the plan; zeren has seen 5000. To stay well under that,
 admission:
 
 - uses conditional requests, which cost nothing when nothing changed;

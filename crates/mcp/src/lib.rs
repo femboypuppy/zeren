@@ -5,7 +5,7 @@ pub mod pool;
 pub mod proxy;
 mod tools;
 mod transcript;
-mod zeron;
+mod zeren;
 
 pub use http::{ExternalMcpProxy, ExternalProxyRequest, ExternalProxyResponse};
 pub use jsonrpc::{cli_instructions, serve_stdio};
@@ -18,7 +18,7 @@ pub use tools::{
     Tools,
 };
 pub use transcript::{RenderOptions, RenderedMessage, render_entries};
-pub use zeron::{Delegation, Origin, Zeron};
+pub use zeren::{Delegation, Origin, Zeren};
 
 #[derive(Debug, Clone)]
 pub struct McpConfig {
@@ -29,13 +29,13 @@ pub struct McpConfig {
 
 impl McpConfig {
     pub fn from_env() -> Self {
-        let ipc_port = std::env::var("ZERON_IPC_PORT")
+        let ipc_port = std::env::var("ZEREN_IPC_PORT")
             .ok()
             .and_then(|p| p.parse().ok())
             .unwrap_or(27654);
         Self {
             ipc_port,
-            data_dir: std::env::var_os("ZERON_DATA_DIR")
+            data_dir: std::env::var_os("ZEREN_DATA_DIR")
                 .filter(|dir| !dir.is_empty())
                 .map(std::path::PathBuf::from),
             origin: Origin::from_env(),
@@ -44,7 +44,7 @@ impl McpConfig {
 }
 
 pub async fn run(config: McpConfig) -> anyhow::Result<()> {
-    let zeron = Zeron::new(config.ipc_port, config.data_dir, config.origin);
-    let tools = Tools::new(std::sync::Arc::new(zeron));
+    let zeren = Zeren::new(config.ipc_port, config.data_dir, config.origin);
+    let tools = Tools::new(std::sync::Arc::new(zeren));
     serve_stdio(std::sync::Arc::new(tools)).await
 }

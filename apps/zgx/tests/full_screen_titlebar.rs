@@ -5,7 +5,7 @@ use zgx::scene::Rect;
 use zgx_script::{ScriptHost, testing::TestApp};
 
 fn ui_dir() -> PathBuf {
-    std::env::var_os("ZERON_ZGX_TEST_UI")
+    std::env::var_os("ZEREN_ZGX_TEST_UI")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui"))
 }
@@ -77,7 +77,7 @@ fn the_controls_slide_to_the_lights_place_in_full_screen_and_back() {
     assert_eq!(
         toggle_x(&mut app),
         88.,
-        "out of full screen: 16 past the lights, Zeron's 88"
+        "out of full screen: 16 past the lights, Zeren's 88"
     );
 
     window.moving.set(Some((true, 0.35)));

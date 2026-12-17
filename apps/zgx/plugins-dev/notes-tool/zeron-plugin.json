@@ -13,7 +13,7 @@
     },
     {
       "name": "open_chat",
-      "description": "Which chat the person has open in Zeron right now (its title), or none.",
+      "description": "Which chat the person has open in Zeren right now (its title), or none.",
       "input": { "type": "object", "properties": {} }
     }
   ]

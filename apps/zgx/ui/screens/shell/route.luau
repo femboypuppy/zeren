@@ -86,7 +86,7 @@ function M.make()
 	router = ui.router {
 		routes = ROUTES,
 		initial = entries[1],
-		scheme = "zeron",
+		scheme = "zeren",
 		history = math.huge,
 	}
 	replaying = true

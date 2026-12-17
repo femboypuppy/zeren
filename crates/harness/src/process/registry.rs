@@ -68,7 +68,7 @@ pub fn spawn(command: &mut Command) -> std::io::Result<Child> {
             .to_string_lossy()
             .into_owned();
         let claude_config = claude_config_of(command);
-        let origin = env_of(command, zeron_proto::ORIGIN_ENV);
+        let origin = env_of(command, zeren_proto::ORIGIN_ENV);
         #[cfg(target_os = "linux")]
         let child = linux::spawn(command)?;
         #[cfg(not(target_os = "linux"))]
@@ -185,7 +185,7 @@ pub(crate) fn forget(pid: u32) {
 
 #[cfg(unix)]
 pub fn authorize_peer_pid_for_chat(peer_pid: u32, chat_id: &str) -> bool {
-    let expected_origin = zeron_proto::chat_origin(chat_id);
+    let expected_origin = zeren_proto::chat_origin(chat_id);
     let (own_agents, other_agents): (Vec<(i32, u64)>, Vec<(i32, u64)>) = {
         let st = state();
         let mut own = Vec::new();
@@ -419,7 +419,7 @@ pub fn sweep_in_background(data_dir: &Path) {
     {
         let dir = data_dir.to_path_buf();
         let started = std::thread::Builder::new()
-            .name("zeron-agent-sweep".into())
+            .name("zeren-agent-sweep".into())
             .spawn(move || {
                 let runtime = match tokio::runtime::Builder::new_current_thread()
                     .enable_all()
@@ -568,7 +568,7 @@ mod linux {
             .get_or_init(|| {
                 let (sender, jobs) = mpsc::channel::<Job>();
                 std::thread::Builder::new()
-                    .name("zeron-agent-spawner".into())
+                    .name("zeren-agent-spawner".into())
                     .spawn(move || {
                         for mut job in jobs {
                             let entered = job.runtime.as_ref().map(|runtime| runtime.enter());
@@ -781,7 +781,7 @@ mod tests {
     #[cfg(target_os = "linux")]
     #[test]
     fn linux_agents_get_the_engines_death_signal() {
-        if std::env::var_os("ZERON_PDEATHSIG_CHILD").is_some() {
+        if std::env::var_os("ZEREN_PDEATHSIG_CHILD").is_some() {
             let runtime = tokio::runtime::Builder::new_multi_thread()
                 .enable_all()
                 .build()
@@ -807,7 +807,7 @@ mod tests {
                 "--nocapture",
                 "--test-threads=1",
             ])
-            .env("ZERON_PDEATHSIG_CHILD", "1")
+            .env("ZEREN_PDEATHSIG_CHILD", "1")
             .stdout(std::process::Stdio::piped())
             .spawn()
             .unwrap();
@@ -850,7 +850,7 @@ mod tests {
         let mut cmd_a = Command::new("/bin/sh");
         cmd_a
             .args(["-c", "sleep 30 & wait"])
-            .env(zeron_proto::ORIGIN_ENV, zeron_proto::chat_origin("peer-chat-a"));
+            .env(zeren_proto::ORIGIN_ENV, zeren_proto::chat_origin("peer-chat-a"));
         crate::process::owned::configure(&mut cmd_a);
         let mut child_a = crate::process::owned::Child::new(spawn(&mut cmd_a).unwrap());
         let pid_a = child_a.id().unwrap();
@@ -858,7 +858,7 @@ mod tests {
         let mut cmd_b = Command::new("/bin/sh");
         cmd_b
             .args(["-c", "sleep 30 & wait"])
-            .env(zeron_proto::ORIGIN_ENV, zeron_proto::chat_origin("peer-chat-b"));
+            .env(zeren_proto::ORIGIN_ENV, zeren_proto::chat_origin("peer-chat-b"));
         crate::process::owned::configure(&mut cmd_b);
         let mut child_b = crate::process::owned::Child::new(spawn(&mut cmd_b).unwrap());
         let pid_b = child_b.id().unwrap();

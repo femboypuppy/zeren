@@ -2,8 +2,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
-use zeron_doc::RegistryDoc;
-use zeron_sync::DocsStore;
+use zeren_doc::RegistryDoc;
+use zeren_sync::DocsStore;
 
 use crate::EngineError;
 use crate::chat2_host::CHAT2_DOC_EPOCH;
@@ -325,7 +325,7 @@ impl LocalImporter {
     fn import_chat(
         &self,
         source_store: &DocsStore,
-        chat: &zeron_proto::Chat,
+        chat: &zeren_proto::Chat,
         source_journals: &Path,
     ) -> Result<bool, EngineError> {
         if let Some(bytes) = source_store.load_snapshot(&chat.id)?

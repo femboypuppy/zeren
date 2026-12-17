@@ -9,7 +9,7 @@ local removed = ui.state("test_cargo_removed", "")
 return ui.column {
 	w_full = true,
 	h_full = true,
-	theme = "zeron-dark",
+	theme = "zeren-dark",
 	bg = "$background",
 	p = "$space.6",
 	justify = "end",

@@ -1,4 +1,4 @@
--- What the chat page's parts share: the one composer's draft, what it carries and the passages quoted into it, each chat's own (as Zeron's composer keeps them, cr
+-- What the chat page's parts share: the one composer's draft, what it carries and the passages quoted into it, each chat's own (as Zeren's composer keeps them, cr
 
 local Quote = require("@ds/quote")
 local Annotation = require("@ds/annotation")

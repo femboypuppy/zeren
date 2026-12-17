@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use zeron_rpc::RpcError;
+use zeren_rpc::RpcError;
 
 pub const TTL: Duration = Duration::from_secs(10 * 60);
 const MAX: usize = 32;
@@ -19,11 +19,11 @@ pub enum Origin {
 }
 
 impl Origin {
-    pub fn of(caller: &zeron_rpc::Caller) -> Option<Origin> {
+    pub fn of(caller: &zeren_rpc::Caller) -> Option<Origin> {
         match caller {
-            zeron_rpc::Caller::Local => Some(Origin::Local),
-            zeron_rpc::Caller::Peer { device: Some(device) } if !device.is_empty() => Some(Origin::Peer(device.clone())),
-            zeron_rpc::Caller::Peer { device: _ } | zeron_rpc::Caller::Agent { .. } => None,
+            zeren_rpc::Caller::Local => Some(Origin::Local),
+            zeren_rpc::Caller::Peer { device: Some(device) } if !device.is_empty() => Some(Origin::Peer(device.clone())),
+            zeren_rpc::Caller::Peer { device: _ } | zeren_rpc::Caller::Agent { .. } => None,
         }
     }
 }
@@ -43,7 +43,7 @@ pub struct Reviews {
 
 pub fn needed(what: &str) -> RpcError {
     RpcError::Failed(format!(
-        "review: {what} needs Zeron's own consent window (open it there and decide again)"
+        "review: {what} needs Zeren's own consent window (open it there and decide again)"
     ))
 }
 
@@ -61,7 +61,7 @@ impl Reviews {
             };
             self.open.remove(&oldest);
         }
-        let token = zeron_rpc::ipc_auth::generate_token()
+        let token = zeren_rpc::ipc_auth::generate_token()
             .map_err(|e| RpcError::Failed(format!("Couldn't open a review: {e}")))?;
         self.open.insert(
             token.clone(),
@@ -151,7 +151,7 @@ mod tests {
 
     #[test]
     fn only_the_app_and_verified_devices_may_hold_one() {
-        use zeron_rpc::Caller;
+        use zeren_rpc::Caller;
         assert_eq!(Origin::of(&Caller::Local), Some(Origin::Local));
         assert_eq!(Origin::of(&Caller::Peer { device: Some("laptop".into()) }), Some(Origin::Peer("laptop".into())));
         assert_eq!(Origin::of(&Caller::Peer { device: None }), None);

@@ -147,7 +147,7 @@ local SEAM_GAP = 6
 local TRACING = ui.shared("trace.transcript", false):peek() == true
 local function trace(what: string, ...: any)
 	if TRACING then
-		print(`zeron-zgx: transcript {math.floor(ui.now())} {what}`, ...)
+		print(`zeren-zgx: transcript {math.floor(ui.now())} {what}`, ...)
 	end
 end
 
@@ -185,7 +185,7 @@ local function strip(m: Message, row: State<Message>, hovered: () -> boolean): N
 	return ui.row {
 		w_full = true,
 		h = LANE,
-		pt = ui.raw(LANE_TOP, "Zeron's 8 over the lane's 24-point line"),
+		pt = ui.raw(LANE_TOP, "Zeren's 8 over the lane's 24-point line"),
 		items = "center",
 		justify = if mine then "end" else "start",
 		selectable = false,
@@ -203,7 +203,7 @@ local function strip(m: Message, row: State<Message>, hovered: () -> boolean): N
 					end,
 					text_size = "$font.size.sm",
 					color = "$text.secondary",
-					opacity = ui.raw(0.55, "Zeron's timestamp: the muted ink at 55%"),
+					opacity = ui.raw(0.55, "Zeren's timestamp: the muted ink at 55%"),
 				},
 				ui.show(
 					function(): boolean
@@ -220,8 +220,8 @@ local function strip(m: Message, row: State<Message>, hovered: () -> boolean): N
 						rounded = "$radius.md",
 						bg = "#00000000",
 						color = "$text.secondary",
-						hover = { bg = "$zeron.secondary.bg" },
-						active = { bg = "$zeron.secondary.hover" },
+						hover = { bg = "$zeren.secondary.bg" },
+						active = { bg = "$zeren.secondary.hover" },
 						focus = control.ring,
 						cursor = "pointer",
 						on_click = copy,
@@ -241,7 +241,7 @@ end
 
 local function switch_side(name: string?, mark: Mark.Name?): Node
 	return ui.row {
-		gap = ui.raw(5, "Zeron's caption mark-to-name gap"),
+		gap = ui.raw(5, "Zeren's caption mark-to-name gap"),
 		items = "center",
 		min_w = 0,
 		if mark then ui.div { aria_hidden = true, Mark { name = mark, size = 14, bare = true } } else nil,
@@ -256,7 +256,7 @@ local function seam(m: Message): Node
 		w_full = true,
 		justify = "end",
 		ui.row {
-			gap = ui.raw(6, "Zeron's caption gap"),
+			gap = ui.raw(6, "Zeren's caption gap"),
 			items = "center",
 			min_w = 0,
 			text_size = "$font.size.md",
@@ -265,7 +265,7 @@ local function seam(m: Message): Node
 			switch_side(m.from, m.from_mark),
 			ui.div {
 				aria_hidden = true,
-				opacity = ui.raw(0.7, "Zeron's caption arrow, fainter than its names"),
+				opacity = ui.raw(0.7, "Zeren's caption arrow, fainter than its names"),
 				Icon { name = "arrow-right", size = 12 },
 			},
 			switch_side(m.to, m.to_mark),
@@ -362,7 +362,7 @@ local function sender_line(m: Message, props: Props): Node
 		local c = now()
 		local mark = if c then c.mark else nil
 		local line: { [any]: any } = {
-			gap = ui.raw(6, "Zeron's caption gap"),
+			gap = ui.raw(6, "Zeren's caption gap"),
 			items = "center",
 			min_w = 0,
 			max_w = "80%",
@@ -371,7 +371,7 @@ local function sender_line(m: Message, props: Props): Node
 			selectable = false,
 			ui.text { locale.t("ds.transcript.message_from"), shrink = 0 },
 			ui.row {
-				gap = ui.raw(5, "Zeron's caption mark-to-name gap"),
+				gap = ui.raw(5, "Zeren's caption mark-to-name gap"),
 				items = "center",
 				min_w = 0,
 				ui.div {
@@ -403,13 +403,13 @@ local function sender_line(m: Message, props: Props): Node
 					local live = now()
 					props.open_sender(from.chat, if live then live.title else from.title)
 				elseif props.open_link then
-					props.open_link(`zeron-chat:{from.chat}`)
+					props.open_link(`zeren-chat:{from.chat}`)
 				end
 			end
 			return ui.row { w_full = true, justify = "end", ui.button(line) }
 		end
 		return ui.row { w_full = true, justify = "end", ui.row(line) }
-	end, { w_full = true, pb = ui.raw(6, "Zeron's USER_CAPTION_GAP") })
+	end, { w_full = true, pb = ui.raw(6, "Zeren's USER_CAPTION_GAP") })
 end
 
 local function seed_of(id: string): number
@@ -448,7 +448,7 @@ end
 
 -- Under a person's newest prompt while its reply hasn't begun, in that
 -- reply's place: "Sending…" while it is on its way, then the turn's working
--- word and clock, as Zeron's working trailer (transcript.rs); not
+-- word and clock, as Zeren's working trailer (transcript.rs); not
 -- delivered, a line to send it again. The reply's own row takes over once
 -- it comes.
 local function waiting_line(row: State<Message>, on_retry: ((id: string) -> ())?, turn_state: ((m: Message, sending: boolean) -> TurnLine?)?): Node
@@ -1757,7 +1757,7 @@ local function Transcript(props: Props): Node
 		elseif type(given) == "number" then
 			return given
 		end
-		return ui.theme.get("zeron.prose.measure") :: number
+		return ui.theme.get("zeren.prose.measure") :: number
 	end
 	local function remember()
 		if waiting then
@@ -2025,7 +2025,7 @@ local function Transcript(props: Props): Node
 			return ui.button {
 				label = label,
 				h = WORD,
-				px = "$zeron.space.snug",
+				px = "$zeren.space.snug",
 				rounded = "$radius.full",
 				bg = "#00000000",
 				color = "$text.primary",
@@ -2063,14 +2063,14 @@ local function Transcript(props: Props): Node
 				local x = if at.left then at.left else at.right - w
 				return math.clamp(x, MARGIN, math.max(MARGIN, (list.width or 0) - w - MARGIN))
 			end,
-			gap = "$zeron.space.hair",
+			gap = "$zeren.space.hair",
 			items = "center",
 			shadow = "$shadow.md",
 			selectable = false,
 			word(locale.t("ds.transcript.mention"), locale.t("ds.transcript.mention_hint"), props.on_mention),
 			word(locale.t("ds.transcript.attach"), locale.t("ds.transcript.attach_hint"), props.on_attach),
 		}
-		control.contain(glass.style(bar, "menu"), { radius = "$radius.full", inset = "$zeron.space.hair", border = 1 })
+		control.contain(glass.style(bar, "menu"), { radius = "$radius.full", inset = "$zeren.space.hair", border = 1 })
 		return ui.row(bar)
 	end)
 	local pending: (() -> ())? = nil
@@ -2182,7 +2182,7 @@ local function Transcript(props: Props): Node
 			items = "start",
 			px = if props.side then ui.raw(props.side, "a little wider than the composer") else "$space.5",
 			pt = function(): number
-				return ui.raw(pt(), "Zeron's gaps over a message (transcript.rs top_gap_for)")
+				return ui.raw(pt(), "Zeren's gaps over a message (transcript.rs top_gap_for)")
 			end,
 			pb = function(): number
 				return if last() then ui.raw(TAIL + foot_target(), "the air at its end, and the room held for what floats over its foot") else 0
@@ -2459,7 +2459,7 @@ local function Transcript(props: Props): Node
 			end,
 			pt = ui.raw(36, "room above the floating pill for its drop shadow when clipped above the composer"),
 			pb = function(): number
-				return ui.raw(if foot() > 0 then 4 else 6, "Zeron's: the pill floats six above the composer")
+				return ui.raw(if foot() > 0 then 4 else 6, "Zeren's: the pill floats six above the composer")
 			end,
 			overflow = "hidden",
 			justify = "center",
@@ -2477,13 +2477,13 @@ local function Transcript(props: Props): Node
 					px = "$space.3",
 					gap = "$space.2",
 					items = "center",
-					rounded = "$zeron.prose.bubble.radius",
+					rounded = "$zeren.prose.bubble.radius",
 					cursor = "pointer",
 					color = "$text.primary",
 					text_size = "$font.size.sm",
 					weight = "$font.weight.medium",
-					hover = { bg = "$zeron.menu.solid" },
-					active = { bg = "$zeron.menu.solid" },
+					hover = { bg = "$zeren.menu.solid" },
+					active = { bg = "$zeren.menu.solid" },
 				}, "menu")
 				pill.shadow = "$shadow.md"
 				local pill_ref = ui.ref()

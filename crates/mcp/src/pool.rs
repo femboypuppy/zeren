@@ -130,7 +130,7 @@ impl std::hash::Hash for SessionScope {
 }
 
 impl SessionScope {
-    pub fn from_origin(origin: &crate::zeron::Origin) -> Self {
+    pub fn from_origin(origin: &crate::zeren::Origin) -> Self {
         Self {
             chat_id: origin.chat_id.clone(),
             cwd: origin.cwd.clone(),
@@ -139,7 +139,7 @@ impl SessionScope {
     }
 
     pub fn from_origin_with_revocation(
-        origin: &crate::zeron::Origin,
+        origin: &crate::zeren::Origin,
         revocation: Arc<GrantRevocation>,
     ) -> Self {
         Self {

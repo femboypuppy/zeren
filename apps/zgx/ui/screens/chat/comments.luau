@@ -1,4 +1,4 @@
--- Review comments left on a file (the files pane's editor, a block of its preview) or on a diff (a plugin's: Git's Changes, through `zeron.compose_comment`), carr
+-- Review comments left on a file (the files pane's editor, a block of its preview) or on a diff (a plugin's: Git's Changes, through `zeren.compose_comment`), carr
 
 local M = {}
 

@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::net::IpAddr;
 use std::sync::{Arc, RwLock};
 
-use zeron_plugin_guard::net::Policy;
+use zeren_plugin_guard::net::Policy;
 use zgx_script::{FetchPolicy, Url};
 
 #[derive(Clone, Default)]

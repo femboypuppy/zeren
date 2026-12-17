@@ -347,7 +347,7 @@ return ui.component(function(props: Props): Node
 			relative = true,
 			items = "center",
 			justify = "center",
-			rounded = "$zeron.icon_button.radius",
+			rounded = "$zeren.icon_button.radius",
 			bg = "#00000000",
 			color = function()
 				return if shown() then "$text.primary" else "$text.tertiary"
@@ -741,7 +741,7 @@ return ui.component(function(props: Props): Node
 						return `{it.model.value}/{it.option.id}`
 					end,
 					w_full = true,
-					gap = "$zeron.list.gap",
+					gap = "$zeren.list.gap",
 				}),
 			}
 		),
@@ -868,7 +868,7 @@ return ui.component(function(props: Props): Node
 		open_with = props.open_with,
 		showing = props.showing,
 		head = ui.scroll_x {
-			theme = { zeron = { icon_button = { radius = corner } } },
+			theme = { zeren = { icon_button = { radius = corner } } },
 			w_full = true,
 			h = 36,
 			mt = if bottom_up then ui.raw(-4, "the tab bar meets the rule") else nil,
@@ -878,7 +878,7 @@ return ui.component(function(props: Props): Node
 			wheel_across = true,
 			ui.row {
 				h = 36,
-				gap = "$zeron.space.hair",
+				gap = "$zeren.space.hair",
 				items = if bottom_up then "end" else "start",
 				starred_tab,
 				agent_tabs,
@@ -886,8 +886,8 @@ return ui.component(function(props: Props): Node
 		},
 		extra = ui.column {
 			w_full = true,
-			gap = "$zeron.list.gap",
-			theme = { radius = { md = corner, sm = control.nest(corner, "$zeron.space.hair") } },
+			gap = "$zeren.list.gap",
+			theme = { radius = { md = corner, sm = control.nest(corner, "$zeren.space.hair") } },
 			table.unpack(foot),
 		},
 		extra_when = function(): boolean

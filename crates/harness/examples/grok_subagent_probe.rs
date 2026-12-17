@@ -1,7 +1,7 @@
 use futures::StreamExt;
 use tokio::sync::{mpsc, oneshot};
-use zeron_harness::{AcpHarness, CancellationToken, Harness, RunControls};
-use zeron_proto::{AgentEvent, RunRequest, SandboxLevel, UserInputAnswer};
+use zeren_harness::{AcpHarness, CancellationToken, Harness, RunControls};
+use zeren_proto::{AgentEvent, RunRequest, SandboxLevel, UserInputAnswer};
 
 #[tokio::main]
 async fn main() {
@@ -46,7 +46,7 @@ async fn main() {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         attachments: Vec::new(),
         worktree: None,
         resume: None,

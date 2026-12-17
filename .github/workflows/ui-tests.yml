@@ -16,7 +16,7 @@ permissions:
 
 env:
   NEXTEST_PROFILE: ${{ github.event_name == 'schedule' && 'default' || 'ci' }}
-  ZERON_STRESS_ROUNDS: ${{ github.event_name == 'schedule' && '100' || '14' }}
+  ZEREN_STRESS_ROUNDS: ${{ github.event_name == 'schedule' && '100' || '14' }}
 
 jobs:
   core-tests:
@@ -37,7 +37,7 @@ jobs:
         run: scripts/ci/test-core.sh
       - name: Seed full workspace check cache
         if: github.ref == 'refs/heads/main'
-        run: cargo check --locked --workspace --features zeron-harness/native-fixture
+        run: cargo check --locked --workspace --features zeren-harness/native-fixture
       - name: Compiler cache stats
         if: always()
         run: sccache --show-stats || true

@@ -28,7 +28,7 @@ local function epoch(iso: string?): number?
 	return days * 86400 + (tonumber(h) :: number) * 3600 + (tonumber(mi) :: number) * 60 + (tonumber(s) :: number)
 end
 
-return function(zeron: any, pulls: any)
+return function(zeren: any, pulls: any)
 	local M = {}
 	local known: { [string]: any } = {}
 	local cells: { [string]: any } = {}
@@ -156,7 +156,7 @@ return function(zeron: any, pulls: any)
 	end
 
 	local function engine_of(id: string): any
-		local ok, all = pcall(zeron.github.heard)
+		local ok, all = pcall(zeren.github.heard)
 		local e = ok and type(all) == "table" and all[id] or nil
 		return if type(e) == "table" then e else nil
 	end
@@ -237,7 +237,7 @@ return function(zeron: any, pulls: any)
 
 	local looking: { [string]: boolean } = {}
 	local function lookup(id: string, s: any, start: boolean): string
-		local project = if s.project then zeron.context_of("project", s.project) else nil
+		local project = if s.project then zeren.context_of("project", s.project) else nil
 		for _, f in { s.cwd, project and project.path } do
 			if type(f) == "string" and f ~= "" and repos[f] ~= false then
 				if repos[f] then
@@ -276,7 +276,7 @@ return function(zeron: any, pulls: any)
 		local lookups = 0
 		local later = false
 		local unknown: { [string]: any } = {}
-		for id, s in zeron.sessions() do
+		for id, s in zeren.sessions() do
 			local branch = branch_of(s)
 			local period = branch and every(id, s, now)
 			if not branch or not period then
@@ -368,7 +368,7 @@ return function(zeron: any, pulls: any)
 	end)
 	ui.command {
 		id = "refresh",
-		title = zeron.s("command.refresh"),
+		title = zeren.s("command.refresh"),
 		run = function()
 			table.clear(asked_at)
 			resume_at = 0
@@ -378,8 +378,8 @@ return function(zeron: any, pulls: any)
 	local shape: { [string]: string } = {}
 	ui.effect(function()
 		local moved = false
-		for id in zeron.sessions() do
-			local s = zeron.context_of("session", id) or {}
+		for id in zeren.sessions() do
+			local s = zeren.context_of("session", id) or {}
 			local b = `{branch_of(s) or ""}|{s.status or ""}`
 			if shape[id] ~= b then
 				shape[id] = b
@@ -403,7 +403,7 @@ return function(zeron: any, pulls: any)
 			soon()
 		end
 		local mine = cell(session)
-		local ok, theirs = pcall(zeron.github.watch_pr, session)
+		local ok, theirs = pcall(zeren.github.watch_pr, session)
 		local engine: (() -> any)? = if ok and type(theirs) == "function" then theirs :: any else nil
 		return function(): any
 			local m = mine:get()

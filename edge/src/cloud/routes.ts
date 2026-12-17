@@ -162,11 +162,11 @@ const billingDonePage = (url: URL): Response => {
   const result = url.searchParams.get("result");
   const [title, body] =
     result === "success"
-      ? ["You're all set", "Your purchase is complete. Head back to Zeron — your credits are on their way."]
+      ? ["You're all set", "Your purchase is complete. Head back to Zeren — your credits are on their way."]
       : result === "canceled"
-        ? ["Checkout canceled", "Nothing was charged. You can head back to Zeron."]
-        : ["Done", "You can head back to Zeron."];
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Zeron</title>
+        ? ["Checkout canceled", "Nothing was charged. You can head back to Zeren."]
+        : ["Done", "You can head back to Zeren."];
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Zeren</title>
 <style>:root{color-scheme:light dark}body{margin:0;min-height:100vh;display:grid;place-items:center;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Inter",system-ui,sans-serif;background:#0d0d0f;color:#ededef}
 @media (prefers-color-scheme:light){body{background:#f7f7f8;color:#18181b}.card{background:#fff;border-color:#e4e4e7}p{color:#52525b}}
 .card{max-width:380px;padding:40px 32px;border:1px solid #27272a;border-radius:14px;background:#161618;text-align:center}

@@ -416,7 +416,7 @@ async fn dial(url: &str, token: Option<&str>) -> Result<RpcClient, DialError> {
             HeaderValue::from_str(&format!("Bearer {token}")).map_err(|_| DialError::Malformed)?;
         request.headers_mut().insert(header::AUTHORIZATION, value);
     }
-    if let Some(chat) = std::env::var("ZERON_CHAT_ID").ok().filter(|c| !c.is_empty())
+    if let Some(chat) = std::env::var("ZEREN_CHAT_ID").ok().filter(|c| !c.is_empty())
         && let Ok(value) = HeaderValue::from_str(&chat)
     {
         request.headers_mut().insert(crate::ipc_auth::CHAT_HEADER, value);

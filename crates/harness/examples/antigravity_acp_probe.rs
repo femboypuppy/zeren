@@ -5,8 +5,8 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
 #[tokio::main]
 async fn main() {
-    use zeron_harness::Harness;
-    let harness = zeron_harness::AcpHarness::antigravity();
+    use zeren_harness::Harness;
+    let harness = zeren_harness::AcpHarness::antigravity();
     println!("installed: {}", harness.installed());
     if std::env::args().any(|arg| arg == "--detect-only") {
         return;
@@ -21,7 +21,7 @@ async fn main() {
         }
         return;
     }
-    let (server, args) = zeron_harness::AcpHarness::antigravity()
+    let (server, args) = zeren_harness::AcpHarness::antigravity()
         .resolve_program(true)
         .await
         .expect("install or resolve server");
@@ -79,7 +79,7 @@ async fn main() {
 
     let init = call("initialize", json!({
         "protocolVersion": 1,
-        "clientInfo": { "name": "zeron-probe", "version": "0" },
+        "clientInfo": { "name": "zeren-probe", "version": "0" },
         "clientCapabilities": { "fs": { "readTextFile": false, "writeTextFile": false }, "terminal": false },
     }))
     .await;

@@ -82,19 +82,19 @@ local function skip(list: { any })
 	}
 end
 
-local function zeron_here(): any?
+local function zeren_here(): any?
 	local a: any = about:get()
 	if not a then
 		return nil
 	end
 	if a.moved_on_to then
 		return {
-			id = "here:zeron",
+			id = "here:zeren",
 			device = "",
 			device_name = "",
 			here = true,
 			connected = true,
-			kind = "zeron",
+			kind = "zeren",
 			installed = a.app_version,
 			latest = a.moved_on_to,
 			phase = "ready",
@@ -110,12 +110,12 @@ local function zeron_here(): any?
 		return nil
 	end
 	local row: any = {
-		id = "here:zeron",
+		id = "here:zeren",
 		device = "",
 		device_name = "",
 		here = true,
 		connected = true,
-		kind = "zeron",
+		kind = "zeren",
 		installed = a.app_version,
 		latest = a.flow_version or a.latest,
 		phase = if flow == "downloading"
@@ -143,7 +143,7 @@ local rows = ui.computed(function(): { any }
 			table.insert(out, r)
 		end
 	end
-	local here = zeron_here()
+	local here = zeren_here()
 	if here then
 		add(here)
 	end
@@ -162,7 +162,7 @@ local marks = ui.computed(function(): { any }
 	local out: { any } = {}
 	local seen: { [string]: boolean } = {}
 	for _, r in rows:get() do
-		local what = if r.kind == "zeron" then "zeron" else r.harness or r.id
+		local what = if r.kind == "zeren" then "zeren" else r.harness or r.id
 		if not seen[what] then
 			seen[what] = true
 			table.insert(out, r)
@@ -197,9 +197,9 @@ local function state(): string
 end
 
 local function mark_of(r: any, size: number, bare: boolean?): Node
-	if r.kind == "zeron" then
+	if r.kind == "zeren" then
 		if bare then
-			return ui.svg { src = "assets/icons/zeron-mark.svg", w = size, h = size, shrink = 0 }
+			return ui.svg { src = "assets/icons/zeren-mark.svg", w = size, h = size, shrink = 0 }
 		end
 		return ui.row {
 			w = size,
@@ -208,11 +208,11 @@ local function mark_of(r: any, size: number, bare: boolean?): Node
 			items = "center",
 			justify = "center",
 			rounded = ui.raw(size * 0.25, "as a mark's tile"),
-			bg = "$zeron.mark.bg",
+			bg = "$zeren.mark.bg",
 			border = 1,
-			border_color = "$zeron.mark.border",
+			border_color = "$zeren.mark.border",
 			shadow = "$shadow.sm",
-			ui.svg { src = "assets/icons/zeron-mark.svg", w = size * 0.62, h = size * 0.62, shrink = 0 },
+			ui.svg { src = "assets/icons/zeren-mark.svg", w = size * 0.62, h = size * 0.62, shrink = 0 },
 		}
 	end
 	return ds.AgentMark {
@@ -226,7 +226,7 @@ local function mark_of(r: any, size: number, bare: boolean?): Node
 end
 
 local function name_of(r: any): string
-	return if r.kind == "zeron" then "Zeron" else r.name or ""
+	return if r.kind == "zeren" then "Zeren" else r.name or ""
 end
 
 local function running_on(device: string, here: boolean): number
@@ -271,7 +271,7 @@ local function line_of(r: any): string
 		then `{r.installed} → {r.latest}`
 		elseif r.latest then locale.s("shell.updates.version", { version = r.latest })
 		else locale.s("shell.updates.available")
-	if r.kind == "zeron" and not r.here then
+	if r.kind == "zeren" and not r.here then
 		if r.why_not then
 			return r.why_not
 		end
@@ -289,7 +289,7 @@ end
 local function label_of(r: any): string
 	local a = r.action
 	if a == "update" then
-		if r.kind == "zeron" and not r.here and running_on(r.device, false) > 0 then
+		if r.kind == "zeren" and not r.here and running_on(r.device, false) > 0 then
 			return locale.s("shell.updates.update_anyway")
 		end
 		return locale.s("shell.updates.update")
@@ -331,7 +331,7 @@ local function act(r: any, close: () -> ())
 		return
 	end
 	local name = name_of(r)
-	if r.kind == "zeron" and r.here then
+	if r.kind == "zeren" and r.here then
 		if a == "restart" then
 			local about_now: any = about:peek()
 			asked_this_run = true
@@ -342,8 +342,8 @@ local function act(r: any, close: () -> ())
 			restarted_from:set(nil)
 			failed(name, err)
 		end)
-	elseif r.kind == "zeron" then
-		ui.call("updates.apply_zeron", { device = r.device }):after(function() end, function(err: any)
+	elseif r.kind == "zeren" then
+		ui.call("updates.apply_zeren", { device = r.device }):after(function() end, function(err: any)
 			failed(name, err)
 		end)
 	else
@@ -460,14 +460,14 @@ local function signature(): string
 			r.installed or "",
 			r.latest or "",
 			tostring(r.connected),
-			tostring(if r.kind == "zeron" and not r.here then running_on(r.device, false) else 0),
+			tostring(if r.kind == "zeren" and not r.here then running_on(r.device, false) else 0),
 		}, "\0"))
 	end
 	return table.concat(parts, "\n")
 end
 
 local function plan(list: { any }): any
-	local out: any = { agents = {}, zerons = {}, here = nil, chats = 0, skipped = {} }
+	local out: any = { agents = {}, zerens = {}, here = nil, chats = 0, skipped = {} }
 	for _, r in list do
 		local go = r.connected and r.action == "update"
 		if go and r.kind == "agent" then
@@ -475,13 +475,13 @@ local function plan(list: { any }): any
 		elseif go and r.here then
 			out.here = r
 		elseif go then
-			table.insert(out.zerons, r)
+			table.insert(out.zerens, r)
 			out.chats += running_on(r.device, false)
 		elseif r.phase == "available" and not r.connected then
 			table.insert(out.skipped, { r = r, why = locale.s("shell.updates.offline") })
 		elseif r.phase == "available" and r.action == "steps" then
 			table.insert(out.skipped, { r = r, why = locale.s("shell.updates.manual") })
-		elseif r.phase == "available" and r.kind == "zeron" and (r.action == nil or r.action == "copy") then
+		elseif r.phase == "available" and r.kind == "zeren" and (r.action == nil or r.action == "copy") then
 			table.insert(out.skipped, { r = r, why = r.why_not or locale.s("shell.updates.on_that_device") })
 		end
 	end
@@ -494,7 +494,7 @@ local function update_all()
 	for _, r in p.agents do
 		act(r, close)
 	end
-	for _, r in p.zerons do
+	for _, r in p.zerens do
 		act(r, close)
 	end
 	if p.here then
@@ -504,7 +504,7 @@ end
 
 local function can_update_all(): boolean
 	local p = plan(rows:get())
-	return #p.agents + #p.zerons + (if p.here then 1 else 0) > 1
+	return #p.agents + #p.zerens + (if p.here then 1 else 0) > 1
 end
 
 local function review_row(r: any, side: string, out: boolean?): Node
@@ -557,7 +557,7 @@ end
 local function review_list(): Node
 	local p = plan(rows:peek())
 	local going: { any } = {}
-	for _, list in { p.agents, p.zerons } do
+	for _, list in { p.agents, p.zerens } do
 		for _, r in list do
 			table.insert(going, r)
 		end
@@ -624,9 +624,9 @@ local function review(open: any): Node
 		title = ui.t("shell.updates.all_title"),
 		body = function(): string
 			local p = plan(rows:get())
-			local n = #p.agents + #p.zerons + (if p.here then 1 else 0)
+			local n = #p.agents + #p.zerens + (if p.here then 1 else 0)
 			local devices: { [string]: boolean } = {}
-			for _, list in { p.agents, p.zerons } do
+			for _, list in { p.agents, p.zerens } do
 				for _, r in list do
 					devices[if r.here then "" else r.device] = true
 				end
@@ -783,8 +783,8 @@ local function tile(at: number): Node
 		w = TILE,
 		h = TILE,
 		if behind
-			then ui.svg { src = CRESCENT, tint = "$zeron.mark.bg", absolute = true, left = 0, top = 0, w = TILE, h = TILE }
-			else ui.div { absolute = true, left = 0, top = 0, w = TILE, h = TILE, rounded = "$radius.full", bg = "$zeron.mark.bg" },
+			then ui.svg { src = CRESCENT, tint = "$zeren.mark.bg", absolute = true, left = 0, top = 0, w = TILE, h = TILE }
+			else ui.div { absolute = true, left = 0, top = 0, w = TILE, h = TILE, rounded = "$radius.full", bg = "$zeren.mark.bg" },
 		ui.row {
 			id = `updates-mark-{at}-glyph`,
 			absolute = true,
@@ -840,7 +840,7 @@ M.Button = ui.component(function(): Node
 			pointer_events = "auto",
 			bg = function(): string
 				if open:get() then
-					return "$zeron.selected.flat.bg"
+					return "$zeren.selected.flat.bg"
 				end
 				return if hovered:get() then "$hover" else "#00000000"
 			end,

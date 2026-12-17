@@ -546,7 +546,7 @@ function M.float_inset(): number
 	return control.nest(FLOAT_CORNER, 1, "$radius.md")
 end
 function M.float_head(): number
-	return (ui.theme.get("zeron.icon_button.lg") :: number? or 28) + 2 * M.float_inset()
+	return (ui.theme.get("zeren.icon_button.lg") :: number? or 28) + 2 * M.float_inset()
 end
 M.FLOAT_CORNER = FLOAT_CORNER
 
@@ -1787,7 +1787,7 @@ local function component(props: Props): Node
 					end
 					local p = node.parent
 					local x = PAD + INSET + level * INDENT + CHEV / 2
-					local ink = if p == here then "$zeron.files.guide" else "$zeron.tree"
+					local ink = if p == here then "$zeren.files.guide" else "$zeren.tree"
 					local lastk = last_kid(i)
 					if i == id then
 						if lastk then
@@ -1819,7 +1819,7 @@ local function component(props: Props): Node
 			end
 			local st = if n.dir then nil else n.status
 			if st then
-				return `$zeron.git.{st}`
+				return `$zeren.git.{st}`
 			end
 			return if strong() then "$text.primary" else "$text.secondary"
 		end
@@ -1835,7 +1835,7 @@ local function component(props: Props): Node
 			local function flush()
 				if run ~= "" then
 					spans[#spans + 1] = if run_on
-						then ui.span { run, literal = true, color = "$zeron.match.ink", bg = "$zeron.match.wash", weight = MATCH_WEIGHT }
+						then ui.span { run, literal = true, color = "$zeren.match.ink", bg = "$zeren.match.wash", weight = MATCH_WEIGHT }
 						else ui.span { run, literal = true }
 				end
 				run = ""
@@ -1893,7 +1893,7 @@ local function component(props: Props): Node
 				items = "center",
 				justify = "center",
 				tooltip = locale.s(HOLDS[r]),
-				ui.div { w = 6, h = 6, rounded = "$radius.full", bg = `$zeron.git.{r}`, opacity = 0.9 },
+				ui.div { w = 6, h = 6, rounded = "$radius.full", bg = `$zeren.git.{r}`, opacity = 0.9 },
 			}
 		end
 		local st = n.status
@@ -1908,7 +1908,7 @@ local function component(props: Props): Node
 			align = "center",
 			text_size = "$font.size.xs",
 			weight = "$font.weight.semibold",
-			color = `$zeron.git.{st}`,
+			color = `$zeren.git.{st}`,
 			tabular = true,
 		}
 	end
@@ -2068,16 +2068,16 @@ local function component(props: Props): Node
 			end,
 			bg = function(): string
 				if drop_at:get() == id then
-					return "$zeron.files.drop"
+					return "$zeren.files.drop"
 				end
 				if sel() then
-					return if focused:get() then "$zeron.selected.flat.bg" else "$hover"
+					return if focused:get() then "$zeren.selected.flat.bg" else "$hover"
 				end
 				if active:get() == n.path then
 					return "$hover"
 				end
 				if in_drop(id) then
-					return "$zeron.files.drop"
+					return "$zeren.files.drop"
 				end
 				return if hovered:get() then "$hover" else "#00000000"
 			end,
@@ -2091,7 +2091,7 @@ local function component(props: Props): Node
 			top = 0,
 			h = ROW,
 			items = "center",
-			gap = "$zeron.space.tight",
+			gap = "$zeren.space.tight",
 			opacity = if n.ignored then 0.5 else 1,
 			ui.row {
 				shrink = 0,
@@ -2201,7 +2201,7 @@ local function component(props: Props): Node
 				local card: ContainerProps = {
 					h = ROW,
 					px = "$space.2",
-					gap = "$zeron.space.tight",
+					gap = "$zeren.space.tight",
 					items = "center",
 					rounded = "$radius.md",
 					FileIcon { name = first.name, dir = first.dir, size = ICON },
@@ -2389,7 +2389,7 @@ local function component(props: Props): Node
 				top = 0,
 				h = ROW,
 				items = "center",
-				gap = "$zeron.space.tight",
+				gap = "$zeren.space.tight",
 				ui.row {
 					shrink = 0,
 					items = "center",
@@ -2584,13 +2584,13 @@ local function component(props: Props): Node
 		ui.row {
 			grow = 1,
 			min_w = 0,
-			h = if as_band then "$zeron.icon_button.lg" else nil,
+			h = if as_band then "$zeren.icon_button.lg" else nil,
 			h_full = if as_band then nil else true,
 			px = "$space.2",
 			gap = "$space.2",
 			items = "center",
 			rounded = if as_band then ui.raw(control.nest(if floating then FLOAT_CORNER else "$radius.xl", 1, BAND_ROOM), "concentric with the pane: its corner less its edge and the band's room") else "$radius.md",
-			bg = "$zeron.secondary.bg",
+			bg = "$zeren.secondary.bg",
 			color = "$text.tertiary",
 			Icon { name = "search", size = 14 },
 			ui.input(EditorMenu.on({
@@ -2669,7 +2669,7 @@ local function component(props: Props): Node
 		},
 		ui.row {
 			hook = if props.hooks then props.hooks.tools else nil,
-			gap = "$zeron.space.hair",
+			gap = "$zeren.space.hair",
 			items = "center",
 			shrink = 0,
 			tool("ds.file_tree.show_ignored_files", function(): Icon.Name
@@ -2714,9 +2714,9 @@ local function component(props: Props): Node
 			h = 24,
 			px = "$space.2",
 			rounded = "$radius.lg",
-			bg = "$zeron.secondary.bg",
-			hover = { bg = "$zeron.secondary.hover" },
-			active = { bg = "$zeron.secondary.active" },
+			bg = "$zeren.secondary.bg",
+			hover = { bg = "$zeren.secondary.hover" },
+			active = { bg = "$zeren.secondary.active" },
 			on_click = function()
 				filter:set("")
 			end,
@@ -2742,7 +2742,7 @@ local function component(props: Props): Node
 		px = "$space.2",
 		py = "$space.1",
 		rounded = "$radius.sm",
-		bg = "$zeron.menu.solid",
+		bg = "$zeren.menu.solid",
 		border = 1,
 		border_color = "$danger",
 		shadow = "$shadow.md",

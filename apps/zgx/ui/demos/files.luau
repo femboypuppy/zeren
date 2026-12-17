@@ -352,7 +352,7 @@ return {
 					self = "start",
 					h_full = true,
 					rounded = "$radius.xl",
-					theme = { zeron = { icon_button = { radius = control.nest("$radius.xl", 1, 6) } } },
+					theme = { zeren = { icon_button = { radius = control.nest("$radius.xl", 1, 6) } } },
 					border = 1,
 					border_color = "$border.subtle",
 					bg = "$surface.base",

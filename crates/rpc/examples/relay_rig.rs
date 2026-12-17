@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use zeron_rpc::{RpcClient, connect_ipc, methods};
+use zeren_rpc::{RpcClient, connect_ipc, methods};
 
 fn fail(message: &str) -> ! {
     eprintln!("FAIL: {message}");
@@ -24,12 +24,12 @@ async fn watch<T>(
     }
 }
 
-async fn transcript(client: &RpcClient, chat: &str) -> Vec<zeron_doc::SessionMessageEntry> {
+async fn transcript(client: &RpcClient, chat: &str) -> Vec<zeren_doc::SessionMessageEntry> {
     let mut entries = Vec::new();
     let params = serde_json::json!({ "chatId": chat });
     watch(client, methods::WATCH_DOC_MESSAGES, params, |item| {
-        let frame: zeron_doc::TranscriptFrame = serde_json::from_value(item.clone()).ok()?;
-        zeron_doc::apply_transcript_frame(&mut entries, frame).ok()?;
+        let frame: zeren_doc::TranscriptFrame = serde_json::from_value(item.clone()).ok()?;
+        zeren_doc::apply_transcript_frame(&mut entries, frame).ok()?;
         Some(())
     })
     .await;
@@ -132,8 +132,8 @@ async fn main() {
             let done = entries
                 .iter()
                 .filter(|entry| {
-                    entry.role == zeron_doc::MessageRole::Assistant
-                        && entry.status == Some(zeron_doc::MessageStatus::Complete)
+                    entry.role == zeren_doc::MessageRole::Assistant
+                        && entry.status == Some(zeren_doc::MessageStatus::Complete)
                 })
                 .count();
             println!("{done}");

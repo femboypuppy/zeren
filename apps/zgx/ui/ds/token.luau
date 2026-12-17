@@ -11,11 +11,11 @@ local function made(name: string, value: any): any
 end
 
 function M.file(path: string?): string?
-	return made("zeron.file_token", path)
+	return made("zeren.file_token", path)
 end
 
 function M.block(value: any): string?
-	return made("zeron.block_token", value)
+	return made("zeren.block_token", value)
 end
 
 return M

@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = 'Stop'
 if (-not $ReleasesUrl.StartsWith('https://')) { throw 'Release feed must use HTTPS' }
 if ($ZgxVersion -and -not (Test-Path -LiteralPath $ZgxEngine -PathType Leaf)) {
-    throw "-ZgxEngine: the engine's zeron.exe"
+    throw "-ZgxEngine: the engine's zeren.exe"
 }
 $beta = $ZgxVersion -match '-beta\.\d+$'
 
@@ -40,7 +40,7 @@ function Get-WindowsPackageArch([string]$Path) {
     }
 }
 
-function Get-ZeronVersion([string]$Path) {
+function Get-ZerenVersion([string]$Path) {
     $probe = [Diagnostics.ProcessStartInfo]::new()
     $probe.FileName = $Path
     $probe.Arguments = '--version'
@@ -56,7 +56,7 @@ function Get-ZeronVersion([string]$Path) {
             $process.Kill()
             throw 'Executable version probe timed out'
         }
-        $versionMatch = [regex]::Match($stdout.Result.Trim(), '\Azeron (\d+\.\d+\.\d+(?:-beta\.\d+)?)\z')
+        $versionMatch = [regex]::Match($stdout.Result.Trim(), '\Azeren (\d+\.\d+\.\d+(?:-beta\.\d+)?)\z')
         if ($process.ExitCode -ne 0 -or -not $versionMatch.Success) {
             throw "Cannot read executable version: $($stderr.Result)"
         }
@@ -64,7 +64,7 @@ function Get-ZeronVersion([string]$Path) {
     } finally { $process.Dispose() }
 }
 
-function Get-ZeronBuiltinPluginsDigest([string]$Path) {
+function Get-ZerenBuiltinPluginsDigest([string]$Path) {
     $probe = [Diagnostics.ProcessStartInfo]::new()
     $probe.FileName = $Path
     $probe.Arguments = '--builtin-plugins-digest'
@@ -92,7 +92,7 @@ function Get-StagedBuiltinsDigest($BuiltinsSha256) {
     $ms = [IO.MemoryStream]::new()
     try {
         $utf8 = [Text.Encoding]::UTF8
-        $header = $utf8.GetBytes("zeron-builtins-v1`n")
+        $header = $utf8.GetBytes("zeren-builtins-v1`n")
         $ms.Write($header, 0, $header.Length)
         [string[]]$pluginIds = @($BuiltinsSha256.Keys)
         [Array]::Sort($pluginIds, [StringComparer]::Ordinal)
@@ -146,23 +146,23 @@ function Copy-BuiltinPlugins([string]$From, [string]$To) {
 Push-Location $root
 try {
     if ($ZgxVersion) {
-        $env:ZERON_BETA_VERSION = $ZgxVersion
+        $env:ZEREN_BETA_VERSION = $ZgxVersion
         Push-Location (Join-Path $root 'apps/zgx')
         try {
             cargo build --release --locked --features beta --manifest-path Cargo.toml --target-dir target
         } finally { Pop-Location }
         if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
-        $built = (Resolve-Path -LiteralPath './apps/zgx/target/release/zeron-zgx.exe').Path
+        $built = (Resolve-Path -LiteralPath './apps/zgx/target/release/zeren-zgx.exe').Path
     } else {
         $env:LUAU_CXXFLAGS = '-DNDEBUG'
-        cargo build --release --locked -p zeron
+        cargo build --release --locked -p zeren
         if ($LASTEXITCODE -ne 0) { throw 'Windows build failed' }
-        $built = (Resolve-Path -LiteralPath './target/release/zeron.exe').Path
+        $built = (Resolve-Path -LiteralPath './target/release/zeren.exe').Path
     }
-    $version = Get-ZeronVersion $built
+    $version = Get-ZerenVersion $built
     if ($ZgxVersion) {
         if ($version -ne $ZgxVersion) { throw "$built isn't the $ZgxVersion app (it says $version)" }
-        $stagingMarks = 'staging\.zeron\.sh|zeron-edge-staging|client_01KWD0E9SYPV2WE4QN9TP9DP0W'
+        $stagingMarks = 'staging\.zeren\.sh|zeren-edge-staging|client_01KWD0E9SYPV2WE4QN9TP9DP0W'
         $engineBuiltinsDigest = $null
         foreach ($binary in @($built, $ZgxEngine)) {
             $text = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes($binary))
@@ -173,8 +173,8 @@ try {
             if ($binary -eq $ZgxEngine -and -not $text.Contains('Multi-device controller for coding agents')) {
                 throw 'The engine predates the shared command line'
             }
-            if ($binary -eq $ZgxEngine -and ($text.Contains('--builtin-plugins-digest') -or $text.Contains('zeron-builtins-v1'))) {
-                $engineBuiltinsDigest = Get-ZeronBuiltinPluginsDigest $ZgxEngine
+            if ($binary -eq $ZgxEngine -and ($text.Contains('--builtin-plugins-digest') -or $text.Contains('zeren-builtins-v1'))) {
+                $engineBuiltinsDigest = Get-ZerenBuiltinPluginsDigest $ZgxEngine
             }
         }
         $text = $null
@@ -187,11 +187,11 @@ try {
     $engineText = $null
     $out = Join-Path $root 'target/package'
     $arch = Get-WindowsPackageArch $built
-    $stage = Join-Path $out "zeron-$version-windows-$arch"
+    $stage = Join-Path $out "zeren-$version-windows-$arch"
     if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
-    Copy-Item -LiteralPath $built -Destination (Join-Path $stage 'zeron.exe')
-    @{ releases_url = $ReleasesUrl } | ConvertTo-Json | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $stage 'zeron-update.json')
+    Copy-Item -LiteralPath $built -Destination (Join-Path $stage 'zeren.exe')
+    @{ releases_url = $ReleasesUrl } | ConvertTo-Json | Set-Content -Encoding utf8NoBOM -LiteralPath (Join-Path $stage 'zeren-update.json')
     Copy-Item -LiteralPath 'LICENSE','THIRD_PARTY_NOTICES.md' -Destination $stage
     $licenses = Join-Path $stage 'licenses/fonts'
     New-Item -ItemType Directory -Force -Path $licenses | Out-Null
@@ -204,12 +204,12 @@ try {
         Copy-BuiltinPlugins 'apps/zgx/plugins-builtin' (Join-Path $files 'plugins-builtin')
         # Each ships the canonical SDK, as scripts/package-zgx-macos.sh.
         foreach ($dir in Get-ChildItem -Directory -LiteralPath (Join-Path $files 'plugins-builtin')) {
-            Copy-Item -LiteralPath 'apps/zgx/plugins-sdk/zeron.luau' -Destination (Join-Path $dir.FullName 'zeron.luau') -Force
+            Copy-Item -LiteralPath 'apps/zgx/plugins-sdk/zeren.luau' -Destination (Join-Path $dir.FullName 'zeren.luau') -Force
         }
         New-Item -ItemType Directory -Force -Path (Join-Path $files 'engine') | Out-Null
-        Copy-Item -LiteralPath $ZgxEngine -Destination (Join-Path $files 'engine/zeron.exe')
-        $engineVersion = Get-ZeronVersion $ZgxEngine
-        $engineSha256 = (Get-FileHash -LiteralPath (Join-Path $files 'engine/zeron.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
+        Copy-Item -LiteralPath $ZgxEngine -Destination (Join-Path $files 'engine/zeren.exe')
+        $engineVersion = Get-ZerenVersion $ZgxEngine
+        $engineSha256 = (Get-FileHash -LiteralPath (Join-Path $files 'engine/zeren.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
         $uiRoot = ((Resolve-Path -LiteralPath (Join-Path $files 'ui')).Path).TrimEnd('\', '/')
         $uiFiles = @()
         $uiSha256 = [ordered]@{}
@@ -244,7 +244,7 @@ try {
         if ($engineBuiltinsDigest) {
             $stagedBuiltinsDigest = Get-StagedBuiltinsDigest $builtinsSha256
             if ($stagedBuiltinsDigest -ne $engineBuiltinsDigest) {
-                throw "Built-in plugins digest mismatch: $ZgxEngine embeds $engineBuiltinsDigest, but staged package-manifest.json hashes to $stagedBuiltinsDigest. Supply a matching -ZgxEngine or rebuild zeron.exe from this checkout."
+                throw "Built-in plugins digest mismatch: $ZgxEngine embeds $engineBuiltinsDigest, but staged package-manifest.json hashes to $stagedBuiltinsDigest. Supply a matching -ZgxEngine or rebuild zeren.exe from this checkout."
             }
         }
         Copy-Item -Path 'apps/zgx/fonts/*-OFL.txt' -Destination $licenses
@@ -269,14 +269,14 @@ try {
             [IO.Compression.ZipFile]::ExtractToDirectory($zipPath, $verifyDir)
             $extractedRoot = Join-Path $verifyDir "beta/$version"
             $manifestPath = Join-Path $extractedRoot 'package-manifest.json'
-            if (-not (Test-Path -LiteralPath (Join-Path $verifyDir 'zeron.exe') -PathType Leaf)) { throw 'ZIP missing zeron.exe' }
-            if (-not (Test-Path -LiteralPath (Join-Path $verifyDir 'zeron-update.json') -PathType Leaf)) { throw 'ZIP missing zeron-update.json' }
-            if (-not (Test-Path -LiteralPath (Join-Path $extractedRoot 'engine/zeron.exe') -PathType Leaf)) { throw 'ZIP missing engine/zeron.exe' }
+            if (-not (Test-Path -LiteralPath (Join-Path $verifyDir 'zeren.exe') -PathType Leaf)) { throw 'ZIP missing zeren.exe' }
+            if (-not (Test-Path -LiteralPath (Join-Path $verifyDir 'zeren-update.json') -PathType Leaf)) { throw 'ZIP missing zeren-update.json' }
+            if (-not (Test-Path -LiteralPath (Join-Path $extractedRoot 'engine/zeren.exe') -PathType Leaf)) { throw 'ZIP missing engine/zeren.exe' }
             if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) { throw 'ZIP missing package-manifest.json' }
             $manifest = Get-Content -Raw -LiteralPath $manifestPath | ConvertFrom-Json
-            $extEngineSha = (Get-FileHash -LiteralPath (Join-Path $extractedRoot 'engine/zeron.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
+            $extEngineSha = (Get-FileHash -LiteralPath (Join-Path $extractedRoot 'engine/zeren.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
             if ($extEngineSha -ne $manifest.engine_sha256) {
-                throw 'Extracted ZIP engine/zeron.exe SHA-256 does not match package-manifest.json'
+                throw 'Extracted ZIP engine/zeren.exe SHA-256 does not match package-manifest.json'
             }
             $extUiRoot = ((Resolve-Path -LiteralPath (Join-Path $extractedRoot 'ui')).Path).TrimEnd('\', '/')
             $extUi = @(Get-ChildItem -File -Force -Recurse -LiteralPath $extUiRoot | ForEach-Object {
@@ -330,9 +330,9 @@ try {
     & $iscc /Qp "/DAppVersion=$version" "/DArch=$arch" @zgxDefines `
         "/DPackageDir=$([IO.Path]::GetFullPath($stage))" `
         "/DOutputDir=$([IO.Path]::GetFullPath($out))" `
-        ([IO.Path]::GetFullPath((Join-Path $root 'dist/windows/zeron.iss')))
+        ([IO.Path]::GetFullPath((Join-Path $root 'dist/windows/zeren.iss')))
     if ($LASTEXITCODE -ne 0) { throw 'Installer build failed' }
-    $setup = Join-Path $out "zeron-$version-windows-$arch-setup.exe"
+    $setup = Join-Path $out "zeren-$version-windows-$arch-setup.exe"
     if (-not (Test-Path -LiteralPath $setup)) { throw "Installer not produced: $setup" }
     if (-not $beta) {
         $file = Split-Path "$stage.exe" -Leaf

@@ -47,7 +47,7 @@ local DEVICES: { ds.ComposerDevice } = {
 	{ value = "studio", label = "studio", offline = true },
 	{ value = "cloud", label = "Cloud", cloud = true },
 }
-local branch = ui.state("branch", "zeron/zgx-onboarding-design-system" :: string?)
+local branch = ui.state("branch", "zeren/zgx-onboarding-design-system" :: string?)
 local HARNESSES: { ds.Harness } = {
 	{ id = "claude", label = "Claude", mark = "claude" },
 	{ id = "codex", label = "Codex", mark = "openai" },
@@ -123,8 +123,8 @@ local options = ui.state("model_options", {} :: { [string]: string })
 local demo_effort = ui.state("demo_effort", "xhigh" :: string?)
 local BRANCHES: { Dropdown.Item } = {
 	{ value = "main", label = "main" },
-	{ value = "zeron/zgx-onboarding-design-system", label = "zeron/zgx-onboarding-design-system" },
-	{ value = "zeron/composer", label = "zeron/composer" },
+	{ value = "zeren/zgx-onboarding-design-system", label = "zeren/zgx-onboarding-design-system" },
+	{ value = "zeren/composer", label = "zeren/composer" },
 }
 
 local TITLEBAR, SIDEBAR_W = 40, 220
@@ -169,7 +169,7 @@ local GROUPS: { Group } = {
 						gap = "$space.6",
 						block(
 							"STYLES",
-							ds.Text { "Welcome to Zeron", style = "display" },
+							ds.Text { "Welcome to Zeren", style = "display" },
 							ds.Text { "Choose a look", style = "title" },
 							ds.Text { "Heading", style = "heading" },
 							ds.Text { "Body copy sits at thirteen points, in Geist.", style = "body" },
@@ -203,7 +203,7 @@ local GROUPS: { Group } = {
 					for _, step in STEPS do
 						table.insert(head, ui.text { step, w = SWATCH, shrink = 0, font = "$font.mono", text_size = "$font.size.xs", color = "$text.tertiary", align = "center" })
 					end
-					local rows: { Node } = { ui.row { gap = "$zeron.space.hair", table.unpack(head) } }
+					local rows: { Node } = { ui.row { gap = "$zeren.space.hair", table.unpack(head) } }
 					for _, hue in HUES do
 						local cells: { Node } = { ds.Text { hue, style = "caption", tone = "secondary", w = NAME, shrink = 0 } }
 						for _, step in STEPS do
@@ -216,9 +216,9 @@ local GROUPS: { Group } = {
 								tooltip = `palette.{hue}.{step}`,
 							})
 						end
-						table.insert(rows, ui.row { gap = "$zeron.space.hair", items = "center", table.unpack(cells) })
+						table.insert(rows, ui.row { gap = "$zeren.space.hair", items = "center", table.unpack(cells) })
 					end
-					return ui.column { gap = "$zeron.space.hair", table.unpack(rows) }
+					return ui.column { gap = "$zeren.space.hair", table.unpack(rows) }
 				end,
 			},
 			(function(): Page
@@ -467,7 +467,7 @@ local GROUPS: { Group } = {
 				id = "sidebar",
 				title = "App shell",
 				fill = true,
-				about = "The window as Zeron's: its title bar, its sidebar (grouped, sorted, your sections, dragged), a new chat over its wallpaper, a session's page, the composer travelling between them.",
+				about = "The window as Zeren's: its title bar, its sidebar (grouped, sorted, your sections, dragged), a new chat over its wallpaper, a session's page, the composer travelling between them.",
 				demo = function()
 					local compact = ui.persist("demo_sidebar_compact", true)
 					local collapsed = ui.state("demo_sidebar_collapsed", false)
@@ -477,12 +477,12 @@ local GROUPS: { Group } = {
 					}
 					local projects: { SidebarTypes.Project } = {
 						{
-							id = "zeron",
-							name = "Zeron",
-							src = "assets/favicons/zeron.png",
+							id = "zeren",
+							name = "Zeren",
+							src = "assets/favicons/zeren.png",
 							hue = "violet",
 							sessions = {
-								{ id = "s-onboarding", created = "2d", title = "Onboarding in zgx", status = "working", time = "now", agent = "claude", device = "MacBook Pro", branch = "zeron/zgx-onboarding", pr = { number = 1094, state = "draft", title = "zgx onboarding and design system" } },
+								{ id = "s-onboarding", created = "2d", title = "Onboarding in zgx", status = "working", time = "now", agent = "claude", device = "MacBook Pro", branch = "zeren/zgx-onboarding", pr = { number = 1094, state = "draft", title = "zgx onboarding and design system" } },
 								{ id = "s-rebase", created = "5h", title = "Which branch should this rebase onto?", status = "input", time = "4m", agent = "openai", device = "devbox", branch = "main" },
 								{ id = "s-presence", created = "1d", title = "Rename the presence room", status = "done", time = "12m", agent = "claude", device = "MacBook Pro", branch = "presence-rename", pr = { number = 1088, state = "merged", title = "Rename the presence room" } },
 								{ id = "s-flaky", created = "3d", title = "Fix the flaky local_first test", status = "failed", time = "1h", agent = "openai", device = "studio", branch = "fix/local-first" },
@@ -684,7 +684,7 @@ local GROUPS: { Group } = {
 					local page_ref = ui.ref()
 					local DOCK: SpringOptions = { stiffness = 730, damping = 54 }
 					local dock_ref = ui.ref()
-					local project = ui.state("demo_sidebar_project", "zeron" :: string?)
+					local project = ui.state("demo_sidebar_project", "zeren" :: string?)
 					local project_choices: { ComposerTypes.Project } = {}
 					for _, p in projects do
 						table.insert(project_choices, { value = p.id, label = p.name, hue = p.hue, src = p.src })
@@ -1492,7 +1492,7 @@ local GROUPS: { Group } = {
 			{
 				id = "marks",
 				title = "Marks",
-				about = "The agents Zeron runs, each on its tile.",
+				about = "The agents Zeren runs, each on its tile.",
 				demo = function()
 					return block(
 						"MARKS",
@@ -1592,7 +1592,7 @@ local GROUPS: { Group } = {
 					return ui.column {
 						gap = "$space.6",
 						block("IN A CHAT'S HEADER", ui.column { gap = "$space.3", table.unpack(header) }),
-						block("IN A LIST", ui.column { gap = "$zeron.list.gap", table.unpack(rows) }),
+						block("IN A LIST", ui.column { gap = "$zeren.list.gap", table.unpack(rows) }),
 						block("WITH THEIR NAMES", row(table.unpack(tags))),
 						block("GLYPHS", row(table.unpack(glyphs))),
 					}
@@ -1619,7 +1619,7 @@ ROUTES.sidebar_session = "/sidebar/session/:id"
 router = ui.router {
 	routes = ROUTES,
 	initial = ROUTES[page:peek()] or "/buttons",
-	scheme = "zeron-gallery",
+	scheme = "zeren-gallery",
 }
 ui.effect(function()
 	local id = page_of(router.route:get().name)
@@ -1686,7 +1686,7 @@ local function nav(): Node
 				grow = 1,
 				fade = { 16, 16 },
 				fade_overflow = true,
-				ui.column { w_full = true, px = "$space.3", pb = "$space.3", gap = "$zeron.list.gap", table.unpack(items) },
+				ui.column { w_full = true, px = "$space.3", pb = "$space.3", gap = "$zeren.list.gap", table.unpack(items) },
 			},
 		},
 	}
@@ -1874,10 +1874,10 @@ return ui.overlay {
 	w_full = true,
 	h_full = true,
 	theme = function()
-		return if dark:get() then "zeron-dark" else "zeron-light"
+		return if dark:get() then "zeren-dark" else "zeren-light"
 	end,
 	bg = function()
-		return if frosted:get() then "$background" else "$zeron.window"
+		return if frosted:get() then "$background" else "$zeren.window"
 	end,
 	ui.div { absolute = true, left = 0, right = 0, top = 0, h = TITLEBAR, window_drag = true },
 	ui.row {

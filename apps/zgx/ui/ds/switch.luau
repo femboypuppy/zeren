@@ -36,7 +36,7 @@ return function(props: Props): Node
 		shrink = 0,
 		relative = true,
 		rounded = "$radius.full",
-		bg = ui.tween(value, { from = "$zeron.switch.track", to = "$zeron.switch.on", duration = 180 }),
+		bg = ui.tween(value, { from = "$zeren.switch.track", to = "$zeren.switch.on", duration = 180 }),
 		ui.div {
 			id = "switch-knob",
 			absolute = true,
@@ -45,8 +45,8 @@ return function(props: Props): Node
 			w = KNOB,
 			h = KNOB,
 			rounded = "$radius.full",
-			bg = "$zeron.switch.knob",
-			shadow = "$zeron.switch.knob_lift",
+			bg = "$zeren.switch.knob",
+			shadow = "$zeren.switch.knob_lift",
 			x = motion.spring(value, { from = 0, to = W - KNOB - INSET * 2, stiffness = 420, damping = 30 }),
 		},
 	}

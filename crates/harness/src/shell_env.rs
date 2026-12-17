@@ -66,7 +66,7 @@ const MAX_FAILED_CAPTURES: usize = 3;
 
 #[cfg(unix)]
 fn disabled_by_env() -> bool {
-    std::env::var_os("ZERON_NO_LOGIN_SHELL").is_some_and(|v| !v.is_empty())
+    std::env::var_os("ZEREN_NO_LOGIN_SHELL").is_some_and(|v| !v.is_empty())
 }
 
 #[cfg(unix)]
@@ -344,7 +344,7 @@ pub fn prewarm() {
     #[cfg(unix)]
     {
         let _ = std::thread::Builder::new()
-            .name("zeron-shell-env".into())
+            .name("zeren-shell-env".into())
             .spawn(|| {
                 let _ = login_shell_path();
             });
@@ -368,15 +368,15 @@ mod unix {
     use std::process::Stdio;
     use std::time::{Duration, Instant};
 
-    const BEGIN_MARKER: &str = "__ZERON_SHELL_ENV_BEGIN__";
-    const END_MARKER: &str = "__ZERON_SHELL_ENV_END__";
+    const BEGIN_MARKER: &str = "__ZEREN_SHELL_ENV_BEGIN__";
+    const END_MARKER: &str = "__ZEREN_SHELL_ENV_END__";
     const MAX_OUTPUT: usize = 2 * 1024 * 1024;
     const ATTEMPT_TIMEOUT: Duration = Duration::from_secs(5);
     const TOTAL_BUDGET: Duration = Duration::from_secs(10);
     const EXIT_FLUSH_GRACE: Duration = Duration::from_millis(250);
 
     pub(super) fn capture() -> CaptureOutcome {
-        if std::env::var_os("ZERON_NO_LOGIN_SHELL").is_some_and(|v| !v.is_empty()) {
+        if std::env::var_os("ZEREN_NO_LOGIN_SHELL").is_some_and(|v| !v.is_empty()) {
             return CaptureOutcome::Failed;
         }
         let deadline = Instant::now() + TOTAL_BUDGET;
@@ -541,7 +541,7 @@ mod unix {
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
-            .env("ZERON_RESOLVING_ENVIRONMENT", "1")
+            .env("ZEREN_RESOLVING_ENVIRONMENT", "1")
             .env("TERM", "dumb");
         unsafe {
             cmd.pre_exec(|| {
@@ -800,12 +800,12 @@ exit 1
             let shell = fake_shell(
                 dir.path(),
                 &format!(
-                    "#!/bin/sh\nPATH=\"/zeron-test/custom/bin:/usr/bin:/bin\"; export PATH\n{RUN_PAYLOAD}"
+                    "#!/bin/sh\nPATH=\"/zeren-test/custom/bin:/usr/bin:/bin\"; export PATH\n{RUN_PAYLOAD}"
                 ),
             );
             let path = snapshot_path(&shell, Duration::from_secs(10)).unwrap();
             let path = path.to_string_lossy();
-            assert!(path.starts_with("/zeron-test/custom/bin:"), "got: {path}");
+            assert!(path.starts_with("/zeren-test/custom/bin:"), "got: {path}");
         }
 
         #[test]
@@ -834,7 +834,7 @@ exit 1
             let shell = fake_shell(
                 dir.path(),
                 &format!(
-                    "#!/bin/sh\ncase \" $* \" in *\" -i \"*) sleep 60;; esac\nPATH=\"/zeron-test/fallback/bin:/usr/bin:/bin\"; export PATH\n{RUN_PAYLOAD}"
+                    "#!/bin/sh\ncase \" $* \" in *\" -i \"*) sleep 60;; esac\nPATH=\"/zeren-test/fallback/bin:/usr/bin:/bin\"; export PATH\n{RUN_PAYLOAD}"
                 ),
             );
             let start = Instant::now();
@@ -845,7 +845,7 @@ exit 1
             let path = snapshot.path.unwrap();
             assert!(
                 path.to_string_lossy()
-                    .starts_with("/zeron-test/fallback/bin"),
+                    .starts_with("/zeren-test/fallback/bin"),
                 "got: {}",
                 path.to_string_lossy()
             );
@@ -1163,7 +1163,7 @@ mod tests {
                 "#!/bin/sh\n\
                  sleep 10 >/dev/null 2>&1 &\n\
                  echo $! > '{}'\n\
-                 printf '__ZERON_SHELL_ENV_BEGIN__\\nPATH=/helper/bin\\n__ZERON_SHELL_ENV_END__\\n'\n\
+                 printf '__ZEREN_SHELL_ENV_BEGIN__\\nPATH=/helper/bin\\n__ZEREN_SHELL_ENV_END__\\n'\n\
                  sleep 5\n",
                 pid_file.display()
             ),

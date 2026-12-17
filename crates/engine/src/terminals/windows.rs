@@ -17,7 +17,7 @@ use windows_sys::Win32::System::Threading::{
     GetExitCodeProcess, INFINITE, PROCESS_INFORMATION, ResumeThread, STARTF_USESTDHANDLES,
     STARTUPINFOEXW, WaitForSingleObject,
 };
-use zeron_harness::windows_process::{Attributes, Job};
+use zeren_harness::windows_process::{Attributes, Job};
 
 pub(super) struct Cleanup {
     result: Mutex<Option<bool>>,
@@ -383,7 +383,7 @@ pub(super) fn open(
     for (key, value) in [
         ("TERM", "xterm-256color"),
         ("COLORTERM", "truecolor"),
-        ("TERM_PROGRAM", "Zeron"),
+        ("TERM_PROGRAM", "Zeren"),
     ] {
         environment.insert(env_key(OsStr::new(key)), (key.into(), value.into()));
     }

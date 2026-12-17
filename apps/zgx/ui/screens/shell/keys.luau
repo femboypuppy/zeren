@@ -41,7 +41,7 @@ for _, k in
 		{ id = "shell.find", title = "Find", key = "cmd+f", group = "App", menu = "Edit" },
 		{ id = "shell.dictate", title = "Hold to dictate", key = "cmd+d", group = "App", menu = "Edit", elsewhere = true },
 		{ id = "shell.close", title = "Close", key = "cmd+w", group = "App", menu = "File", reserved = true },
-		{ id = "shell.reload", title = "Reload Zeron", key = "", group = "App", menu = "View" },
+		{ id = "shell.reload", title = "Reload Zeren", key = "", group = "App", menu = "View" },
 		{ id = "shell.reload_interface", title = "Reload interface", key = "", group = "App", menu = "View" },
 	} :: { Key }
 do

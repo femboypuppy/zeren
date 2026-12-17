@@ -116,7 +116,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
       WORKOS_CLIENT_ID: "client_test",
       WORKOS_API_KEY: "sk_workos_test",
       ADMIN_SESSION_SECRET: "mcp-oauth-secret-test",
-      ADMIN_ACCESS: "org_zeron_staff"
+      ADMIN_ACCESS: "org_zeren_staff"
     };
 
     // Unauthenticated POST /mcp and GET /mcp both return 401 with resource_metadata.
@@ -124,7 +124,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
       const res = await callAdmin("https://admin.zeron.sh/mcp", { method }, prodEnv);
       expect(res.status).toBe(401);
       const wwwAuth = res.headers.get("www-authenticate") ?? "";
-      expect(wwwAuth).toContain('Bearer realm="zeron-admin"');
+      expect(wwwAuth).toContain('Bearer realm="zeren-admin"');
       expect(wwwAuth).toContain('resource_metadata="https://admin.zeron.sh/.well-known/oauth-protected-resource/mcp"');
     }
 
@@ -175,7 +175,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          client_name: "Zeron",
+          client_name: "Zeren",
           redirect_uris: ["http://127.0.0.1:43210/callback"],
           token_endpoint_auth_method: "none"
         })
@@ -194,7 +194,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
     await workosControl("__users", { id: "user_mcp_outsider", email: "outsider@example.com", first_name: "Mallory" });
     const membershipRes = await workosControl("__memberships", {
       user_id: "user_mcp_admin",
-      organization_id: "org_zeron_mcp_staff",
+      organization_id: "org_zeren_mcp_staff",
       role: "admin"
     });
     const membership = (await membershipRes.json()) as { id: string };
@@ -205,7 +205,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
       WORKOS_CLIENT_ID: "client_test",
       WORKOS_API_KEY: "sk_workos_test",
       ADMIN_SESSION_SECRET: "mcp-oauth-secret-e2e",
-      ADMIN_ACCESS: "org_zeron_mcp_staff"
+      ADMIN_ACCESS: "org_zeren_mcp_staff"
     };
 
     const redirectUri = "http://127.0.0.1:51234/callback";
@@ -215,7 +215,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
         {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ client_name: "Zeron Desktop", redirect_uris: [redirectUri] })
+          body: JSON.stringify({ client_name: "Zeren Desktop", redirect_uris: [redirectUri] })
         },
         prodEnv
       )
@@ -242,7 +242,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
     expect(workosLocation.origin).toBe("https://api.workos.com");
     expect(workosLocation.searchParams.get("redirect_uri")).toBe("https://admin.zeron.sh/auth/callback");
     const workosState = workosLocation.searchParams.get("state")!;
-    const stateCookie = extractCookie(authRes, "__Host-zeron_admin_state");
+    const stateCookie = extractCookie(authRes, "__Host-zeren_admin_state");
     expect(stateCookie).toBeTruthy();
 
     // 2. Unauthorized WorkOS user redirects back to loopback callback with access_denied and NO email leak.
@@ -270,7 +270,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
     const authResOk = await callAdmin(authUrl.toString(), undefined, prodEnv);
     expect(authResOk.status).toBe(302);
     const workosStateOk = new URL(authResOk.headers.get("location")!).searchParams.get("state")!;
-    const stateCookieOk = extractCookie(authResOk, "__Host-zeron_admin_state");
+    const stateCookieOk = extractCookie(authResOk, "__Host-zeren_admin_state");
     expect(stateCookieOk).toBeTruthy();
 
     const okCb = await callAdmin(
@@ -287,11 +287,11 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
     expect(consentCsp).toContain("base-uri 'none'");
     expect(consentCsp).toContain("frame-ancestors 'none'");
     expect(consentCsp).not.toContain("form-action");
-    expect(extractCookie(okCb, "__Host-zeron_admin")).toBeUndefined();
-    const consentCookie = extractCookie(okCb, "__Host-zeron_admin_consent");
+    expect(extractCookie(okCb, "__Host-zeren_admin")).toBeUndefined();
+    const consentCookie = extractCookie(okCb, "__Host-zeren_admin_consent");
     expect(consentCookie).toBeTruthy();
     const consentHtml = await okCb.text();
-    expect(consentHtml).toContain("Zeron Desktop");
+    expect(consentHtml).toContain("Zeren Desktop");
     expect(consentHtml).toContain(redirectUri);
     const consentToken = parseHiddenInput(consentHtml, "consent_token");
     const consentCsrf = parseHiddenInput(consentHtml, "csrf");
@@ -385,7 +385,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
         method: "POST",
         headers: {
           origin: "https://admin.zeron.sh",
-          cookie: "__Host-zeron_admin_consent=wrong-nonce",
+          cookie: "__Host-zeren_admin_consent=wrong-nonce",
           "content-type": "application/x-www-form-urlencoded"
         },
         body: new URLSearchParams({
@@ -440,7 +440,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
       prodEnv
     );
     expect(approveConsent.status).toBe(302);
-    expect(extractCookie(approveConsent, "__Host-zeron_admin")).toBeUndefined();
+    expect(extractCookie(approveConsent, "__Host-zeren_admin")).toBeUndefined();
     const okLoc = new URL(approveConsent.headers.get("location")!);
     expect(okLoc.origin + okLoc.pathname).toBe(redirectUri);
     expect(okLoc.searchParams.get("state")).toBe(clientState);
@@ -519,20 +519,20 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
     // 6. Browser session cookie alone is NEVER accepted on /mcp, and stripped MCP tokens are NEVER accepted as browser session cookies (domain separation).
     const strippedMcpAsCookie = await callAdmin(
       "https://admin.zeron.sh/api/errors/stats",
-      { headers: { cookie: `__Host-zeron_admin=${tokens.access_token.slice("zmat_".length)}` } },
+      { headers: { cookie: `__Host-zeren_admin=${tokens.access_token.slice("zmat_".length)}` } },
       prodEnv
     );
     expect(strippedMcpAsCookie.status).toBe(401);
 
     const browserLogin = await callAdmin("https://admin.zeron.sh/auth/login", undefined, prodEnv);
     const browserWorkosState = new URL(browserLogin.headers.get("location")!).searchParams.get("state")!;
-    const browserStateCookie = extractCookie(browserLogin, "__Host-zeron_admin_state")!;
+    const browserStateCookie = extractCookie(browserLogin, "__Host-zeren_admin_state")!;
     const browserCb = await callAdmin(
       `https://admin.zeron.sh/auth/callback?code=code:user_mcp_admin&state=${browserWorkosState}`,
       { headers: { cookie: browserStateCookie } },
       prodEnv
     );
-    const browserSessionCookie = extractCookie(browserCb, "__Host-zeron_admin")!;
+    const browserSessionCookie = extractCookie(browserCb, "__Host-zeren_admin")!;
     const cookieOnMcp = await callAdmin(
       "https://admin.zeron.sh/mcp",
       {
@@ -552,9 +552,9 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
       prodEnv
     );
     expect(directConsent.status).toBe(200);
-    expect(extractCookie(directConsent, "__Host-zeron_admin_consent")).toBeTruthy();
+    expect(extractCookie(directConsent, "__Host-zeren_admin_consent")).toBeTruthy();
     const directConsentHtml = await directConsent.text();
-    expect(directConsentHtml).toContain("Zeron Desktop");
+    expect(directConsentHtml).toContain("Zeren Desktop");
     expect(directConsentHtml).toContain("admin@zeron.sh");
 
     // 7. Seed an error event so MCP tools return real data.
@@ -590,7 +590,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
     expect(initRes.status).toBe(200);
     const initJson = (await initRes.json()) as { result: { protocolVersion: string; serverInfo: { name: string } } };
     expect(initJson.result.protocolVersion).toBe("2025-06-18");
-    expect(initJson.result.serverInfo.name).toBe("zeron-admin");
+    expect(initJson.result.serverInfo.name).toBe("zeren-admin");
 
     const notifRes = await mcpRpc(prodEnv, tokens.access_token, {
       jsonrpc: "2.0",
@@ -782,13 +782,13 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
     // 12. Issue a fresh grant to test live ADMIN_ACCESS, WorkOS 503 fail-closed, and live WorkOS org revocation.
     const authRes2 = await callAdmin(authUrl.toString(), undefined, prodEnv);
     const workosState2 = new URL(authRes2.headers.get("location")!).searchParams.get("state")!;
-    const stateCookie2 = extractCookie(authRes2, "__Host-zeron_admin_state")!;
+    const stateCookie2 = extractCookie(authRes2, "__Host-zeren_admin_state")!;
     const consent2 = await callAdmin(
       `https://admin.zeron.sh/auth/callback?code=code:user_mcp_admin&state=${workosState2}`,
       { headers: { cookie: stateCookie2 } },
       prodEnv
     );
-    const consentCookie2 = extractCookie(consent2, "__Host-zeron_admin_consent")!;
+    const consentCookie2 = extractCookie(consent2, "__Host-zeren_admin_consent")!;
     const consentHtml2 = await consent2.text();
     const approve2 = await callAdmin(
       "https://admin.zeron.sh/oauth/consent",
@@ -930,7 +930,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
     const authRes = await callAdmin(authUrl.toString(), undefined, prodEnv);
     expect(authRes.status).toBe(302);
     const workosState = new URL(authRes.headers.get("location")!).searchParams.get("state")!;
-    const stateCookie = extractCookie(authRes, "__Host-zeron_admin_state")!;
+    const stateCookie = extractCookie(authRes, "__Host-zeren_admin_state")!;
 
     // 1. Callback error with missing/mismatched state MUST return 400 on admin host, NEVER redirect
     // to MCP client, NEVER leak error_description, and MUST NOT clear the valid state cookie.
@@ -958,7 +958,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
     // 3. WorkOS exchange failure also returns generic error_description on MCP redirect.
     const authResEx = await callAdmin(authUrl.toString(), undefined, prodEnv);
     const workosStateEx = new URL(authResEx.headers.get("location")!).searchParams.get("state")!;
-    const stateCookieEx = extractCookie(authResEx, "__Host-zeron_admin_state")!;
+    const stateCookieEx = extractCookie(authResEx, "__Host-zeren_admin_state")!;
     await workosControl("__fail", { path: "/user_management/authenticate", times: 1, status: 500 });
     const failedExCb = await callAdmin(
       `https://admin.zeron.sh/auth/callback?code=code:user_opaque_admin&state=${workosStateEx}`,
@@ -973,14 +973,14 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
     // 4. Complete approval and inspect the issued authorization code: MUST be opaque (zero WorkOS PII).
     const authResOk = await callAdmin(authUrl.toString(), undefined, prodEnv);
     const workosStateOk = new URL(authResOk.headers.get("location")!).searchParams.get("state")!;
-    const stateCookieOk = extractCookie(authResOk, "__Host-zeron_admin_state")!;
+    const stateCookieOk = extractCookie(authResOk, "__Host-zeren_admin_state")!;
     const consentRes = await callAdmin(
       `https://admin.zeron.sh/auth/callback?code=code:user_opaque_admin&state=${workosStateOk}`,
       { headers: { cookie: stateCookieOk } },
       prodEnv
     );
     expect(consentRes.status).toBe(200);
-    const consentCookie = extractCookie(consentRes, "__Host-zeron_admin_consent")!;
+    const consentCookie = extractCookie(consentRes, "__Host-zeren_admin_consent")!;
     const consentHtml = await consentRes.text();
     const approveRes = await callAdmin(
       "https://admin.zeron.sh/oauth/consent",
@@ -1105,14 +1105,14 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
     // 1. Sign into browser dashboard so the browser has an unexpired session cookie with email=staff@zeron.sh
     const loginRes = await callAdmin("https://admin.zeron.sh/auth/login", undefined, domainEnv);
     const loginState = new URL(loginRes.headers.get("location")!).searchParams.get("state")!;
-    const loginStateCookie = extractCookie(loginRes, "__Host-zeron_admin_state")!;
+    const loginStateCookie = extractCookie(loginRes, "__Host-zeren_admin_state")!;
     const cbRes = await callAdmin(
       `https://admin.zeron.sh/auth/callback?code=code:user_domain_admin&state=${loginState}`,
       { headers: { cookie: loginStateCookie } },
       domainEnv
     );
     expect(cbRes.status).toBe(302);
-    const sessionCookie = extractCookie(cbRes, "__Host-zeron_admin")!;
+    const sessionCookie = extractCookie(cbRes, "__Host-zeren_admin")!;
     expect(sessionCookie).toBeTruthy();
 
     // 2. Register MCP client and mint an access token while user still has @zeron.sh email
@@ -1142,7 +1142,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
 
     const consentRes = await callAdmin(authUrl.toString(), { headers: { cookie: sessionCookie } }, domainEnv);
     expect(consentRes.status).toBe(200);
-    const consentCookie = extractCookie(consentRes, "__Host-zeron_admin_consent")!;
+    const consentCookie = extractCookie(consentRes, "__Host-zeren_admin_consent")!;
     const consentHtml = await consentRes.text();
     const approveRes = await callAdmin(
       "https://admin.zeron.sh/oauth/consent",
@@ -1223,7 +1223,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
       WORKOS_CLIENT_ID: "client_test",
       WORKOS_API_KEY: "sk_workos_test",
       ADMIN_SESSION_SECRET: "mcp-oauth-secret-test",
-      ADMIN_ACCESS: "org_zeron_staff"
+      ADMIN_ACCESS: "org_zeren_staff"
     };
     const oversizedPayload = `grant_type=authorization_code&code=${"a".repeat(24 * 1024)}`;
 
@@ -1337,7 +1337,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
       userId: "user_503_outage",
       email: "ada@zeron.sh",
       name: "Ada",
-      orgIds: ["org_zeron_staff"],
+      orgIds: ["org_zeren_staff"],
       exp: Date.now() + 60_000
     };
     const consentTokenVal = await signCookiePayload(signingSecret(prodEnv)!, consentPayload, "mcp_consent");
@@ -1382,7 +1382,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
     const missingKeyAccess = await verifyAdminAllowedLive(noWorkOsKeyEnv, {
       userId: "user_revoked_org",
       email: "ada@zeron.sh",
-      orgIds: ["org_zeron_staff"]
+      orgIds: ["org_zeren_staff"]
     });
     expect(missingKeyAccess.allowed).toBe(false);
     if (!missingKeyAccess.allowed) {
@@ -1426,7 +1426,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
       last_name: "Admin"
     });
     const longWorkosState = new URL(longAuthRes.headers.get("location")!).searchParams.get("state")!;
-    const longStateCookie = extractCookie(longAuthRes, "__Host-zeron_admin_state")!;
+    const longStateCookie = extractCookie(longAuthRes, "__Host-zeren_admin_state")!;
     const longCbRes = await callAdmin(
       `https://admin.zeron.sh/auth/callback?code=code:user_long_redirect_admin&state=${longWorkosState}`,
       { headers: { cookie: longStateCookie } },
@@ -1566,7 +1566,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
     );
     expect(atomicAuthRes.status).toBe(302);
     const atomicWorkosState = new URL(atomicAuthRes.headers.get("location")!).searchParams.get("state")!;
-    const atomicStateCookie = extractCookie(atomicAuthRes, "__Host-zeron_admin_state")!;
+    const atomicStateCookie = extractCookie(atomicAuthRes, "__Host-zeren_admin_state")!;
     const atomicCbRes = await callAdmin(
       `https://admin.zeron.sh/auth/callback?code=code:user_long_redirect_admin&state=${atomicWorkosState}`,
       { headers: { cookie: atomicStateCookie } },
@@ -1574,7 +1574,7 @@ describe("admin.zeron.sh MCP server + WorkOS OAuth 2.1", () => {
     );
     expect(atomicCbRes.status).toBe(200);
     const atomicConsentHtml = await atomicCbRes.text();
-    const atomicConsentCookie = extractCookie(atomicCbRes, "__Host-zeron_admin_consent")!;
+    const atomicConsentCookie = extractCookie(atomicCbRes, "__Host-zeren_admin_consent")!;
     const atomicCsrf = parseHiddenInput(atomicConsentHtml, "csrf");
     const atomicConsentToken = parseHiddenInput(atomicConsentHtml, "consent_token");
     const atomicApproveRes = await callAdmin(

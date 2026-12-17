@@ -141,7 +141,7 @@ const CODEX_MAX: &[&str] = &["low", "medium", "high", "xhigh", "max"];
 const CODEX_XHIGH: &[&str] = &["low", "medium", "high", "xhigh"];
 
 pub fn harnesses_without_asking(device_id: &str) -> Option<Vec<HarnessInfo>> {
-    zeron_proto::is_cloud_device(device_id, "").then(fallback_harnesses)
+    zeren_proto::is_cloud_device(device_id, "").then(fallback_harnesses)
 }
 
 pub fn fallback_harnesses() -> Vec<HarnessInfo> {

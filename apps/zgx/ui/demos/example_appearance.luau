@@ -18,7 +18,7 @@ local function window(content: () -> Node): Node
 		relative = true,
 		theme = (function(): string?
 			local s = scheme:get()
-			return if s == "system" then nil else `zeron-{s}`
+			return if s == "system" then nil else `zeren-{s}`
 		end) :: any,
 		ui.show(function()
 			return frosted:get()
@@ -40,7 +40,7 @@ local function window(content: () -> Node): Node
 			bottom = 0,
 			pointer_events = "none",
 			bg = function()
-				return if frosted:get() then "$background" else "$zeron.window"
+				return if frosted:get() then "$background" else "$zeren.window"
 			end,
 		},
 		content(),

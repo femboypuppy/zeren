@@ -1,4 +1,4 @@
-//! When a plugin fails, Zeron goes on as if it weren't there, at once and
+//! When a plugin fails, Zeren goes on as if it weren't there, at once and
 //! with the window's state kept: no placeholder, no broken screen. (A
 //! template's files are blamed in `live`, where it's known which of the
 //! window's files are the template's.)
@@ -183,9 +183,9 @@ fn rule_broken(line: &str) -> Option<String> {
     if line.contains("ui.slot `") {
         let slot = quoted(line, "ui.slot `")?;
         if let Some(owner) = quoted(line, "the plugin `").filter(|_| line.contains("offers only slots")) {
-            return Some(format!("It offers a slot named “{slot}”, but a plugin's slots start with its id. Call it “{owner}.{slot}”, or use zeron.slot(\"{slot}\")."));
+            return Some(format!("It offers a slot named “{slot}”, but a plugin's slots start with its id. Call it “{owner}.{slot}”, or use zeren.slot(\"{slot}\")."));
         }
-        return Some(format!("It offers a slot named “{slot}”, but names starting with “zeron” are Zeron's own."));
+        return Some(format!("It offers a slot named “{slot}”, but names starting with “zeren” are Zeren's own."));
     }
     if line.contains("ui.command `") && line.contains("`key = \"") {
         let command = quoted(line, "ui.command `")?;
@@ -194,7 +194,7 @@ fn rule_broken(line: &str) -> Option<String> {
     }
     if line.contains("ui.command `") && line.contains("names are the app's alone") {
         let command = quoted(line, "ui.command `")?;
-        return Some(format!("Its command “{command}” starts with “zeron”, and those names are Zeron's own. Rename it."));
+        return Some(format!("Its command “{command}” starts with “zeren”, and those names are Zeren's own. Rename it."));
     }
     if line.contains("ui.override { module = \"") && line.contains("a trust grant") {
         let module = line[line.find("module = \"")? + "module = \"".len()..].split('"').next()?;
@@ -277,9 +277,9 @@ mod tests {
     #[test]
     fn what_a_person_reads_of_a_rule_broken() {
         let slot = reason("plug: runtime error: init.luau:1: ui.slot `bar`: the plugin `plug` offers only slots of its own, named `plug.…`");
-        assert_eq!(slot, "It offers a slot named “bar”, but a plugin's slots start with its id. Call it “plug.bar”, or use zeron.slot(\"bar\").");
-        let reserved = reason("plug: runtime error: ui.slot `zeron.x`: `zeron.` names are the app's alone, not the plugin `plug`'s");
-        assert_eq!(reserved, "It offers a slot named “zeron.x”, but names starting with “zeron” are Zeron's own.");
+        assert_eq!(slot, "It offers a slot named “bar”, but a plugin's slots start with its id. Call it “plug.bar”, or use zeren.slot(\"bar\").");
+        let reserved = reason("plug: runtime error: ui.slot `zeren.x`: `zeren.` names are the app's alone, not the plugin `plug`'s");
+        assert_eq!(reserved, "It offers a slot named “zeren.x”, but names starting with “zeren” are Zeren's own.");
         let key = reason("plug: runtime error: ui.command `go`: `key = \"k\"`: a plugin's shortcut has a modifier, unless the host grants `Capability::Named(\"zgx.command.bare_keys\")`: a key alone would be taken from every field");
         assert!(key.starts_with("Its command “go” has the shortcut “k” with no ⌘, ⌃ or ⌥"), "{key}");
         assert!(!key.contains("Capability"), "{key}");
@@ -291,17 +291,17 @@ mod tests {
     #[test]
     fn windows_multiline_localized_missing_entry_errors_attribute_all_plugins_while_keeping_r26() {
         let plugins = vec![
-            plugin("git", r"C:\Users\Alice\AppData\Local\Zeron\plugins\.loaded\git\c93beb96069425cf\init.luau"),
-            plugin("github", r"C:\Users\Alice\AppData\Local\Zeron\plugins\.loaded\github\8f26b3bf96644efb\init.luau"),
-            plugin("parallax-scenes", r"C:\Users\Alice\AppData\Local\Zeron\plugins\.loaded\parallax-scenes\f492f20219cdd185\init.luau"),
-            plugin("evil", r"C:\Users\Alice\AppData\Local\Zeron\plugins\.loaded\evil\deadbeef00000000\init.luau"),
+            plugin("git", r"C:\Users\Alice\AppData\Local\Zeren\plugins\.loaded\git\c93beb96069425cf\init.luau"),
+            plugin("github", r"C:\Users\Alice\AppData\Local\Zeren\plugins\.loaded\github\8f26b3bf96644efb\init.luau"),
+            plugin("parallax-scenes", r"C:\Users\Alice\AppData\Local\Zeren\plugins\.loaded\parallax-scenes\f492f20219cdd185\init.luau"),
+            plugin("evil", r"C:\Users\Alice\AppData\Local\Zeren\plugins\.loaded\evil\deadbeef00000000\init.luau"),
         ];
         let prod = concat!(
-            r"C:\Users\Alice\AppData\Local\Zeron\plugins\.loaded\git\c93beb96069425cf\init.luau: 系统找不到指定的路径。 (os error 3)",
+            r"C:\Users\Alice\AppData\Local\Zeren\plugins\.loaded\git\c93beb96069425cf\init.luau: 系统找不到指定的路径。 (os error 3)",
             "\n",
-            r"C:\Users\Alice\AppData\Local\Zeron\plugins\.loaded\github\8f26b3bf96644efb\init.luau: 系统找不到指定的路径。 (os error 3)",
+            r"C:\Users\Alice\AppData\Local\Zeren\plugins\.loaded\github\8f26b3bf96644efb\init.luau: 系统找不到指定的路径。 (os error 3)",
             "\n",
-            r"C:\Users\Alice\AppData\Local\Zeron\plugins\.loaded\parallax-scenes\f492f20219cdd185\init.luau: 系统找不到指定的路径。 (os error 3)",
+            r"C:\Users\Alice\AppData\Local\Zeren\plugins\.loaded\parallax-scenes\f492f20219cdd185\init.luau: 系统找不到指定的路径。 (os error 3)",
         );
         let hits: Vec<String> = missing_entry_failures(prod, &plugins).into_iter().map(|(id, _)| id).collect();
         assert_eq!(hits, vec!["git", "github", "parallax-scenes"]);
@@ -315,7 +315,7 @@ mod tests {
         // must NOT trigger missing_entry_failures or blame the victim.
         let framed = concat!(
             "evil: runtime error: init.luau:1: oops\n",
-            r"C:\Users\Alice\AppData\Local\Zeron\plugins\.loaded\git\c93beb96069425cf\init.luau: os error 3",
+            r"C:\Users\Alice\AppData\Local\Zeren\plugins\.loaded\git\c93beb96069425cf\init.luau: os error 3",
         );
         assert!(missing_entry_failures(framed, &plugins).is_empty());
         assert_eq!(blame(framed, &plugins).as_deref(), Some("evil"));
@@ -325,10 +325,10 @@ mod tests {
         // exact entry path. Recovery MUST stop at the first non-matching line and
         // never touch `github`.
         let mixed = concat!(
-            r"C:\Users\Alice\AppData\Local\Zeron\plugins\.loaded\git\c93beb96069425cf\init.luau: os error 3",
+            r"C:\Users\Alice\AppData\Local\Zeren\plugins\.loaded\git\c93beb96069425cf\init.luau: os error 3",
             "\n",
             "evil: runtime error: init.luau:1: oops\n",
-            r"C:\Users\Alice\AppData\Local\Zeron\plugins\.loaded\github\8f26b3bf96644efb\init.luau: os error 3",
+            r"C:\Users\Alice\AppData\Local\Zeren\plugins\.loaded\github\8f26b3bf96644efb\init.luau: os error 3",
         );
         let mixed_hits: Vec<String> = missing_entry_failures(mixed, &plugins)
             .into_iter()
@@ -339,23 +339,23 @@ mod tests {
         // App error mentioning a plugin path does not trigger missing_entry_failures either.
         let app_msg = concat!(
             "app.luau: runtime error: screens/x.luau:3: failed\n",
-            r"C:\Users\Alice\AppData\Local\Zeron\plugins\.loaded\git\c93beb96069425cf\init.luau: os error 3",
+            r"C:\Users\Alice\AppData\Local\Zeren\plugins\.loaded\git\c93beb96069425cf\init.luau: os error 3",
         );
         assert!(missing_entry_failures(app_msg, &plugins).is_empty());
         assert_eq!(blame(app_msg, &plugins), None);
 
         // Windows verbatim `\\?\` prefix emitted by canonicalize() still matches.
-        let verbatim = r"\\?\C:\Users\Alice\AppData\Local\Zeron\plugins\.loaded\git\c93beb96069425cf\init.luau: The system cannot find the file specified. (os error 2)";
+        let verbatim = r"\\?\C:\Users\Alice\AppData\Local\Zeren\plugins\.loaded\git\c93beb96069425cf\init.luau: The system cannot find the file specified. (os error 2)";
         assert_eq!(
             missing_entry_failures(verbatim, &plugins),
             vec![(
                 "git".to_string(),
-                PathBuf::from(r"C:\Users\Alice\AppData\Local\Zeron\plugins\.loaded\git\c93beb96069425cf\init.luau"),
+                PathBuf::from(r"C:\Users\Alice\AppData\Local\Zeren\plugins\.loaded\git\c93beb96069425cf\init.luau"),
             )]
         );
         assert!(same_entry_path(
-            Path::new(r"\\?\C:\Users\Alice\AppData\Local\Zeron\plugins\.loaded\git\c93beb96069425cf\init.luau"),
-            Path::new(r"C:\Users\Alice\AppData\Local\Zeron\plugins\.loaded\git\c93beb96069425cf\init.luau"),
+            Path::new(r"\\?\C:\Users\Alice\AppData\Local\Zeren\plugins\.loaded\git\c93beb96069425cf\init.luau"),
+            Path::new(r"C:\Users\Alice\AppData\Local\Zeren\plugins\.loaded\git\c93beb96069425cf\init.luau"),
         ));
     }
 }

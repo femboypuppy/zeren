@@ -25,7 +25,7 @@ local DIRS = {
 	"apps/zgx/ui/screens",
 	"edge/src",
 	"edge/src/rooms",
-	"apps/ios/Zeron/Views",
+	"apps/ios/Zeren/Views",
 	"apps/android/app/src/main",
 	"docs",
 }
@@ -40,7 +40,7 @@ local EXT: { [string]: string } = {
 	["apps/zgx/ui/screens"] = "luau",
 	["edge/src"] = "ts",
 	["edge/src/rooms"] = "ts",
-	["apps/ios/Zeron/Views"] = "swift",
+	["apps/ios/Zeren/Views"] = "swift",
 	["apps/android/app/src/main"] = "kt",
 	["docs"] = "md",
 }

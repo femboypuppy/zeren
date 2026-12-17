@@ -42,10 +42,10 @@ pub use workspace::{
     DeviceView, FrontPage, ProjectRef, ProjectView, PullRequestGroups, SearchField, SearchHit,
     SectionView, SessionRow, WorkspaceSnapshot, project_color_index, relative_time_label,
 };
-pub use zeron_term_link::remote::TerminalPath;
+pub use zeren_term_link::remote::TerminalPath;
 
-pub use zeron_doc::{MessagePart, MessageRole, MessageStatus, SessionMessageEntry};
-pub use zeron_proto::{
+pub use zeren_doc::{MessagePart, MessageRole, MessageStatus, SessionMessageEntry};
+pub use zeren_proto::{
     ChangeRequestState, ChangeRequestSummary, ChatConfig, ChatIndicator, ContextUsage,
     UserInputAnswer, UserInputQuestion, WorktreeSpec,
 };

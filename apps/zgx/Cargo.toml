@@ -1,14 +1,14 @@
 [workspace]
 
 [package]
-name = "zeron-zgx"
+name = "zeren-zgx"
 version = "0.0.0"
 edition = "2024"
 license = "MIT"
 publish = false
 
 [[bin]]
-name = "zeron-zgx"
+name = "zeren-zgx"
 path = "src/main.rs"
 
 [features]
@@ -41,22 +41,22 @@ tungstenite = { version = "0.30", default-features = false, features = ["handsha
 libc = "0.2"
 base64 = "0.22"
 zatex = { path = "../../crates/zatex", features = ["bundled"] }
-zeron-theme = { path = "../../crates/theme" }
-zeron-preview-label = { path = "../../crates/preview-label" }
-zeron-voice = { path = "../../crates/voice" }
-zeron-cli = { path = "../../crates/cli" }
-zeron-launch = { path = "../../crates/launch" }
-zeron-notify = { path = "../../crates/notify" }
-zeron-proto = { path = "../../crates/proto" }
+zeren-theme = { path = "../../crates/theme" }
+zeren-preview-label = { path = "../../crates/preview-label" }
+zeren-voice = { path = "../../crates/voice" }
+zeren-cli = { path = "../../crates/cli" }
+zeren-launch = { path = "../../crates/launch" }
+zeren-notify = { path = "../../crates/notify" }
+zeren-proto = { path = "../../crates/proto" }
 chrono = "0.4"
 serde = "1"
-zeron-update = { path = "../../crates/update" }
+zeren-update = { path = "../../crates/update" }
 tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
 json5 = "0.4"
-zeron-visual = { path = "../../crates/visual" }
+zeren-visual = { path = "../../crates/visual" }
 zeron-plugin-guard = { path = "../../crates/plugin-guard" }
-zeron-visual-gpu = { path = "../../crates/visual-gpu" }
-zeron-zgx-pixels = { path = "pixels" }
+zeren-visual-gpu = { path = "../../crates/visual-gpu" }
+zeren-zgx-pixels = { path = "pixels" }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
@@ -92,7 +92,7 @@ debug = "line-tables-only"
 [profile.dev.package.naga]
 opt-level = 1
 
-[profile.dev.package.zeron-zgx-pixels]
+[profile.dev.package.zeren-zgx-pixels]
 opt-level = 3
 
 [profile.release]

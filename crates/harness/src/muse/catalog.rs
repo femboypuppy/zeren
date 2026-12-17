@@ -1,5 +1,5 @@
 use serde_json::Value;
-use zeron_proto::{Model, ReasoningLevel};
+use zeren_proto::{Model, ReasoningLevel};
 
 use super::normalize::string;
 

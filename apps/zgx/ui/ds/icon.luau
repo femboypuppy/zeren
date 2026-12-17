@@ -149,7 +149,7 @@ local function file(name: string): string
 end
 
 local function in_glyph_stroke(src: string, size: number): string
-	local points = (ui.theme.get("zeron.glyph.stroke") :: number?) or 1.1667
+	local points = (ui.theme.get("zeren.glyph.stroke") :: number?) or 1.1667
 	return (string.gsub(src, 'stroke%-width="[%d%.]+"', `stroke-width="{points * 24 / size}"`))
 end
 

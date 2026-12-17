@@ -187,14 +187,14 @@ fn read_json(path: &Path, max: u64) -> Option<Value> {
         Ok(bytes) => bytes,
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => return None,
         Err(err) => {
-            tracing::debug!(target: "zeron_harness::claude", path = %path.display(), error = %err, "MCP config not read");
+            tracing::debug!(target: "zeren_harness::claude", path = %path.display(), error = %err, "MCP config not read");
             return None;
         }
     };
     match serde_json::from_slice(&bytes) {
         Ok(value) => Some(value),
         Err(err) => {
-            tracing::debug!(target: "zeron_harness::claude", path = %path.display(), error = %err, "MCP config unreadable");
+            tracing::debug!(target: "zeren_harness::claude", path = %path.display(), error = %err, "MCP config unreadable");
             None
         }
     }

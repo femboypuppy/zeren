@@ -82,7 +82,7 @@ describe("error telemetry D1 + FTS5 + admin.zeron.sh", () => {
     const stack = `
    0: zgx::compose::virtual_list
              at /Users/alice/.cargo/git/checkouts/zgx/e9055ac/crates/zgx/src/compose.rs:4715:29
-   1: zeron_zgx::chat::render_transcript
+   1: zeren_zgx::chat::render_transcript
              at apps/zgx/src/chat.rs:9338:12`;
 
     const r1 = await SELF.fetch("https://edge.test/telemetry/errors", {
@@ -268,7 +268,7 @@ describe("error telemetry D1 + FTS5 + admin.zeron.sh", () => {
   it("authenticates admin.zeron.sh via WorkOS AuthKit and enforces Cloudflare-side ADMIN_ACCESS live", async () => {
     await workosControl("__users", { id: "user_admin_1", email: "founder@zeron.sh", first_name: "Ada", last_name: "Lovelace" });
     await workosControl("__users", { id: "user_outsider_1", email: "outsider@gmail.com", first_name: "Eve" });
-    await workosControl("__memberships", { user_id: "user_admin_1", organization_id: "org_zeron_staff", role: "admin" });
+    await workosControl("__memberships", { user_id: "user_admin_1", organization_id: "org_zeren_staff", role: "admin" });
 
     const prodEnv: Env = {
       ...(env as unknown as Env),
@@ -276,7 +276,7 @@ describe("error telemetry D1 + FTS5 + admin.zeron.sh", () => {
       WORKOS_CLIENT_ID: "client_test",
       WORKOS_API_KEY: "sk_workos_test",
       ADMIN_SESSION_SECRET: "session-secret-test",
-      ADMIN_ACCESS: "org_zeron_staff"
+      ADMIN_ACCESS: "org_zeren_staff"
     };
 
     const rootRes = await handleAdminDashboard(new Request("https://admin.zeron.sh/"), prodEnv, new URL("https://admin.zeron.sh/"));
@@ -306,7 +306,7 @@ describe("error telemetry D1 + FTS5 + admin.zeron.sh", () => {
     expect(authorizeUrl.origin).toBe("https://api.workos.com");
     expect(authorizeUrl.searchParams.get("redirect_uri")).toBe("https://admin.zeron.sh/auth/callback");
     const state = authorizeUrl.searchParams.get("state")!;
-    const stateCookie = extractCookie(loginRes, "__Host-zeron_admin_state");
+    const stateCookie = extractCookie(loginRes, "__Host-zeren_admin_state");
     expect(stateCookie).toBeTruthy();
 
     const deniedCb = await handleAdminDashboard(
@@ -328,7 +328,7 @@ describe("error telemetry D1 + FTS5 + admin.zeron.sh", () => {
     );
     expect(okCb.status).toBe(302);
     expect(okCb.headers.get("location")).toBe("/");
-    const sessionCookie = extractCookie(okCb, "__Host-zeron_admin");
+    const sessionCookie = extractCookie(okCb, "__Host-zeren_admin");
     expect(sessionCookie).toBeTruthy();
 
     const meRes = await handleAdminDashboard(
@@ -1087,7 +1087,7 @@ describe("error telemetry D1 + FTS5 + admin.zeron.sh", () => {
       expect(await res.json()).toEqual({ error: "unavailable" });
     }
 
-    // 14b. Genuine Zeron application Error inside a DO (not Cloudflare's opaque reference format)
+    // 14b. Genuine Zeren application Error inside a DO (not Cloudflare's opaque reference format)
     //      is NOT retried, returns 500 internal_error, and is captured as severity=error.
     {
       const { ctx, flush } = makeCtx();
@@ -1367,7 +1367,7 @@ describe("error telemetry D1 + FTS5 + admin.zeron.sh", () => {
     );
     expect(chatRowsInternal?.severity).toBe("warning");
     expect(chatRowsInternal?.eventCount).toBe(2);
-    // Genuine Zeron DO application bug on GET /chat2/:id/stats stays severity=error (eventCount 1):
+    // Genuine Zeren DO application bug on GET /chat2/:id/stats stays severity=error (eventCount 1):
     const chatStatsBug = byFp.get("worker_error|edge|GET /chat2/:id/stats|Error: unexpected chat room bug");
     expect(chatStatsBug?.severity).toBe("error");
     expect(chatStatsBug?.eventCount).toBe(1);

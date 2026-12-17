@@ -33,7 +33,7 @@ async fn fixture() -> Fixture {
     if !to.join("init.luau").exists() {
         std::fs::write(to.join("init.luau"), "return nil").unwrap();
     }
-    std::fs::write(to.join("zeron.luau"), scaffold::SDK).unwrap();
+    std::fs::write(to.join("zeren.luau"), scaffold::SDK).unwrap();
     let signed = call(&plugins, methods::SIGN_PLUGIN, json!({ "id": "git" })).await;
     assert!(signed.get("rpc_error").is_none(), "{signed}");
     let decided = call(&plugins, methods::DECIDE_PLUGIN, json!({ "id": "git", "allow": true, "hash": signed["hash"] })).await;
@@ -393,7 +393,7 @@ async fn branch_scope_in_worktrees_clones_and_on_the_default_branch() {
 
     let on_main = f.ok("changes", json!({ "cwd": cwd(&clone), "scope": "branch" })).await;
     assert_eq!((on_main["base"].as_str(), count(&on_main["files"])), (Some("origin/main"), Some(0)), "{on_main}");
-    git(&clone, &["worktree", "add", "-q", "-b", "zeron/feature", scratch.join("wt").to_str().unwrap()]);
+    git(&clone, &["worktree", "add", "-q", "-b", "zeren/feature", scratch.join("wt").to_str().unwrap()]);
     let wt = scratch.join("wt");
     write(&wt, "b.txt", "b\n");
     git(&wt, &["add", "-A"]);

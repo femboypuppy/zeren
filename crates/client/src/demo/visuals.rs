@@ -1,6 +1,6 @@
 use std::sync::OnceLock;
 
-use zeron_doc::parts::MessagePart;
+use zeren_doc::parts::MessagePart;
 
 #[derive(serde::Deserialize)]
 pub(crate) struct Local {
@@ -12,7 +12,7 @@ pub(crate) struct Local {
 pub(crate) fn local() -> &'static [Local] {
     static LOCAL: OnceLock<Vec<Local>> = OnceLock::new();
     LOCAL.get_or_init(|| {
-        let Ok(list) = std::env::var("ZERON_DEMO_VISUALS") else {
+        let Ok(list) = std::env::var("ZEREN_DEMO_VISUALS") else {
             return Vec::new();
         };
         std::fs::read(&list)
@@ -44,7 +44,7 @@ pub(crate) const DEMO_VISUALS: &[(&str, &str, &str)] = &[
 ];
 
 pub(crate) fn path(id: &str) -> String {
-    format!("/Users/dev/.zeron/uploads/{id}-visual.luau")
+    format!("/Users/dev/.zeren/uploads/{id}-visual.luau")
 }
 
 pub(crate) fn read(path: &str) -> Option<Vec<u8>> {
@@ -144,7 +144,7 @@ mod tests {
     #[test]
     fn demo_visuals_pass_the_engine_check() {
         for (id, _, script) in super::DEMO_VISUALS {
-            zeron_visual::check(script, zeron_visual::seed_for(id))
+            zeren_visual::check(script, zeren_visual::seed_for(id))
                 .unwrap_or_else(|e| panic!("{id}: {e}"));
         }
     }

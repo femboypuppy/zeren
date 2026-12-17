@@ -7,12 +7,12 @@ use futures::StreamExt;
 use futures::stream::BoxStream;
 use tokio::sync::mpsc;
 
-use zeron_engine::doc_host::{
+use zeren_engine::doc_host::{
     BeginQueueEditOutcome, FinishQueueEditAction, FinishQueueEditOutcome,
 };
-use zeron_engine::{EngineCore, HarnessRegistry};
-use zeron_harness::{Harness, HarnessError, RunControls};
-use zeron_proto::{
+use zeren_engine::{EngineCore, HarnessRegistry};
+use zeren_harness::{Harness, HarnessError, RunControls};
+use zeren_proto::{
     AgentEvent, DoneStatus, HarnessId, Model, ReasoningLevel, RunRequest, SandboxLevel,
     SessionStatus, SteeringMode,
 };
@@ -176,7 +176,7 @@ fn request(prompt: &str) -> RunRequest {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         attachments: Vec::new(),
         worktree: None,
         resume: None,
@@ -342,10 +342,10 @@ async fn files_with_no_words_queue_and_reach_the_agent() {
     let rig = rig();
     running(&rig).await;
     let files = files(&rig);
-    let client = zeron_rpc::memory_client(rig.core.rpc_service());
+    let client = zeren_rpc::memory_client(rig.core.rpc_service());
     client
         .call(
-            zeron_rpc::methods::QUEUE_MESSAGE,
+            zeren_rpc::methods::QUEUE_MESSAGE,
             serde_json::json!({
                 "chatId": CHAT,
                 "text": "",
@@ -451,13 +451,13 @@ async fn clearing_the_words_of_a_row_with_files_keeps_it() {
     rig.core.sessions.shutdown().await;
 }
 
-const THEIRS: &str = r"C:\Users\ADMIN\AppData\Local\Zeron\uploads\2fbd2b3b-image.png";
+const THEIRS: &str = r"C:\Users\ADMIN\AppData\Local\Zeren\uploads\2fbd2b3b-image.png";
 
 async fn committed_here(rig: &Rig) -> String {
-    let client = zeron_rpc::memory_client(rig.core.rpc_service());
+    let client = zeren_rpc::memory_client(rig.core.rpc_service());
     client
         .call(
-            zeron_rpc::methods::UPLOAD_CHUNK,
+            zeren_rpc::methods::UPLOAD_CHUNK,
             serde_json::json!({
                 "uploadId": "2fbd2b3b-9c1e",
                 "seq": 0,
@@ -468,7 +468,7 @@ async fn committed_here(rig: &Rig) -> String {
         .unwrap();
     let reply = client
         .call(
-            zeron_rpc::methods::UPLOAD_COMMIT,
+            zeren_rpc::methods::UPLOAD_COMMIT,
             serde_json::json!({ "uploadId": "2fbd2b3b-9c1e", "fileName": "image.png" }),
         )
         .await

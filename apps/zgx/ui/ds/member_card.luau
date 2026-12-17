@@ -157,7 +157,7 @@ local function mono(text: string, size: string, color: string, spacing: number?,
 	return ui.text {
 		text,
 		literal = true,
-		font = "$zeron.card.mono",
+		font = "$zeren.card.mono",
 		text_size = size,
 		weight = weight,
 		letter_spacing = spacing,
@@ -167,16 +167,16 @@ end
 
 local function badge(b: Badge): Node
 	local style = b.style or "ink"
-	local ink = if style == "ink" then "$zeron.card.light" else "$zeron.card.ink"
+	local ink = if style == "ink" then "$zeren.card.light" else "$zeren.card.ink"
 	return ui.row {
 		h = 20,
 		px = "$space.2",
 		gap = "$space.1",
 		items = "center",
 		rounded = "$radius.full",
-		bg = if style == "ink" then "$zeron.card.pill" else nil,
+		bg = if style == "ink" then "$zeren.card.pill" else nil,
 		border = if style == "outline" then 1 else nil,
-		border_color = if style == "outline" then "$zeron.card.rule" else nil,
+		border_color = if style == "outline" then "$zeren.card.rule" else nil,
 		gradient = if style == "foil"
 			then { angle = 120, stops = { "#c9d6ffcc", "#efd0f2cc", "#ffe0c6cc", "#cdf1e6cc" } }
 			else nil,
@@ -189,8 +189,8 @@ local function badge(b: Badge): Node
 				ui.text {
 					b.glyph,
 					literal = true,
-					font = "$zeron.card.mono",
-					text_size = "$zeron.card.size.badge",
+					font = "$zeren.card.mono",
+					text_size = "$zeren.card.size.badge",
 					line_height = 12,
 					weight = "$font.weight.medium",
 					color = ink,
@@ -200,8 +200,8 @@ local function badge(b: Badge): Node
 		ui.text {
 			string.upper(b.label),
 			literal = true,
-			font = "$zeron.card.mono",
-			text_size = "$zeron.card.size.badge",
+			font = "$zeren.card.mono",
+			text_size = "$zeren.card.size.badge",
 			line_height = 12,
 			weight = "$font.weight.medium",
 			letter_spacing = 1,
@@ -364,10 +364,10 @@ return ui.component(function(props: Props): Node
 	local card = ui.overlay {
 		w = W,
 		h = H,
-		rounded = "$zeron.card.radius",
+		rounded = "$zeren.card.radius",
 		overflow = "hidden",
 		border = 1,
-		border_color = "$zeron.card.edge",
+		border_color = "$zeren.card.edge",
 		ref = card_el,
 		perspective = if flat then nil else 900,
 		rotate_x = if flat then nil else ui.spring(py, { from = TILT, to = -TILT, stiffness = 220, damping = 28 }),
@@ -419,20 +419,20 @@ return ui.component(function(props: Props): Node
 			ui.row {
 				items = "center",
 				ui.text {
-					"zeron",
+					"zeren",
 					font = "$font.sans",
 					weight = "$font.weight.bold",
-					text_size = "$zeron.card.size.mark",
-					color = "$zeron.card.light",
+					text_size = "$zeren.card.size.mark",
+					color = "$zeren.card.light",
 					grow = 1,
 				},
 				ui.div {
 					h = 22,
 					px = "$space.2",
 					rounded = "$radius.full",
-					bg = "$zeron.card.pill",
+					bg = "$zeren.card.pill",
 					justify = "center",
-					mono(numbered(props.number), "$zeron.card.size.number", "$zeron.card.light", 1),
+					mono(numbered(props.number), "$zeren.card.size.number", "$zeren.card.light", 1),
 				},
 			},
 			ui.div { grow = 1 },
@@ -442,12 +442,12 @@ return ui.component(function(props: Props): Node
 				literal = true,
 				font = "$font.sans",
 				weight = "$font.weight.semibold",
-				text_size = "$zeron.card.size.name",
+				text_size = "$zeren.card.size.name",
 				letter_spacing = -1,
-				color = "$zeron.card.ink",
+				color = "$zeren.card.ink",
 			},
 			if props.tagline
-				then ui.div { mt = "$space.1", mono(string.upper(props.tagline), "$zeron.card.size.tagline", "$zeron.card.muted", 3) }
+				then ui.div { mt = "$space.1", mono(string.upper(props.tagline), "$zeren.card.size.tagline", "$zeren.card.muted", 3) }
 				else nil,
 			ui.div {
 				self = "start",
@@ -455,9 +455,9 @@ return ui.component(function(props: Props): Node
 				h = 22,
 				px = "$space.2",
 				rounded = "$radius.full",
-				bg = "$zeron.card.pill",
+				bg = "$zeren.card.pill",
 				justify = "center",
-				mono(props.since, "$zeron.card.size.number", "$zeron.card.light", 1),
+				mono(props.since, "$zeren.card.size.number", "$zeren.card.light", 1),
 			},
 		},
 		ui.show(
@@ -500,8 +500,8 @@ return ui.component(function(props: Props): Node
 		ui.div {
 			w = W,
 			h = H,
-			shadow = props.shadow or "$zeron.card.shadow",
-			rounded = "$zeron.card.radius",
+			shadow = props.shadow or "$zeren.card.shadow",
+			rounded = "$zeren.card.radius",
 			relative = true,
 			opacity = function(): number
 				return if arrived:get() then 1 else 0
@@ -547,8 +547,8 @@ return ui.component(function(props: Props): Node
 		if props.art_number and props.art_title and props.finish
 			then mono(
 				`{string.format("%02d", props.art_number :: number)} — {props.art_title} · {props.finish}`,
-				"$zeron.card.size.caption",
-				"$zeron.card.caption",
+				"$zeren.card.size.caption",
+				"$zeren.card.caption",
 				3
 			)
 			else nil,

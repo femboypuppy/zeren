@@ -427,7 +427,7 @@ function M.show_in_view(id: string, path: string): boolean
 end
 
 function M.relative(document: string, target: string): (string?, string?)
-	if string.sub(target, 1, 11) == "zeron-file:" then
+	if string.sub(target, 1, 11) == "zeren-file:" then
 		return M.relative("", string.sub(target, 12))
 	end
 	if string.sub(target, 1, 1) == "/" or string.find(target, "[:\\]") then

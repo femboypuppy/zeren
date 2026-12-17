@@ -1,7 +1,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use serde_json::Value;
-use zeron_proto::{AgentEvent, DoneStatus};
+use zeren_proto::{AgentEvent, DoneStatus};
 
 use super::normalize::map_update_with_kinds;
 
@@ -186,7 +186,7 @@ fn tag(parent: &str, event: AgentEvent) -> AgentEvent {
 #[cfg(test)]
 mod tests {
     use serde_json::json;
-    use zeron_proto::{AgentEvent, DoneStatus, ToolCall};
+    use zeren_proto::{AgentEvent, DoneStatus, ToolCall};
 
     use super::DevinTracker;
 

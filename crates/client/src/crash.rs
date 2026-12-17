@@ -23,11 +23,11 @@ thread_local! {
 }
 
 fn reporting_disabled_globally() -> bool {
-    cfg!(test) || zeron_proto::error_reporting_disabled_by_env()
+    cfg!(test) || zeren_proto::error_reporting_disabled_by_env()
 }
 
 fn reporting_enabled_for(data_dir: &Path) -> bool {
-    !reporting_disabled_globally() && zeron_proto::error_reporting_preference(data_dir)
+    !reporting_disabled_globally() && zeren_proto::error_reporting_preference(data_dir)
 }
 
 fn client_source() -> &'static str {
@@ -379,7 +379,7 @@ mod tests {
         let ev = build_mobile_panic_event(
             "slice index out of bounds for /Users/alice/app with Bearer eyJhbGciOiJIUzI1NiJ9.a.b",
             Some("crates/client/src/session/transcript.rs:112:9"),
-            Some("0: zeron_client::session::apply"),
+            Some("0: zeren_client::session::apply"),
             "tokio-runtime-worker",
             "dev_mobile_1",
             1_700_000_000_000,

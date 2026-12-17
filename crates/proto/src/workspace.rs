@@ -66,7 +66,7 @@ pub fn set_keep_chats_local(data_dir: &std::path::Path, on: bool) -> std::io::Re
 
 pub fn error_reporting_disabled_by_env() -> bool {
     matches!(
-        std::env::var("ZERON_DISABLE_ERROR_REPORTING")
+        std::env::var("ZEREN_DISABLE_ERROR_REPORTING")
             .ok()
             .as_deref()
             .map(str::trim),
@@ -194,7 +194,7 @@ mod tests {
     #[test]
     fn error_reporting_preference_persists_with_marker_file() {
         let dir = std::env::temp_dir().join(format!(
-            "zeron-proto-err-pref-{}",
+            "zeren-proto-err-pref-{}",
             std::process::id()
         ));
         let _ = std::fs::remove_dir_all(&dir);

@@ -41,7 +41,7 @@ local function look_of(id: string, i: number, n: number): Look
 end
 
 local function ink(look: Look): string
-	return `$zeron.effort.{look.token}`
+	return `$zeren.effort.{look.token}`
 end
 
 local FIELD = ui.shader(decode.GLYPHS .. [[
@@ -289,7 +289,7 @@ return ui.component(function(props: Props): Node
 		relative = true,
 		rounded = "$radius.md",
 		cursor = "pointer",
-		bg = "$zeron.slider.track",
+		bg = "$zeren.slider.track",
 		label = props.label or props.title or locale.t("ds.effort_slider.reasoning"),
 		focusable = keys,
 		on_hover = function(inside: boolean)
@@ -383,7 +383,7 @@ return ui.component(function(props: Props): Node
 					top = 0,
 					right = 0,
 					bottom = 0,
-					opacity = "$zeron.slider.tint",
+					opacity = "$zeren.slider.tint",
 					bg = function()
 						return ink(look(index()))
 					end,
@@ -397,7 +397,7 @@ return ui.component(function(props: Props): Node
 					bottom = 0,
 					rounded = "$radius.sm",
 					border = 1,
-					opacity = "$zeron.slider.ring",
+					opacity = "$zeren.slider.ring",
 					pointer_events = "none",
 					border_color = function()
 						return ink(look(index()))
@@ -428,7 +428,7 @@ return ui.component(function(props: Props): Node
 					w = grow(KNOB - 4, KNOB - 2),
 					h = grow(H - 6, H - 4),
 					rounded = "$radius.sm",
-					bg = "$zeron.primary.bg",
+					bg = "$zeren.primary.bg",
 					ui.div {
 						absolute = true,
 						w = 2,
@@ -436,7 +436,7 @@ return ui.component(function(props: Props): Node
 						rounded = "$radius.full",
 						left = grow(6, 7),
 						top = grow(5, 6),
-						bg = "$zeron.primary.text",
+						bg = "$zeren.primary.text",
 					},
 				},
 			},
@@ -457,7 +457,7 @@ return ui.component(function(props: Props): Node
 			ui.column {
 				grow = 1,
 				min_w = 0,
-				gap = "$zeron.space.hair",
+				gap = "$zeren.space.hair",
 				ui.text {
 					props.title,
 					font = "$font.mono",

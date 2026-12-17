@@ -33,7 +33,7 @@ export type Props = {
 	[any]: any,
 }
 
-local WIDTH = "$zeron.menu.width"
+local WIDTH = "$zeren.menu.width"
 local GRACE, NUDGE = 300, 2
 local TYPEAHEAD = 750
 local ARM_GUARD = 300
@@ -370,7 +370,7 @@ local function build_panel(props: PanelProps): Node
 			table.insert(groups, ui.column {
 				w_full = true,
 				p = "$space.1",
-				gap = "$zeron.list.gap",
+				gap = "$zeren.list.gap",
 				role = if title then "group" else nil,
 				label = title,
 				table.unpack(rows),
@@ -417,7 +417,7 @@ local function build_panel(props: PanelProps): Node
 			name = ui.column {
 				grow = 1,
 				min_w = 0,
-				gap = "$zeron.space.hair",
+				gap = "$zeren.space.hair",
 				ui.text { e.label or "", literal = true, text_size = "$font.size.md", line_height = "$font.line.md", color = ink },
 				ui.text { reason, literal = true, text_size = "$font.size.sm", line_height = "$font.line.sm", color = "$text.tertiary", wrap = true },
 			}
@@ -447,10 +447,10 @@ local function build_panel(props: PanelProps): Node
 			description = reason,
 			bg = function()
 				if armed:get() == i then
-					return "$zeron.menu.danger"
+					return "$zeren.menu.danger"
 				end
 				if lit() then
-					return if e.danger then "$zeron.menu.danger" else "$hover"
+					return if e.danger then "$zeren.menu.danger" else "$hover"
 				end
 				return "#00000000"
 			end,

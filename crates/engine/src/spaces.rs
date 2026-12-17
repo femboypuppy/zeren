@@ -6,7 +6,7 @@ use std::time::Duration;
 use tokio::sync::{mpsc, watch};
 use tokio_util::sync::CancellationToken;
 
-use zeron_proto::Space;
+use zeren_proto::Space;
 
 use crate::fs_watch::{FsWatch, FsWatchHub};
 use crate::repos::Repos;
@@ -407,7 +407,7 @@ async fn spaces_task(
     mut spaces_rx: watch::Receiver<Vec<Space>>,
     cancel: CancellationToken,
 ) {
-    let mut repair = zeron_sync::wake::beat_interval(REPAIR_INTERVAL);
+    let mut repair = zeren_sync::wake::beat_interval(REPAIR_INTERVAL);
     {
         let Some(inner) = inner.upgrade() else { return };
         let spaces = spaces_rx.borrow().clone();
@@ -463,7 +463,7 @@ mod tests {
         git(&repo, &["add", "."]);
         git(&repo, &["commit", "-qm", "one"]);
         let data = tempfile::tempdir().unwrap();
-        let store = Arc::new(zeron_sync::DocsStore::open(data.path()).unwrap());
+        let store = Arc::new(zeren_sync::DocsStore::open(data.path()).unwrap());
         let workspace = WorkspaceHost::open(
             store,
             crate::workspace_host::WorkspaceHostConfig {
@@ -565,7 +565,7 @@ mod tests {
         let before = GitInputs::read(&root.join("wt"));
         git(&repo, &["commit", "-q", "--allow-empty", "-m", "main moves"]);
         assert_eq!(before, GitInputs::read(&root.join("wt")), "another branch is no input");
-        git(&repo, &["config", "zeron.test", "1"]);
+        git(&repo, &["config", "zeren.test", "1"]);
         assert_ne!(before, GitInputs::read(&root.join("wt")), "the shared config");
     }
 

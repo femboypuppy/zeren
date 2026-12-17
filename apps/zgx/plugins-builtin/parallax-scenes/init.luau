@@ -1,11 +1,11 @@
 --!strict
 
-local zeron = require("./zeron")("parallax-scenes")
+local zeren = require("./zeren")("parallax-scenes")
 local scenes = require("./scenes")
 local motion = require("@ds/motion")
 
-local chosen = zeron.setting("scene")
-local parallax = zeron.setting("parallax")
+local chosen = zeren.setting("scene")
+local parallax = zeren.setting("parallax")
 
 local STEP_X, STEP_Y = 14, 9
 local REACH = { off = 0, subtle = 0.5, normal = 1, deep = 1.8 } :: { [string]: number }
@@ -49,16 +49,16 @@ local function Scene(scene: scenes.Scene, reach: number, pointer: () -> any): No
 		relative = true,
 		overflow = "hidden",
 		role = "img",
-		label = zeron.s(`scene.{(string.gsub(scene.slug, "-", "_"))}`),
+		label = zeren.s(`scene.{(string.gsub(scene.slug, "-", "_"))}`),
 		table.unpack(layers),
 	}
 end
 
-zeron.place {
+zeren.place {
 	at = "#new-chat-background",
 	fill = true,
 	replace = function(): Node
-		local pointer = zeron.live("pointer")
+		local pointer = zeren.live("pointer")
 		return ui.presence(function(): string
 			local reach = if motion.reduced() then 0 else (REACH[parallax:get()] or 1)
 			return `{chosen:get()}|{reach}`

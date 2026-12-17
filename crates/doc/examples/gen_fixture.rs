@@ -1,9 +1,9 @@
-use zeron_doc::{
+use zeren_doc::{
     MessagePart, MessageRole, MessageStatus, SegmentWriter, SessionCommandEntry,
     SessionCommandPayload, SessionCommandStatus, SessionDoc, SessionMessageEntry,
     fold_event_into_parts,
 };
-use zeron_proto::{AgentEvent, ToolCall};
+use zeren_proto::{AgentEvent, ToolCall};
 
 fn main() {
     let out = std::env::args()

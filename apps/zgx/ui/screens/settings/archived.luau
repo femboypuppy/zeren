@@ -1,4 +1,4 @@
--- Settings → Archived: the sessions put away, hidden from the sidebar until restored (Zeron's: crates/ui/src/settings/archived.rs).
+-- Settings → Archived: the sessions put away, hidden from the sidebar until restored (Zeren's: crates/ui/src/settings/archived.rs).
 
 local ds = require("@ds")
 local SessionRow = require("@ds/session_row")
@@ -149,7 +149,7 @@ local Row = ui.component(function(props: { now: State<any> }): Node
 				items = "center",
 				justify = "center",
 				rounded = "$radius.lg",
-				bg = "$zeron.secondary.bg",
+				bg = "$zeren.secondary.bg",
 				SessionRow.mark(cur, function(): boolean
 					return true
 				end),
@@ -320,7 +320,7 @@ local function delete_all_button(): Node
 			return #all() > 0
 		end,
 		ui.div {
-			mx = ui.raw(-((ui.theme.get("zeron.space.snug") :: number?) or 10), "the ghost's own padding"),
+			mx = ui.raw(-((ui.theme.get("zeren.space.snug") :: number?) or 10), "the ghost's own padding"),
 			ds.Button {
 				id = "archived-delete-all",
 				tone = "ghost",

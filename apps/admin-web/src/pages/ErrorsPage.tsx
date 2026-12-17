@@ -594,7 +594,7 @@ export function ErrorsPage(props: ErrorsPageProps) {
                 />
               }
             >
-              <Resizable autoSaveId="zeron-admin-errors-split-v2">
+              <Resizable autoSaveId="zeren-admin-errors-split-v2">
                 <ResizablePanel id="ledger" defaultSize={40} minSize={28}>
                   <IssueList
                     issues={props.issues}

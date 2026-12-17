@@ -5,16 +5,16 @@ use async_trait::async_trait;
 use futures::StreamExt;
 use futures::stream::BoxStream;
 
-use zeron_doc::{
+use zeren_doc::{
     MessagePart, MessageRole, MessageStatus, SessionCommandPayload, SessionDoc, SessionMessageEntry,
 };
-use zeron_engine::{EngineCore, HarnessRegistry, RunJournal};
-use zeron_harness::{Harness, HarnessError, RunControls};
-use zeron_proto::{
+use zeren_engine::{EngineCore, HarnessRegistry, RunJournal};
+use zeren_harness::{Harness, HarnessError, RunControls};
+use zeren_proto::{
     AgentEvent, DoneStatus, HarnessId, Model, ReasoningLevel, RunRequest, SandboxLevel,
     SteeringMode,
 };
-use zeron_sync::DocsStore;
+use zeren_sync::DocsStore;
 
 const CHAT: &str = "chat-restart";
 
@@ -34,7 +34,7 @@ fn run_request(prompt: &str, cwd: &str) -> RunRequest {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         attachments: Vec::new(),
         worktree: None,
         resume: None,
@@ -541,7 +541,7 @@ async fn persistent_session_serves_multiple_turns_on_one_child() {
 struct SwitchableCredential(Arc<Mutex<String>>);
 
 #[async_trait]
-impl zeron_engine::registry::RunEnvironment for SwitchableCredential {
+impl zeren_engine::registry::RunEnvironment for SwitchableCredential {
     async fn prepare(
         &self,
         _harness: HarnessId,
@@ -607,7 +607,7 @@ async fn a_switched_credential_replaces_the_parked_session() {
 struct DecidedWhilePreparing(Arc<Mutex<Option<String>>>);
 
 #[async_trait]
-impl zeron_engine::registry::RunEnvironment for DecidedWhilePreparing {
+impl zeren_engine::registry::RunEnvironment for DecidedWhilePreparing {
     async fn prepare(
         &self,
         _harness: HarnessId,
@@ -947,7 +947,7 @@ async fn fresh_crash_auto_resumes_and_notes_the_interruption() {
 }
 
 #[tokio::test]
-async fn a_revived_turn_waits_for_the_port_its_zeron_tools_dial() {
+async fn a_revived_turn_waits_for_the_port_its_zeren_tools_dial() {
     let tmp = tempfile::tempdir().unwrap();
     let dir = tmp.path().join("data");
     seed_fresh_crash(&dir);
@@ -984,12 +984,12 @@ async fn a_revived_turn_waits_for_the_port_its_zeron_tools_dial() {
         .iter()
         .find(|r| r.prompt.contains("Continue where you left off"))
         .unwrap();
-    let zeron = revived
+    let zeren = revived
         .mcp
         .as_ref()
-        .expect("the revived run carries Zeron's MCP server");
+        .expect("the revived run carries Zeren's MCP server");
     assert_eq!(
-        zeron.env.get("ZERON_IPC_PORT").map(String::as_str),
+        zeren.env.get("ZEREN_IPC_PORT").map(String::as_str),
         Some("27699")
     );
     core.shutdown().await;
@@ -1312,7 +1312,7 @@ async fn real_claude_remembers_codeword_across_engine_restart() {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         attachments: Vec::new(),
         worktree: None,
         resume: None,
@@ -1324,7 +1324,7 @@ async fn real_claude_remembers_codeword_across_engine_restart() {
     let assemble_real = || {
         EngineCore::assemble(
             &dir,
-            Arc::new(zeron_engine::default_registry()),
+            Arc::new(zeren_engine::default_registry()),
             HarnessId::ClaudeCode,
             None,
         )

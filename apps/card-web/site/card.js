@@ -481,7 +481,7 @@ export function layoutCard(card) {
   const runs = [], boxes = [];
   const sz = TOKENS.size;
   const markLine = lineOf(sz.mark);
-  runs.push({ text: "zeron", x: x0, baseline: baselineIn(y0, markLine, sz.mark), size: sz.mark, family: FONT_SANS, weight: 700, color: TOKENS.light });
+  runs.push({ text: "zeren", x: x0, baseline: baselineIn(y0, markLine, sz.mark), size: sz.mark, family: FONT_SANS, weight: 700, color: TOKENS.light });
   const rowH = Math.max(markLine, 22);
   const numW = PAD + monoWidth(number, sz.number, 1);
   const numBox = { x: x1 - numW, y: y0 + (rowH - 22) / 2, w: numW, h: 22, r: 9999, fill: TOKENS.pill };
@@ -577,7 +577,7 @@ export function mountCard(container, card, options = {}) {
   const caption = opts.caption ? captionOf(art) : null;
 
   const canvas = document.createElement("canvas");
-  canvas.className = "zeron-card";
+  canvas.className = "zeren-card";
   canvas.style.display = "block";
   canvas.style.touchAction = "none";
   container.appendChild(canvas);

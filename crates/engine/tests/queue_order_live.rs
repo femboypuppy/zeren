@@ -1,10 +1,10 @@
 use std::{sync::Arc, time::Duration};
-use zeron_doc::{MessagePart, MessageRole, SessionCommandPayload, SessionMessageEntry};
-use zeron_engine::{EngineCore, HarnessRegistry};
-use zeron_harness::{
+use zeren_doc::{MessagePart, MessageRole, SessionCommandPayload, SessionMessageEntry};
+use zeren_engine::{EngineCore, HarnessRegistry};
+use zeren_harness::{
     AcpHarness, ClaudeHarness, CodexHarness, CursorHarness, Harness, OpencodeHarness,
 };
-use zeron_proto::{ChatConfig, HarnessId, RunRequest, SandboxLevel, SessionStatus};
+use zeren_proto::{ChatConfig, HarnessId, RunRequest, SandboxLevel, SessionStatus};
 
 const CHAT: &str = "order";
 
@@ -17,7 +17,7 @@ fn harness(name: &str) -> Arc<dyn Harness> {
         "grok" => Arc::new(AcpHarness::grok()),
         "devin" => Arc::new(AcpHarness::devin()),
         "hermes" => Arc::new(AcpHarness::hermes()),
-        "pi" => Arc::new(zeron_harness::PiHarness::new()),
+        "pi" => Arc::new(zeren_harness::PiHarness::new()),
         "antigravity" => Arc::new(AcpHarness::antigravity()),
         _ => panic!("unknown harness {name}"),
     }
@@ -79,7 +79,7 @@ impl Rig {
         registry.register(harness);
         let core =
             EngineCore::assemble(&dir.path().join("engine"), Arc::new(registry), id, None).unwrap();
-        let model = std::env::var("ZERON_TEST_MODEL").ok();
+        let model = std::env::var("ZEREN_TEST_MODEL").ok();
         let cwd = dir.path().to_str().unwrap().to_owned();
         core.workspace
             .create_space(CHAT, &core.device_id, &cwd, None, false)
@@ -127,7 +127,7 @@ impl Rig {
             access: Default::default(),
             plan: false,
             code_mode: false,
-            zeron_mcp_only: false,
+            zeren_mcp_only: false,
             attachments: vec![],
             worktree: None,
             resume: None,
@@ -335,8 +335,8 @@ async fn scenario(name: &str, which: &str) {
 #[tokio::test]
 #[ignore = "uses real model quota; select the harness explicitly"]
 async fn messages_sent_during_a_turn_keep_transcript_order() {
-    let name = std::env::var("ZERON_TEST_HARNESS").expect("select harness");
-    let only = std::env::var("ZERON_TEST_SCENARIO").ok();
+    let name = std::env::var("ZEREN_TEST_HARNESS").expect("select harness");
+    let only = std::env::var("ZEREN_TEST_SCENARIO").ok();
     for which in ["sends", "queue", "steer"] {
         if only.as_deref().is_none_or(|o| o == which) {
             scenario(&name, which).await;

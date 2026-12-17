@@ -4,7 +4,7 @@ use std::time::Duration;
 use tokio::time::Instant;
 
 use tokio::sync::watch;
-use zeron_proto::{HarnessId, RunRequest};
+use zeren_proto::{HarnessId, RunRequest};
 
 use super::{Inner, SessionsEngine, lock};
 use crate::EngineError;
@@ -22,9 +22,9 @@ fn lease(inner: &Inner, typed: bool) -> Duration {
             .map(Duration::from_millis)
     };
     if typed {
-        ms("ZERON_WARM_TYPED_MS").unwrap_or(super::AGENT_IDLE_STOP)
+        ms("ZEREN_WARM_TYPED_MS").unwrap_or(super::AGENT_IDLE_STOP)
     } else {
-        ms("ZERON_WARM_OPEN_MS").unwrap_or(OPEN_LEASE)
+        ms("ZEREN_WARM_OPEN_MS").unwrap_or(OPEN_LEASE)
     }
 }
 
@@ -51,11 +51,11 @@ pub(super) struct WarmStart {
 }
 
 pub(super) struct Parked {
-    pub(super) tools_mode: super::ZeronToolsMode,
-    pub(super) mcp: Option<zeron_proto::McpServer>,
-    pub(super) grant: Option<zeron_mcp::http::Grant>,
-    pub(super) extra_mcp: Vec<zeron_proto::McpServer>,
-    pub(super) extra_grants: Vec<zeron_mcp::http::Grant>,
+    pub(super) tools_mode: super::ZerenToolsMode,
+    pub(super) mcp: Option<zeren_proto::McpServer>,
+    pub(super) grant: Option<zeren_mcp::http::Grant>,
+    pub(super) extra_mcp: Vec<zeren_proto::McpServer>,
+    pub(super) extra_grants: Vec<zeren_mcp::http::Grant>,
     pub(super) system_instructions: Option<String>,
     pub(super) disable_native_subagents: bool,
     pub(super) execution_lease: Arc<tokio::sync::OwnedRwLockReadGuard<()>>,
@@ -63,8 +63,8 @@ pub(super) struct Parked {
     pub(super) binary: Option<String>,
     pub(super) side_chats_only: bool,
     pub(super) code_mode: bool,
-    pub(super) zeron_mcp_only: bool,
-    pub(super) delegation: zeron_mcp::Delegation,
+    pub(super) zeren_mcp_only: bool,
+    pub(super) delegation: zeren_mcp::Delegation,
     pub(super) extra_mcp_key: [u8; 32],
     pub(super) run_file: Option<std::path::PathBuf>,
     made_folder: Option<std::path::PathBuf>,
@@ -93,7 +93,7 @@ fn same_ask(a: &RunRequest, b: &RunRequest) -> bool {
         && a.access == b.access
         && a.plan == b.plan
         && a.code_mode == b.code_mode
-        && a.zeron_mcp_only == b.zeron_mcp_only
+        && a.zeren_mcp_only == b.zeren_mcp_only
         && a.auto_approve == b.auto_approve
 }
 
@@ -116,7 +116,7 @@ impl SessionsEngine {
                 "a warm start needs the chat's id".into(),
             ));
         }
-        if std::env::var("ZERON_WARM_START").is_ok_and(|v| v == "0")
+        if std::env::var("ZEREN_WARM_START").is_ok_and(|v| v == "0")
             || self
                 .inner
                 .shutting_down
@@ -135,15 +135,15 @@ impl SessionsEngine {
         }
         request.harness = Some(harness_id);
         request.code_mode = self.inner.registry.code_mode(harness_id);
-        request.zeron_mcp_only = self.inner.zeron_mcp_only(harness_id);
+        request.zeren_mcp_only = self.inner.zeren_mcp_only(harness_id);
         request.prompt.clear();
         request.attachments.clear();
         request.mcp = None;
         request.extra_mcp.clear();
         request.env.clear();
         request.resume = None;
-        if zeron_proto::projectless::is_home_cwd(&request.cwd) {
-            request.cwd = zeron_proto::projectless::scratch_cwd(chat_id, chrono::Utc::now());
+        if zeren_proto::projectless::is_home_cwd(&request.cwd) {
+            request.cwd = zeren_proto::projectless::scratch_cwd(chat_id, chrono::Utc::now());
         }
         {
             let mut warm = lock(&self.inner.warm);
@@ -239,7 +239,7 @@ impl SessionsEngine {
         .await
         .map_err(|_| "its CLI is being updated".to_owned())?;
         let scratch_root = self.scratch_root();
-        let made_folder = zeron_proto::projectless::is_scratch_cwd(&request.cwd)
+        let made_folder = zeren_proto::projectless::is_scratch_cwd(&request.cwd)
             .then(|| {
                 let name = request.cwd.trim().rsplit('/').next().unwrap_or_default();
                 scratch_root.join(name)
@@ -250,7 +250,7 @@ impl SessionsEngine {
             let side_chats_only = self.inner.side_chats_only(chat_id, harness_id);
             let delegation = self.inner.delegation(chat_id);
             self.inner.refresh_mcp_servers_for_run().await;
-            let setup = self.inner.build_zeron_tools(
+            let setup = self.inner.build_zeren_tools(
                 chat_id,
                 harness_id,
                 &request,
@@ -270,7 +270,7 @@ impl SessionsEngine {
             let extra_origin = grant
                 .as_ref()
                 .map(|g| g.origin().clone())
-                .unwrap_or_else(|| zeron_mcp::Origin {
+                .unwrap_or_else(|| zeren_mcp::Origin {
                     chat_id: Some(chat_id.to_owned()),
                     device_id: Some(self.inner.device_id.clone()),
                     access: request.effective_access(),
@@ -283,12 +283,12 @@ impl SessionsEngine {
             request.extra_mcp = extra_mcp.clone();
             let extra_mcp_key = super::extra_mcp_digest(&request.extra_mcp);
             request.env.insert(
-                zeron_proto::ORIGIN_ENV.into(),
-                zeron_proto::chat_origin(chat_id),
+                zeren_proto::ORIGIN_ENV.into(),
+                zeren_proto::chat_origin(chat_id),
             );
             if let Some(path) = run_file.as_ref() {
                 request.env.insert(
-                    zeron_proto::McpServer::RUN_FILE_ENV.into(),
+                    zeren_proto::McpServer::RUN_FILE_ENV.into(),
                     path.to_string_lossy().into_owned(),
                 );
             }
@@ -313,7 +313,7 @@ impl SessionsEngine {
                 return Ok(None);
             }
             let code_mode = request.code_mode;
-            let zeron_mcp_only = request.zeron_mcp_only;
+            let zeren_mcp_only = request.zeren_mcp_only;
             harness
                 .prewarm(key, request)
                 .await
@@ -331,7 +331,7 @@ impl SessionsEngine {
                 binary,
                 side_chats_only,
                 code_mode,
-                zeron_mcp_only,
+                zeren_mcp_only,
                 delegation,
                 extra_mcp_key,
                 run_file,
@@ -401,7 +401,7 @@ impl SessionsEngine {
             .scratch_root
             .get()
             .cloned()
-            .unwrap_or_else(|| crate::repos::home_dir().join(".zeron").join("scratch"))
+            .unwrap_or_else(|| crate::repos::home_dir().join(".zeren").join("scratch"))
     }
 
     fn watch_lease(&self, chat_id: String, generation: u64) {
@@ -472,7 +472,7 @@ impl Inner {
 
     pub(super) async fn discard_taken(
         &self,
-        harness: &dyn zeron_harness::Harness,
+        harness: &dyn zeren_harness::Harness,
         chat_id: &str,
         taken: Taken,
         why: &str,

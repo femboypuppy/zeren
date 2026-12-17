@@ -69,7 +69,7 @@ function M.worn(kind: string): string
 	end
 	local own = template_theme()
 	local suggested = if own then M.has(own, kind) else nil
-	return suggested or `zeron-{kind}`
+	return suggested or `zeren-{kind}`
 end
 
 function M.showing(): { string }
@@ -168,14 +168,14 @@ end
 
 local registered: { [string]: string } = {}
 local function swatch_theme(p: palettes.Palette): string
-	if p.id == "zeron-light" or p.id == "zeron-dark" then
+	if p.id == "zeren-light" or p.id == "zeren-dark" then
 		return p.id
 	end
 	local name = `swatch-{p.id}`
 	local stamp = `{p.background}|{p.text}|{p.accent}|{table.concat(p.syntax or {}, ",")}`
 	if registered[name] ~= stamp then
 		registered[name] = stamp
-		ui.theme.register { name = name, type = p.kind :: any, extends = `zeron-{p.kind}`, tokens = palettes.tokens(table.clone(p)) }
+		ui.theme.register { name = name, type = p.kind :: any, extends = `zeren-{p.kind}`, tokens = palettes.tokens(table.clone(p)) }
 	end
 	return name
 end

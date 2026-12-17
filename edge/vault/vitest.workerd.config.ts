@@ -39,7 +39,7 @@ export default defineConfig(async () => {
             GITHUB_APP_CLIENT_ID: "Iv1.testclient",
             GITHUB_APP_CLIENT_SECRET: "test-client-secret",
             GITHUB_APP_PRIVATE_KEY: appKey.privateKey,
-            GITHUB_APP_SLUG: "zeron-test",
+            GITHUB_APP_SLUG: "zeren-test",
             TEST_GITHUB_APP_PUBLIC_KEY: appKey.publicKey
           }
         }

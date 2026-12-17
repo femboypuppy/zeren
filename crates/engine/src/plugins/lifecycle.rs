@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use zeron_rpc::{RpcError, RpcReply, methods, parse_params};
+use zeren_rpc::{RpcError, RpcReply, methods, parse_params};
 
 use super::capability;
 use super::install::{self, Package, Source};
@@ -71,8 +71,8 @@ pub fn handles(method: &str) -> bool {
 }
 
 fn uploads_origin() -> Result<super::reviews::Origin, RpcError> {
-    super::reviews::Origin::of(&zeron_rpc::caller())
-        .ok_or_else(|| failed("Only Zeron on one of your devices can send a plugin file here"))
+    super::reviews::Origin::of(&zeren_rpc::caller())
+        .ok_or_else(|| failed("Only Zeren on one of your devices can send a plugin file here"))
 }
 
 async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, RpcError> {
@@ -124,7 +124,7 @@ impl Plugins {
                                     || msg == super::STATE_UNREADABLE_ERROR
                         );
                         if root_or_state_error
-                            || !zeron_update::is_real_dir(&self.inner.plugins_dir)
+                            || !zeren_update::is_real_dir(&self.inner.plugins_dir)
                             || self
                                 .inner
                                 .state_unreadable
@@ -182,9 +182,9 @@ impl Plugins {
             }
             methods::EXPORT_PLUGIN => {
                 let p: ExportParams = parse_params(params)?;
-                if !zeron_rpc::caller().is_local() && p.to.as_deref().is_some_and(|to| !to.trim().is_empty()) {
+                if !zeren_rpc::caller().is_local() && p.to.as_deref().is_some_and(|to| !to.trim().is_empty()) {
                     return Err(failed(
-                        "Agents export to Zeron's plugin-exports folder: leave out `to` (the reply says where it went)",
+                        "Agents export to Zeren's plugin-exports folder: leave out `to` (the reply says where it went)",
                     ));
                 }
                 self.rescan().await;
@@ -263,14 +263,14 @@ impl Plugins {
         }
         source.version = package.manifest.version.clone();
         source.installed_at = now_secs();
-        let local = zeron_rpc::caller().is_local();
+        let local = zeren_rpc::caller().is_local();
         let author = self.resolve_now(&package.key).await;
         if self.inner.shut_down.load(Ordering::SeqCst) {
-            return Err(failed("Zeron is shutting down"));
+            return Err(failed("Zeren is shutting down"));
         }
         let scan_guard = std::sync::Arc::clone(&self.inner.scan_lock).lock_owned().await;
         if self.inner.shut_down.load(Ordering::SeqCst) {
-            return Err(failed("Zeron is shutting down"));
+            return Err(failed("Zeren is shutting down"));
         }
         let this = self.clone();
         let id_for_task = id.clone();
@@ -278,7 +278,7 @@ impl Plugins {
         let replaced = tokio::spawn(async move {
             let _scan_guard = scan_guard;
             if this.inner.shut_down.load(Ordering::SeqCst) {
-                return Err(failed("Zeron is shutting down"));
+                return Err(failed("Zeren is shutting down"));
             }
             if this.entry(&id_for_task).is_some_and(|e| e.item.builtin) {
                 return Err(failed(super::manifest::RESERVED_ID_ERROR));
@@ -526,7 +526,7 @@ impl Plugins {
         self.rescan().await;
         let entry = self.entry(id).ok_or_else(|| failed(format!("There's no plugin {id}")))?;
         if entry.item.builtin {
-            return Err(failed("Built-in plugins update when Zeron does"));
+            return Err(failed("Built-in plugins update when Zeren does"));
         }
         let mut found = install::found(&self.inner.plugins_dir, id, &entry.item.hash);
         if found.is_none() {
@@ -559,7 +559,7 @@ impl Plugins {
         self.ensure_state_readable()?;
         let entry = self.entry(id).ok_or_else(|| failed(format!("There's no plugin {id}")))?;
         if entry.item.builtin {
-            return Err(failed("Built-in plugins update when Zeron does"));
+            return Err(failed("Built-in plugins update when Zeren does"));
         }
         if entry.item.own {
             return Err(failed("It's one you're making on this device: there's nowhere else to get it from"));
@@ -628,14 +628,14 @@ impl Plugins {
         }
         fresh.version = package.manifest.version.clone();
         fresh.installed_at = now_secs();
-        let local = zeron_rpc::caller().is_local();
+        let local = zeren_rpc::caller().is_local();
         let author = self.resolve_now(&package.key).await;
         if self.inner.shut_down.load(Ordering::SeqCst) {
-            return Err(failed("Zeron is shutting down"));
+            return Err(failed("Zeren is shutting down"));
         }
         let scan_guard = std::sync::Arc::clone(&self.inner.scan_lock).lock_owned().await;
         if self.inner.shut_down.load(Ordering::SeqCst) {
-            return Err(failed("Zeron is shutting down"));
+            return Err(failed("Zeren is shutting down"));
         }
         let this = self.clone();
         let id_owned = id.to_owned();
@@ -645,7 +645,7 @@ impl Plugins {
         let committed_identity = tokio::spawn(async move {
             let _scan_guard = scan_guard;
             if this.inner.shut_down.load(Ordering::SeqCst) {
-                return Err(failed("Zeron is shutting down"));
+                return Err(failed("Zeren is shutting down"));
             }
             if super::lock(&this.inner.state).own.contains(&id_owned)
                 || this

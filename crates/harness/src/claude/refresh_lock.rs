@@ -70,7 +70,7 @@ pub async fn settle(config_dir: &Path, max: Duration) -> bool {
     while refresh_in_flight(config_dir) {
         if tokio::time::Instant::now() >= deadline {
             tracing::warn!(
-                target: "zeron_harness::claude",
+                target: "zeren_harness::claude",
                 dir = %config_dir.display(),
                 "Claude login refresh still in flight; proceeding"
             );
@@ -79,7 +79,7 @@ pub async fn settle(config_dir: &Path, max: Duration) -> bool {
         if !waited {
             waited = true;
             tracing::info!(
-                target: "zeron_harness::claude",
+                target: "zeren_harness::claude",
                 dir = %config_dir.display(),
                 "waiting for an in-flight Claude login refresh to be saved"
             );

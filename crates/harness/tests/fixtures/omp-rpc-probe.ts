@@ -10,8 +10,8 @@ export default function(pi) {
   pi.registerCommand('probe-new', {description:'New native session', handler: async (_args, ctx) => { await ctx.newSession(); }});
   pi.registerCommand('probe-noop', {description:'No model run', handler: async () => {}});
   pi.registerCommand('probe-input', {description:'Input dialog', handler: async (_args, ctx) => { const value = await ctx.ui.input('Probe input'); ctx.ui.notify(`answer:${value}`, 'info'); }});
-  pi.registerProvider('zeron-probe', {
-    baseUrl:'http://127.0.0.1:1', apiKey:'local-fake-key', api:'zeron-probe-api',
+  pi.registerProvider('zeren-probe', {
+    baseUrl:'http://127.0.0.1:1', apiKey:'local-fake-key', api:'zeren-probe-api',
     models:[
       {id:'mock', name:'Local mock', reasoning:true, input:['text','image'], cost:{input:0,output:0,cacheRead:0,cacheWrite:0}, contextWindow:128000,maxTokens:4096},
       ...(existsSync('probe-model-gone') ? [] : [{id:'old', name:'Removed later', reasoning:true, input:['text'], cost:{input:0,output:0,cacheRead:0,cacheWrite:0}, contextWindow:128000,maxTokens:4096}]),
@@ -23,7 +23,7 @@ export default function(pi) {
       const last = [...context.messages].reverse().find(m => m.role === 'user' && plain(m.content));
       const text = plain(last?.content);
       if (text === 'tools') appendFileSync('probe-tools.jsonl', JSON.stringify((context.tools || []).map(t => t.name))+'\n');
-      const system = text === 'system' ? 'system:'+[context.systemPrompt ?? []].flat().join('\n').includes('ZERON-PROBE-INSTRUCTIONS') : undefined;
+      const system = text === 'system' ? 'system:'+[context.systemPrompt ?? []].flat().join('\n').includes('ZEREN-PROBE-INSTRUCTIONS') : undefined;
       const tail = context.messages[context.messages.length - 1];
       const asked = tail?.role === 'toolResult' && tail.toolName === 'ask' ? 'ask-result:'+plain(tail.content) : undefined;
       const echo = text === 'which-model' ? 'model:'+model.id

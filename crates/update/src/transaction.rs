@@ -14,7 +14,7 @@ const SNAPSHOT_MANIFEST: &str = "files.json";
 const BASE_DEADLINE: Duration = Duration::from_secs(10 * 60);
 const DEADLINE_PER_GIB: Duration = Duration::from_secs(60);
 const MAX_DEADLINE: Duration = Duration::from_secs(60 * 60);
-const DEADLINE_ENV: &str = "ZERON_UPDATE_TRIAL_SECS";
+const DEADLINE_ENV: &str = "ZEREN_UPDATE_TRIAL_SECS";
 
 const SPARE_BYTES: u64 = 256 * 1024 * 1024;
 const UNPACK_FACTOR: u64 = 4;
@@ -22,13 +22,13 @@ pub(crate) const UNKNOWN_ARTIFACT_BYTES: u64 = 300 * 1024 * 1024;
 const GIB: u64 = 1024 * 1024 * 1024;
 
 #[cfg(unix)]
-const WATCH_ID_ENV: &str = "ZERON_UPDATE_WATCH_ID";
+const WATCH_ID_ENV: &str = "ZEREN_UPDATE_WATCH_ID";
 #[cfg(unix)]
-const WATCH_PID_ENV: &str = "ZERON_UPDATE_WATCH_PID";
+const WATCH_PID_ENV: &str = "ZEREN_UPDATE_WATCH_PID";
 #[cfg(unix)]
-const WATCH_DATA_ENV: &str = "ZERON_UPDATE_WATCH_DATA";
+const WATCH_DATA_ENV: &str = "ZEREN_UPDATE_WATCH_DATA";
 #[cfg(unix)]
-const WATCH_ARGS_ENV: &str = "ZERON_UPDATE_WATCH_ARGS";
+const WATCH_ARGS_ENV: &str = "ZEREN_UPDATE_WATCH_ARGS";
 
 pub const WATCHDOG_SUBCOMMAND: &str = "update-watchdog";
 
@@ -87,7 +87,7 @@ impl Layout {
         match self {
             Self::Versioned { app_root } => app_root.join("current").join(name),
             Self::MacBundle { bundle, .. } => bundle.join("Contents/MacOS").join(name),
-            Self::WindowsFolder { directory, .. } => directory.join("zeron.exe"),
+            Self::WindowsFolder { directory, .. } => directory.join("zeren.exe"),
         }
     }
 
@@ -139,7 +139,7 @@ impl Layout {
                 let files = |_: &str| false;
                 let me = if inside(incoming) || files(&transaction.target) {
                     transaction.target.clone()
-                } else if inside(&directory.join("zeron.exe")) || files(&current) {
+                } else if inside(&directory.join("zeren.exe")) || files(&current) {
                     current.clone()
                 } else {
                     return None;
@@ -257,9 +257,9 @@ impl Transaction {
 
 fn crash_point(step: &str) {
     if cfg!(debug_assertions)
-        && std::env::var("ZERON_UPDATE_CRASH_AT").is_ok_and(|at| at == step)
+        && std::env::var("ZEREN_UPDATE_CRASH_AT").is_ok_and(|at| at == step)
     {
-        eprintln!("zeron-update: crashing at {step}, as asked");
+        eprintln!("zeren-update: crashing at {step}, as asked");
         std::process::abort();
     }
 }
@@ -407,7 +407,7 @@ fn room_verdict(free: u64, needed: u64) -> Result<(), String> {
     }
     Err(format!(
         "There isn't enough disk space to update safely: {} needed, {} free. Free up some space \
-         and try again. Zeron is still running.",
+         and try again. Zeren is still running.",
         gib(needed),
         gib(free)
     ))
@@ -415,7 +415,7 @@ fn room_verdict(free: u64, needed: u64) -> Result<(), String> {
 
 pub fn ensure_room(data_dir: &Path, app_root: &Path, download: u64) -> Result<(), String> {
     let cannot = |err: std::io::Error| {
-        format!("Zeron couldn't check the free disk space ({err}), so it didn't update.")
+        format!("Zeren couldn't check the free disk space ({err}), so it didn't update.")
     };
     let snapshot = store_bytes(data_dir);
     let snapshot_copy = snapshot + snapshot / 20;
@@ -918,7 +918,7 @@ pub fn boot<G>(
                 "another version was installed during the update; leaving its data alone"
             );
             let reason = format!(
-                "Zeron {} was installed while this update was running, so the update stopped there.",
+                "Zeren {} was installed while this update was running, so the update stopped there.",
                 who.me
             );
             let done = finish(data_dir, transaction, Phase::Failed, Some(reason))?;
@@ -965,14 +965,14 @@ fn start_trial<G>(
     let new_binary = transaction.layout.new_binary(&transaction.target, &exe_name);
     if !new_binary.is_file() {
         let why = format!(
-            "Zeron {}'s files are missing, so it stayed on {}.",
+            "Zeren {}'s files are missing, so it stayed on {}.",
             transaction.target, transaction.from
         );
         return give_up(transaction, why, new_binary.display().to_string());
     }
     if let Err(err) = take_snapshot(data_dir, &transaction.id) {
         let why = format!(
-            "Zeron couldn't back up its data before updating, so it stayed on {}.",
+            "Zeren couldn't back up its data before updating, so it stayed on {}.",
             transaction.from
         );
         return give_up(transaction, why, format!("{err:#}"));
@@ -985,7 +985,7 @@ fn start_trial<G>(
     crash_point("trial-marked");
     if let Err(err) = prepare_watchdog(data_dir, options, &transaction) {
         let why = format!(
-            "Zeron couldn't watch over the update, so it stayed on {}.",
+            "Zeren couldn't watch over the update, so it stayed on {}.",
             transaction.from
         );
         return give_up(transaction, why, format!("{err:#}"));
@@ -995,7 +995,7 @@ fn start_trial<G>(
     tracing::info!(version = %transaction.target, "starting the new version as a trial");
     let err = hand_over(data_dir, options, &mut transaction, &new_binary);
     let why = format!(
-        "Zeron {} couldn't start here, so it stayed on {}.",
+        "Zeren {} couldn't start here, so it stayed on {}.",
         transaction.target, transaction.from
     );
     give_up(transaction, why, err.to_string())
@@ -1068,7 +1068,7 @@ fn roll_back(data_dir: &Path, mut transaction: Transaction) -> anyhow::Result<()
         transaction.interrupted = true;
     }
     let why = if transaction.interrupted {
-        "Zeron was stopped while it was trying the new version (the machine went to sleep, or \
+        "Zeren was stopped while it was trying the new version (the machine went to sleep, or \
          the service restarted)."
             .to_owned()
     } else {
@@ -1091,7 +1091,7 @@ fn roll_back(data_dir: &Path, mut transaction: Transaction) -> anyhow::Result<()
     let outcome = if transaction.interrupted {
         format!("{why} It's on {from} for now and will try {target} again.")
     } else {
-        format!("{why} Zeron went back to {from} instead of {target}.")
+        format!("{why} Zeren went back to {from} instead of {target}.")
     };
     let done = finish(data_dir, transaction, Phase::RolledBack, Some(outcome))?;
     crash_point("rollback-recorded");
@@ -1128,7 +1128,7 @@ fn prepare_watchdog(
     let status = command
         .arg("-c")
         .arg(r#""$@" </dev/null & exit 0"#)
-        .arg("zeron-update-watch")
+        .arg("zeren-update-watch")
         .arg(&exe)
         .args(&options.watchdog_args)
         .env(WATCH_ID_ENV, &transaction.id)
@@ -1212,7 +1212,7 @@ fn watch(data_dir: &Path, id: &str, pid: u32, engine_args: &[String], exe_name: 
                     &format!("The new version didn't finish starting within {minutes} min."),
                 );
                 tracing::error!(pid, "update trial missed its deadline; stopping it");
-                eprintln!("zeron-update: the update trial missed its deadline; stopping it");
+                eprintln!("zeren-update: the update trial missed its deadline; stopping it");
                 kill_process(pid);
             }
         } else {
@@ -1330,7 +1330,7 @@ fn start_unit(unit: &str) {
         .args(["--no-block", "start", unit])
         .status();
     if !started.is_ok_and(|status| status.success()) {
-        eprintln!("zeron-update: couldn't ask the service manager to start {unit}");
+        eprintln!("zeren-update: couldn't ask the service manager to start {unit}");
     }
 }
 
@@ -1338,7 +1338,7 @@ fn relaunch_installed(layout: &Layout, exe_name: &std::ffi::OsStr, engine_args: 
     let mut command = std::process::Command::new(layout.installed_binary(exe_name));
     command.args(engine_args).stdin(std::process::Stdio::null());
     if let Err(err) = spawn_detached(&mut command) {
-        eprintln!("zeron-update: couldn't start the previous version: {err}");
+        eprintln!("zeren-update: couldn't start the previous version: {err}");
     }
 }
 
@@ -1410,17 +1410,17 @@ mod tests {
         let app_root = root.path().to_path_buf();
         for dir in ["0.3.8-beta.1", "beta-0.3.8-beta.4"] {
             std::fs::create_dir_all(app_root.join(dir)).unwrap();
-            std::fs::write(app_root.join(dir).join("zeron-engine"), "").unwrap();
+            std::fs::write(app_root.join(dir).join("zeren-engine"), "").unwrap();
         }
         std::os::unix::fs::symlink(app_root.join("0.3.8-beta.1"), app_root.join("current")).unwrap();
         let mut update = transaction(Phase::Requested);
         update.from = "0.3.8-beta.1".into();
         update.target = "0.3.8-beta.4".into();
         update.layout = Layout::Versioned { app_root: app_root.clone() };
-        let name = std::ffi::OsStr::new("zeron-engine");
+        let name = std::ffi::OsStr::new("zeren-engine");
         assert!(update.layout.new_binary(&update.target, name).is_file(), "the new beta's files are found");
-        let old = app_root.join("0.3.8-beta.1/zeron-engine");
-        let new = app_root.join("beta-0.3.8-beta.4/zeron-engine");
+        let old = app_root.join("0.3.8-beta.1/zeren-engine");
+        let new = app_root.join("beta-0.3.8-beta.4/zeren-engine");
         assert_eq!(update.layout.whoami_of(&old, &update), Some(who("0.3.8-beta.1", "0.3.8-beta.1")));
         assert_eq!(step_for(&update, &who("0.3.8-beta.1", "0.3.8-beta.1")), Step::StartTrial);
         update.phase = Phase::Trial;
@@ -1658,15 +1658,15 @@ mod tests {
 
     fn mac_install(version: &str) -> (tempfile::TempDir, Transaction) {
         let root = tempfile::tempdir().unwrap();
-        let bundle = root.path().join("Zeron.app");
+        let bundle = root.path().join("Zeren.app");
         std::fs::create_dir_all(bundle.join("Contents/MacOS")).unwrap();
         std::fs::write(
             bundle.join("Contents/Info.plist"),
-            format!("<plist><key>ZeronVersion</key><string>{version}</string></plist>"),
+            format!("<plist><key>ZerenVersion</key><string>{version}</string></plist>"),
         )
         .unwrap();
-        std::fs::write(bundle.join("Contents/MacOS/Zeron Engine"), "").unwrap();
-        let incoming = root.path().join(".Zeron.app.new-next");
+        std::fs::write(bundle.join("Contents/MacOS/Zeren Engine"), "").unwrap();
+        let incoming = root.path().join(".Zeren.app.new-next");
         std::fs::create_dir_all(incoming.join("Contents/MacOS")).unwrap();
         let mut update = transaction(Phase::Requested);
         update.layout = Layout::MacBundle { bundle, incoming };
@@ -1676,14 +1676,14 @@ mod tests {
     #[test]
     fn an_engine_from_an_earlier_update_is_the_installed_version() {
         let (root, update) = mac_install("1.0.0");
-        let installed = root.path().join("Zeron.app/Contents/MacOS/Zeron Engine");
-        let earlier = root.path().join(".Zeron.app.new-earlier/Contents/MacOS/Zeron Engine");
+        let installed = root.path().join("Zeren.app/Contents/MacOS/Zeren Engine");
+        let earlier = root.path().join(".Zeren.app.new-earlier/Contents/MacOS/Zeren Engine");
         for exe in [&installed, &earlier] {
             let who = update.layout.whoami_of(exe, &update);
             assert_eq!(who, Some(self::who("1.0.0", "1.0.0")), "{}", exe.display());
             assert_eq!(step_for(&update, &who.unwrap()), Step::StartTrial);
         }
-        let trial = root.path().join(".Zeron.app.new-next/Contents/MacOS/Zeron Engine");
+        let trial = root.path().join(".Zeren.app.new-next/Contents/MacOS/Zeren Engine");
         std::fs::write(&trial, "").unwrap();
         assert_eq!(update.layout.whoami_of(&trial, &update), Some(who("2.0.0", "1.0.0")));
     }
@@ -1693,13 +1693,13 @@ mod tests {
     fn a_zgx_engine_in_its_version_s_folder_is_part_of_the_installation() {
         let root = tempfile::tempdir().unwrap();
         let directory = root.path().to_path_buf();
-        std::fs::write(directory.join("zeron.exe"), "").unwrap();
-        std::fs::write(directory.join("zeron-version"), "1.0.0").unwrap();
-        let incoming = directory.join(".zeron-update-x").join("zeron.exe");
+        std::fs::write(directory.join("zeren.exe"), "").unwrap();
+        std::fs::write(directory.join("zeren-version"), "1.0.0").unwrap();
+        let incoming = directory.join(".zeren-update-x").join("zeren.exe");
         std::fs::create_dir_all(incoming.parent().unwrap()).unwrap();
         std::fs::write(&incoming, "").unwrap();
         let engine = |version: &str| {
-            let exe = crate::windows::version_files(&directory, version).join("engine").join("zeron.exe");
+            let exe = crate::windows::version_files(&directory, version).join("engine").join("zeren.exe");
             std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
             std::fs::write(&exe, "").unwrap();
             exe
@@ -1707,7 +1707,7 @@ mod tests {
         let mut update = transaction(Phase::Requested);
         update.layout = Layout::WindowsFolder { directory: directory.clone(), incoming: incoming.clone() };
         assert_eq!(update.layout.whoami_of(&engine("1.0.0"), &update), Some(who("1.0.0", "1.0.0")));
-        assert_eq!(update.layout.whoami_of(&directory.join("zeron.exe"), &update), Some(who("1.0.0", "1.0.0")));
+        assert_eq!(update.layout.whoami_of(&directory.join("zeren.exe"), &update), Some(who("1.0.0", "1.0.0")));
         assert_eq!(update.layout.whoami_of(&engine("2.0.0"), &update), Some(who("2.0.0", "1.0.0")));
         assert_eq!(update.layout.whoami_of(&incoming, &update), Some(who("2.0.0", "1.0.0")));
         assert_eq!(update.layout.whoami_of(&engine("3.0.0"), &update), None);
@@ -1716,13 +1716,13 @@ mod tests {
     #[test]
     fn only_the_installation_is_recognised() {
         let (root, update) = mac_install("1.0.0");
-        let abandoned = root.path().join(".Zeron.app.new-abandoned");
+        let abandoned = root.path().join(".Zeren.app.new-abandoned");
         std::fs::create_dir_all(abandoned.join("Contents/MacOS")).unwrap();
         for exe in [
-            root.path().join("build/Zeron Engine"),
-            abandoned.join("Contents/MacOS/Zeron Engine"),
-            root.path().join(".Other.app.new-x/Contents/MacOS/Zeron Engine"),
-            root.path().join(".Zeron.app.new-x/Zeron Engine"),
+            root.path().join("build/Zeren Engine"),
+            abandoned.join("Contents/MacOS/Zeren Engine"),
+            root.path().join(".Other.app.new-x/Contents/MacOS/Zeren Engine"),
+            root.path().join(".Zeren.app.new-x/Zeren Engine"),
         ] {
             assert_eq!(update.layout.whoami_of(&exe, &update), None, "{}", exe.display());
         }
@@ -1732,8 +1732,8 @@ mod tests {
     fn an_engine_knows_whether_it_carries_out_the_update() {
         let (root, update) = mac_install("1.0.0");
         let data = tempfile::tempdir().unwrap();
-        let earlier = root.path().join(".Zeron.app.new-earlier/Contents/MacOS/Zeron Engine");
-        let beside = root.path().join("build/Zeron Engine");
+        let earlier = root.path().join(".Zeren.app.new-earlier/Contents/MacOS/Zeren Engine");
+        let beside = root.path().join("build/Zeren Engine");
         assert!(!starts_from(data.path(), &earlier), "no update requested");
         write(data.path(), &update).unwrap();
         assert!(starts_from(data.path(), &earlier));
@@ -1742,7 +1742,7 @@ mod tests {
         let Layout::MacBundle { bundle, .. } = &update.layout else { unreachable!() };
         std::fs::write(
             bundle.join("Contents/Info.plist"),
-            "<plist><key>ZeronVersion</key><string>3.0.0</string></plist>",
+            "<plist><key>ZerenVersion</key><string>3.0.0</string></plist>",
         )
         .unwrap();
         assert!(!starts_from(data.path(), &earlier));

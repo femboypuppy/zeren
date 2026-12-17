@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "zeron-ci-cache",
+      "name": "zeren-ci-cache",
       "devDependencies": {
         "@cloudflare/workers-types": "^4.20260701.0",
         "@types/bun": "latest",

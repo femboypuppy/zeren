@@ -28,7 +28,7 @@ const world = () => {
  * the room's op limit, each piece under it. */
 const chatFields = (cloud: string) => ({
   config: { instructions: "keep the tests green\n".repeat(500) },
-  cwd: "/workspace/zeron",
+  cwd: "/workspace/zeren",
   deviceId: cloud,
   title: "Fix login ".repeat(1000)
 });

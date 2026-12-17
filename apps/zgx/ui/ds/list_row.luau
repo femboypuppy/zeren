@@ -16,7 +16,7 @@ export type Props = {
 }
 
 local M = {}
-M.HOVER, M.PRESSED, M.SELECTED = "$hover", "$pressed", "$zeron.selected.flat.bg"
+M.HOVER, M.PRESSED, M.SELECTED = "$hover", "$pressed", "$zeren.selected.flat.bg"
 
 function M.ListRow(props: Props): Node
 	local on_click = props.on_click

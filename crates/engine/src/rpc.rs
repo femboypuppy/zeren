@@ -12,12 +12,12 @@ use std::collections::HashSet;
 use std::time::Duration;
 use tokio::sync::watch;
 
-use zeron_doc::{MessagePart, SessionCommandPayload};
-use zeron_proto::{
+use zeren_doc::{MessagePart, SessionCommandPayload};
+use zeren_proto::{
     AgentEvent, ChatConfig, CreateWorktreeOutcome, EngineInfo, HarnessId, HarnessUpdatePolicy,
     ProjectActionDraft, Space, ToolCall, WorkspaceScope,
 };
-use zeron_rpc::{
+use zeren_rpc::{
     LinkCache, RpcError, RpcReply, RpcService, capability_errors, methods, parse_params,
 };
 
@@ -52,17 +52,17 @@ struct ListModelsParams {
     force: bool,
 }
 
-fn is_context_changed_error(error: &zeron_harness::HarnessError) -> bool {
+fn is_context_changed_error(error: &zeren_harness::HarnessError) -> bool {
     let text = error.to_string();
     text.contains("context changed") || text.contains("credentials changed")
 }
 
 async fn list_models_retrying_context_change(
     data_dir: &std::path::Path,
-    harness: std::sync::Arc<dyn zeron_harness::Harness>,
+    harness: std::sync::Arc<dyn zeren_harness::Harness>,
     force: bool,
     lease: Option<std::sync::Arc<tokio::sync::OwnedRwLockReadGuard<()>>>,
-) -> Result<Vec<zeron_proto::Model>, zeron_harness::HarnessError> {
+) -> Result<Vec<zeren_proto::Model>, zeren_harness::HarnessError> {
     let first = crate::model_catalogs::list_with_lease(
         data_dir,
         harness.clone(),
@@ -130,7 +130,7 @@ struct QueueCommandParams {
 #[serde(rename_all = "camelCase")]
 struct RelayCommandParams {
     chat_id: String,
-    entry: zeron_doc::SessionCommandEntry,
+    entry: zeren_doc::SessionCommandEntry,
 }
 
 #[derive(Debug, Deserialize)]
@@ -306,8 +306,8 @@ struct RegisterDelegatedParams {
     chat_id: String,
     child_chat_id: String,
     message_id: String,
-    mode: Option<zeron_proto::DelegationMode>,
-    completion_wake: Option<zeron_proto::CompletionWake>,
+    mode: Option<zeren_proto::DelegationMode>,
+    completion_wake: Option<zeren_proto::CompletionWake>,
     title: Option<String>,
 }
 
@@ -317,7 +317,7 @@ struct UpdateDelegatedParams {
     chat_id: String,
     task_id: String,
     action: String,
-    status: Option<zeron_proto::DelegatedStatus>,
+    status: Option<zeren_proto::DelegatedStatus>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -400,9 +400,9 @@ fn chat_image_folder(
     data: &[std::path::PathBuf],
 ) -> Result<std::path::PathBuf, &'static str> {
     let cwd = cwd
-        .filter(|cwd| !zeron_proto::projectless::is_home_cwd(cwd))
+        .filter(|cwd| !zeren_proto::projectless::is_home_cwd(cwd))
         .ok_or("the chat has no working folder of its own")?;
-    let folder = if zeron_proto::projectless::is_scratch_cwd(cwd) {
+    let folder = if zeren_proto::projectless::is_scratch_cwd(cwd) {
         scratch_root.join(cwd.trim().rsplit('/').next().unwrap_or_default())
     } else {
         std::path::PathBuf::from(crate::repos::expand_home(cwd)?)
@@ -420,7 +420,7 @@ fn chat_image_folder(
             .filter_map(|dir| std::fs::canonicalize(dir).ok())
             .any(|dir| dir.starts_with(&canonical))
     {
-        return Err("the chat works in the home folder, above it, or around Zeron's data");
+        return Err("the chat works in the home folder, above it, or around Zeren's data");
     }
     Ok(folder)
 }
@@ -617,11 +617,11 @@ struct ReadChatImageChunkParams {
     offset: u64,
 }
 
-const _: () = assert!(zeron_proto::VISUAL_MAX_BYTES == zeron_visual::MAX_SCRIPT_BYTES);
-const _: () = assert!(zeron_proto::VISUAL_MAX_ASSETS == zeron_visual::assets::MAX_ASSETS);
-const _: () = assert!(zeron_proto::VISUAL_MAX_ASSET_BYTES == zeron_visual::assets::MAX_ASSET_BYTES);
+const _: () = assert!(zeren_proto::VISUAL_MAX_BYTES == zeren_visual::MAX_SCRIPT_BYTES);
+const _: () = assert!(zeren_proto::VISUAL_MAX_ASSETS == zeren_visual::assets::MAX_ASSETS);
+const _: () = assert!(zeren_proto::VISUAL_MAX_ASSET_BYTES == zeren_visual::assets::MAX_ASSET_BYTES);
 const _: () = assert!(
-    zeron_proto::VISUAL_MAX_TOTAL_ASSET_BYTES == zeron_visual::assets::MAX_TOTAL_ASSET_BYTES
+    zeren_proto::VISUAL_MAX_TOTAL_ASSET_BYTES == zeren_visual::assets::MAX_TOTAL_ASSET_BYTES
 );
 
 #[derive(Debug, Deserialize)]
@@ -656,7 +656,7 @@ fn decode_visual_assets(
     assets: &std::collections::BTreeMap<String, String>,
 ) -> Result<Vec<(String, Vec<u8>)>, RpcError> {
     use base64::Engine as _;
-    use zeron_visual::assets::{MAX_ASSET_BYTES, MAX_ASSETS, MAX_TOTAL_ASSET_BYTES, valid_name};
+    use zeren_visual::assets::{MAX_ASSET_BYTES, MAX_ASSETS, MAX_TOTAL_ASSET_BYTES, valid_name};
     if assets.len() > MAX_ASSETS {
         return Err(RpcError::BadParams(format!(
             "a visual takes at most {MAX_ASSETS} assets"
@@ -722,12 +722,12 @@ enum MutateParams {
         cwd: Option<String>,
         #[serde(default)]
         parent_chat_id: Option<String>,
-        #[serde(default, deserialize_with = "zeron_proto::lenient_child_kind")]
-        child_kind: Option<zeron_proto::ChildKind>,
+        #[serde(default, deserialize_with = "zeren_proto::lenient_child_kind")]
+        child_kind: Option<zeren_proto::ChildKind>,
         #[serde(default)]
         cloud: bool,
         #[serde(default)]
-        cloud_reach: Option<zeron_proto::CloudReach>,
+        cloud_reach: Option<zeren_proto::CloudReach>,
     },
     #[serde(rename_all = "camelCase")]
     CreateSpace {
@@ -751,7 +751,7 @@ enum MutateParams {
     SetSpaceIcon {
         space_id: String,
         #[serde(default)]
-        icon: Option<zeron_proto::SpaceIcon>,
+        icon: Option<zeren_proto::SpaceIcon>,
     },
     #[serde(rename_all = "camelCase")]
     DeleteSpace { space_id: String },
@@ -775,7 +775,7 @@ enum MutateParams {
     SetChatArchived { chat_id: String, archived: bool },
     #[serde(rename_all = "camelCase")]
     ChangeSidebarPin {
-        change: zeron_proto::SidebarPinChange,
+        change: zeren_proto::SidebarPinChange,
     },
     #[serde(rename_all = "camelCase")]
     SetChatConfig { chat_id: String, config: ChatConfig },
@@ -812,7 +812,7 @@ pub struct EngineRpc {
     remote_terminals: crate::remote_terminals::RemoteTerminals,
     commands: crate::commands::Commands,
     project_actions: ProjectActionsStore,
-    previews: Option<zeron_preview::PreviewService>,
+    previews: Option<zeren_preview::PreviewService>,
     change_requests: CheckoutChangeRequests,
     github: GitHubCli,
     diff_sync: CheckoutDiffSync,
@@ -820,7 +820,7 @@ pub struct EngineRpc {
     agent_accounts: AgentAccounts,
     auth: Option<Auth>,
     links: Option<std::sync::Arc<LinkCache>>,
-    updater: Option<zeron_update::Updater>,
+    updater: Option<zeren_update::Updater>,
     harness_updates: Option<crate::harness_updates::HarnessUpdateCoordinator>,
     local_import: Option<crate::local_import::LocalImporter>,
     credentials: Option<crate::credentials::CredentialBroker>,
@@ -851,12 +851,12 @@ impl EngineRpc {
         let engine_info = EngineInfo {
             device_id: doc_host.device_id().to_string(),
             workspace_scope,
-            cursor_sdk_version: Some(zeron_harness::CursorHarness::sdk_version().into()),
+            cursor_sdk_version: Some(zeren_harness::CursorHarness::sdk_version().into()),
             capabilities: {
-                let mut capabilities = zeron_proto::capabilities::current();
+                let mut capabilities = zeren_proto::capabilities::current();
                 if crate::desktop_notify::enabled() {
                     capabilities
-                        .push(zeron_proto::capabilities::DESKTOP_NOTIFICATIONS_V1.to_string());
+                        .push(zeren_proto::capabilities::DESKTOP_NOTIFICATIONS_V1.to_string());
                 }
                 capabilities
             },
@@ -907,7 +907,7 @@ impl EngineRpc {
         self
     }
 
-    pub fn with_previews(mut self, previews: zeron_preview::PreviewService) -> Self {
+    pub fn with_previews(mut self, previews: zeren_preview::PreviewService) -> Self {
         self.previews = Some(previews);
         self
     }
@@ -935,7 +935,7 @@ impl EngineRpc {
         self
     }
 
-    pub fn with_updater(mut self, updater: zeron_update::Updater) -> Self {
+    pub fn with_updater(mut self, updater: zeren_update::Updater) -> Self {
         self.updater = Some(updater);
         self
     }
@@ -1010,7 +1010,7 @@ impl EngineRpc {
             || self.workspace.read_devices().is_ok_and(|devices| {
                 devices.iter().any(|device| {
                     device.id == device_id
-                        && device.supports(zeron_proto::capabilities::PROVIDER_SWITCH_V1)
+                        && device.supports(zeren_proto::capabilities::PROVIDER_SWITCH_V1)
                 })
             })
     }
@@ -1041,7 +1041,7 @@ impl EngineRpc {
                 d.id == device_id
                     && d.capabilities
                         .iter()
-                        .any(|c| c == zeron_proto::CLOUD_ACCOUNT_CAPABILITY)
+                        .any(|c| c == zeren_proto::CLOUD_ACCOUNT_CAPABILITY)
             })
         })
     }
@@ -1086,7 +1086,7 @@ impl EngineRpc {
                 if !crate::registry::CLOUD_HARNESS_IDS.contains(&p.harness) {
                     return Some(Err(RpcError::Failed(format!(
                         "{} doesn't run on Cloud",
-                        zeron_proto::providers::provider_name(p.harness)
+                        zeren_proto::providers::provider_name(p.harness)
                     ))));
                 }
                 if let Some(models) = self.cloud_models(p.harness).await {
@@ -1112,8 +1112,8 @@ impl EngineRpc {
             | methods::SET_NATIVE_SUBAGENTS
             | methods::GET_CODE_MODE
             | methods::SET_CODE_MODE
-            | methods::GET_ZERON_MCP_ONLY
-            | methods::SET_ZERON_MCP_ONLY
+            | methods::GET_ZEREN_MCP_ONLY
+            | methods::SET_ZEREN_MCP_ONLY
                 if !crate::runner::is_cloud_platform() =>
             {
                 Some(self.cloud_agent_settings(method, local(&[])))
@@ -1126,8 +1126,8 @@ impl EngineRpc {
     }
 
     fn cloud_agent_settings(&self, method: &str, params: serde_json::Value) -> Result<RpcReply, RpcError> {
-        use crate::registry::{CLOUD_HARNESS_IDS, CodeModeSettings, NativeSubagentSettings, ZeronMcpOnlySettings};
-        use zeron_doc::CloudAgentChoice;
+        use crate::registry::{CLOUD_HARNESS_IDS, CodeModeSettings, NativeSubagentSettings, ZerenMcpOnlySettings};
+        use zeren_doc::CloudAgentChoice;
         let ws = &self.workspace;
         let can = |supports: fn(HarnessId) -> bool| -> Vec<HarnessId> {
             CLOUD_HARNESS_IDS.iter().copied().filter(|id| supports(*id)).collect()
@@ -1138,25 +1138,25 @@ impl EngineRpc {
         let choice = match method {
             methods::GET_NATIVE_SUBAGENTS | methods::SET_NATIVE_SUBAGENTS => CloudAgentChoice::NativeSubagents,
             methods::GET_CODE_MODE | methods::SET_CODE_MODE => CloudAgentChoice::CodeMode,
-            _ => CloudAgentChoice::ZeronMcpOnly,
+            _ => CloudAgentChoice::ZerenMcpOnly,
         };
         let supports: fn(HarnessId) -> bool = match choice {
-            CloudAgentChoice::NativeSubagents => zeron_harness::switches_native_subagents,
-            CloudAgentChoice::CodeMode => zeron_harness::supports_code_mode,
-            CloudAgentChoice::ZeronMcpOnly => zeron_harness::supports_zeron_mcp_only,
+            CloudAgentChoice::NativeSubagents => zeren_harness::switches_native_subagents,
+            CloudAgentChoice::CodeMode => zeren_harness::supports_code_mode,
+            CloudAgentChoice::ZerenMcpOnly => zeren_harness::supports_zeren_mcp_only,
         };
         let agents = can(supports);
-        if matches!(method, methods::SET_NATIVE_SUBAGENTS | methods::SET_CODE_MODE | methods::SET_ZERON_MCP_ONLY) {
-            if !zeron_rpc::caller().is_local() {
+        if matches!(method, methods::SET_NATIVE_SUBAGENTS | methods::SET_CODE_MODE | methods::SET_ZEREN_MCP_ONLY) {
+            if !zeren_rpc::caller().is_local() {
                 return Err(RpcError::Failed(format!(
-                    "{method}: how agents run on Cloud is changed in Zeron's own window"
+                    "{method}: how agents run on Cloud is changed in Zeren's own window"
                 )));
             }
             let p: SetHarnessEnabledParams = parse_params(params)?;
             if !agents.contains(&p.harness) {
                 return Err(RpcError::Failed(format!(
                     "{} can't change that on Cloud",
-                    zeron_proto::providers::provider_name(p.harness)
+                    zeren_proto::providers::provider_name(p.harness)
                 )));
             }
             ws.set_cloud_agent_choice(p.harness, choice, p.enabled);
@@ -1170,14 +1170,14 @@ impl EngineRpc {
                 enabled: chosen(&agents, choice, true),
                 supported: agents,
             }),
-            CloudAgentChoice::ZeronMcpOnly => RpcReply::value(&ZeronMcpOnlySettings {
+            CloudAgentChoice::ZerenMcpOnly => RpcReply::value(&ZerenMcpOnlySettings {
                 on: chosen(&agents, choice, true),
                 supported: agents,
             }),
         }
     }
 
-    async fn cloud_models(&self, harness: HarnessId) -> Option<Vec<zeron_proto::Model>> {
+    async fn cloud_models(&self, harness: HarnessId) -> Option<Vec<zeren_proto::Model>> {
         let key = serde_json::to_value(harness).ok()?.as_str()?.to_owned();
         let path = self.repos.data_dir().join("cloud-models.json");
         let cloud = self.cloud();
@@ -1224,9 +1224,9 @@ impl EngineRpc {
                 names.insert(0, default.clone());
             }
         }
-        let refs: Vec<zeron_proto::RepoRef> = names
+        let refs: Vec<zeren_proto::RepoRef> = names
             .into_iter()
-            .map(|name| zeron_proto::RepoRef {
+            .map(|name| zeren_proto::RepoRef {
                 current: p.default_branch.as_deref() == Some(name.as_str()),
                 name,
                 worktree_path: None,
@@ -1241,16 +1241,16 @@ impl EngineRpc {
         space_id: Option<&str>,
         device_id: Option<&str>,
         parent_chat_id: Option<&str>,
-        child_kind: Option<zeron_proto::ChildKind>,
+        child_kind: Option<zeren_proto::ChildKind>,
         branch: Option<&str>,
         cloud: bool,
-        reach: Option<zeron_proto::CloudReach>,
+        reach: Option<zeren_proto::CloudReach>,
         config: Option<&ChatConfig>,
     ) -> Result<Option<CloudHost>, RpcError> {
         let failed = |e: crate::EngineError| RpcError::Failed(e.to_string());
-        let on_cloud = |device_id: &str| device_id.starts_with(zeron_proto::CLOUD_DEVICE_PREFIX);
+        let on_cloud = |device_id: &str| device_id.starts_with(zeren_proto::CLOUD_DEVICE_PREFIX);
         let elsewhere = |parent: &str| {
-            matches!(zeron_rpc::caller(), zeron_rpc::Caller::Agent { .. })
+            matches!(zeren_rpc::caller(), zeren_rpc::Caller::Agent { .. })
                 && device_id.is_some_and(|device| !device.is_empty() && device != parent)
         };
         if !cloud
@@ -1320,7 +1320,7 @@ impl EngineRpc {
             .find(|repo| repo.full_name.eq_ignore_ascii_case(&full_name))
             .ok_or_else(|| {
                 RpcError::Failed(format!(
-                    "Cloud can't reach {full_name} — install the Zeron GitHub App on it in Settings → Cloud."
+                    "Cloud can't reach {full_name} — install the Zeren GitHub App on it in Settings → Cloud."
                 ))
             })?;
         let session = cloud_client
@@ -1349,7 +1349,7 @@ impl EngineRpc {
         }
     }
 
-    fn updater(&self) -> Result<&zeron_update::Updater, RpcError> {
+    fn updater(&self) -> Result<&zeren_update::Updater, RpcError> {
         self.updater
             .as_ref()
             .ok_or_else(|| RpcError::Failed("updates unavailable".into()))
@@ -1384,7 +1384,7 @@ impl EngineRpc {
     }
 
     async fn file_search_root(&self, p: &FileSearchParams) -> Result<std::path::PathBuf, RpcError> {
-        let target = zeron_proto::WorkspaceTarget {
+        let target = zeren_proto::WorkspaceTarget {
             chat_id: p.chat_id.clone(),
             space_id: p.space_id.clone(),
             checkout_path: p.path.clone(),
@@ -1553,7 +1553,7 @@ impl EngineRpc {
         method: &str,
         mut params: serde_json::Value,
     ) -> Result<RpcReply, RpcError> {
-        use zeron_proto::{AgentLoginPoll, AgentLoginStart, AgentLoginStatus};
+        use zeren_proto::{AgentLoginPoll, AgentLoginStart, AgentLoginStatus};
         let login_id = params
             .get("loginId")
             .and_then(|v| v.as_str())
@@ -1720,9 +1720,9 @@ impl EngineRpc {
     }
 
     async fn forward_api_key(&self, target: &str, params: serde_json::Value) -> Result<RpcReply, RpcError> {
-        if !zeron_rpc::caller().is_local() {
+        if !zeren_rpc::caller().is_local() {
             return Err(RpcError::Failed(
-                "An API key is sent to another device only from this computer's own Zeron.".into(),
+                "An API key is sent to another device only from this computer's own Zeren.".into(),
             ));
         }
         let p: AddAgentApiKeyParams = serde_json::from_value(params.clone())
@@ -1733,7 +1733,7 @@ impl EngineRpc {
         {
             return Err(RpcError::Failed("That looks like a key — give it a name instead.".into()));
         }
-        if target.starts_with(zeron_proto::CLOUD_DEVICE_PREFIX)
+        if target.starts_with(zeren_proto::CLOUD_DEVICE_PREFIX)
             || crate::cloud_accounts::is_cloud_accounts_target(target)
         {
             return Err(RpcError::Failed(CLOUD_KEYS_IN_VAULT.into()));
@@ -1816,7 +1816,7 @@ impl EngineRpc {
     }
 
     fn show_command(&self, device: Option<&str>, started: &serde_json::Value) {
-        let zeron_rpc::Caller::Agent { chat: Some(chat) } = zeron_rpc::caller() else {
+        let zeren_rpc::Caller::Agent { chat: Some(chat) } = zeren_rpc::caller() else {
             return;
         };
         let Some(id) = started["id"].as_str() else {
@@ -1833,7 +1833,7 @@ impl EngineRpc {
         let task = crate::commands::CommandTask {
             device: device.map(str::to_owned),
             id: id.to_owned(),
-            task: zeron_proto::BackgroundTask {
+            task: zeren_proto::BackgroundTask {
                 id: match device {
                     Some(device) => format!("{id}@{device}"),
                     None => id.to_owned(),
@@ -1854,7 +1854,7 @@ impl EngineRpc {
         const COMMANDS_UNREACHABLE: Duration = Duration::from_secs(120);
         const REDIAL: Duration = Duration::from_secs(3);
         let heartbeat_every =
-            Duration::from_millis(zeron_proto::view::SESSION_HEARTBEAT_MS as u64 / 2);
+            Duration::from_millis(zeren_proto::view::SESSION_HEARTBEAT_MS as u64 / 2);
         let mut heartbeat = tokio::time::interval(heartbeat_every);
         heartbeat.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
         let mut lost_since: Option<tokio::time::Instant> = None;
@@ -1980,13 +1980,13 @@ impl EngineRpc {
         chat: &str,
     ) -> Result<
         (
-            zeron_harness::codex::realtime::RealtimeHandle,
-            tokio::sync::broadcast::Receiver<zeron_proto::voice::VoiceEvent>,
+            zeren_harness::codex::realtime::RealtimeHandle,
+            tokio::sync::broadcast::Receiver<zeren_proto::voice::VoiceEvent>,
             std::sync::Arc<crate::sessions::VoiceActivity>,
         ),
-        zeron_proto::voice::VoiceRejection,
+        zeren_proto::voice::VoiceRejection,
     > {
-        use zeron_proto::voice::VoiceRejection;
+        use zeren_proto::voice::VoiceRejection;
         if !self
             .registry
             .resolve(HarnessId::Codex)
@@ -2027,7 +2027,7 @@ impl EngineRpc {
             } => {
                 tracing::debug!(target: "first_word", chat = %chat_id, "create chat");
                 let parent_chat_id = parent_chat_id
-                    .filter(|parent| !zeron_proto::voice::is_orchestrator_chat(parent));
+                    .filter(|parent| !zeren_proto::voice::is_orchestrator_chat(parent));
                 self.workspace
                     .create_chat_hosted(
                         &chat_id,
@@ -2055,7 +2055,7 @@ impl EngineRpc {
                 git_detected,
                 github_repo,
             } => match github_repo {
-                Some(repo) if device_id.starts_with(zeron_proto::CLOUD_DEVICE_PREFIX) => self
+                Some(repo) if device_id.starts_with(zeren_proto::CLOUD_DEVICE_PREFIX) => self
                     .workspace
                     .create_cloud_space(&space_id, &device_id, &path, name, &repo)
                     .map_err(failed),
@@ -2070,7 +2070,7 @@ impl EngineRpc {
                 .map_err(failed)
                 .map(drop),
             MutateParams::SetSpaceIcon { space_id, icon } => {
-                let icon = match icon.map(zeron_proto::SpaceIcon::normalized).transpose() {
+                let icon = match icon.map(zeren_proto::SpaceIcon::normalized).transpose() {
                     Ok(icon) => icon.flatten(),
                     Err(part) => return Err(RpcError::BadParams(format!("invalid icon: {part}"))),
                 };
@@ -2086,7 +2086,7 @@ impl EngineRpc {
                     .iter()
                     .filter(|chat| {
                         chat.space_id.as_deref() == Some(space_id.as_str())
-                            && zeron_proto::is_cloud_device(&chat.device_id, "")
+                            && zeren_proto::is_cloud_device(&chat.device_id, "")
                     })
                     .map(|chat| chat.id.clone())
                     .collect();
@@ -2094,7 +2094,7 @@ impl EngineRpc {
                     .iter()
                     .filter(|chat| {
                         chat.space_id.is_none()
-                            && zeron_proto::is_cloud_device(&chat.device_id, "")
+                            && zeren_proto::is_cloud_device(&chat.device_id, "")
                             && chat
                                 .parent_chat_id
                                 .as_ref()
@@ -2180,7 +2180,7 @@ impl EngineRpc {
                 }
                 if switching && !self.host_switches_providers(&chat_id) {
                     return Err(RpcError::Failed(
-                        "This chat's computer needs a newer Zeron to switch provider".into(),
+                        "This chat's computer needs a newer Zeren to switch provider".into(),
                     ));
                 }
                 self.voice.retire_chat(&chat_id);
@@ -2195,7 +2195,7 @@ impl EngineRpc {
                     .chat(&chat_id)
                     .ok()
                     .flatten()
-                    .is_some_and(|chat| zeron_proto::is_cloud_device(&chat.device_id, ""));
+                    .is_some_and(|chat| zeren_proto::is_cloud_device(&chat.device_id, ""));
                 let children = chat_descendants(
                     &self.workspace.read_chats().unwrap_or_default(),
                     &chat_id,
@@ -2237,17 +2237,17 @@ impl EngineRpc {
                     .unwrap_or_default()
                     .into_iter()
                     .find(|d| d.id == device_id);
-                let cloud = zeron_proto::is_cloud_device(&device_id, "")
+                let cloud = zeren_proto::is_cloud_device(&device_id, "")
                     || row.as_ref().is_some_and(|d| {
-                        zeron_proto::is_cloud_device(&d.id, &d.platform)
+                        zeren_proto::is_cloud_device(&d.id, &d.platform)
                             || d.capabilities.iter().any(|c| {
-                                c == zeron_proto::CLOUD_SESSION_CAPABILITY || c == zeron_proto::CLOUD_ACCOUNT_CAPABILITY
+                                c == zeren_proto::CLOUD_SESSION_CAPABILITY || c == zeren_proto::CLOUD_ACCOUNT_CAPABILITY
                             })
                     });
                 if cloud {
                     return Err(RpcError::BadParams("cloud_device".into()));
                 }
-                if self.workspace.peer_liveness(&device_id) == zeron_rpc::PeerLiveness::Live {
+                if self.workspace.peer_liveness(&device_id) == zeren_rpc::PeerLiveness::Live {
                     return Err(RpcError::Failed("device_online".into()));
                 }
                 self.workspace
@@ -2282,7 +2282,7 @@ impl EngineRpc {
 }
 
 fn chat_descendants(
-    chats: &[zeron_proto::Chat],
+    chats: &[zeren_proto::Chat],
     root: &str,
     root_on_cloud: bool,
 ) -> Vec<(String, bool)> {
@@ -2294,7 +2294,7 @@ fn chat_descendants(
             if chat.parent_chat_id.as_deref() != Some(parent) {
                 continue;
             }
-            let on_cloud = zeron_proto::is_cloud_device(&chat.device_id, "");
+            let on_cloud = zeren_proto::is_cloud_device(&chat.device_id, "");
             if (on_cloud && !parent_on_cloud) || !seen.insert(chat.id.as_str()) {
                 continue;
             }
@@ -2325,13 +2325,13 @@ fn change_request_rpc_error(error: ChangeRequestError) -> RpcError {
 
 #[derive(Default)]
 pub(crate) struct Installations(
-    std::sync::Mutex<std::collections::HashMap<HarnessId, zeron_harness::CancellationToken>>,
+    std::sync::Mutex<std::collections::HashMap<HarnessId, zeren_harness::CancellationToken>>,
 );
 
 struct Installing<'a> {
     installs: &'a Installations,
     harness: HarnessId,
-    cancel: zeron_harness::CancellationToken,
+    cancel: zeren_harness::CancellationToken,
 }
 impl Drop for Installing<'_> {
     fn drop(&mut self) {
@@ -2349,7 +2349,7 @@ impl Installations {
         if installs.contains_key(&harness) {
             return Err(RpcError::Failed("already installing".into()));
         }
-        let cancel = zeron_harness::CancellationToken::new();
+        let cancel = zeren_harness::CancellationToken::new();
         installs.insert(harness, cancel.clone());
         Ok(Installing {
             installs: self,
@@ -2371,14 +2371,14 @@ impl Installations {
 
 async fn run_requested_install(
     harness: HarnessId,
-    cancel: zeron_harness::CancellationToken,
-) -> Result<(), zeron_harness::HarnessError> {
+    cancel: zeren_harness::CancellationToken,
+) -> Result<(), zeren_harness::HarnessError> {
     #[cfg(test)]
-    if let Ok(script) = std::env::var(format!("ZERON_INSTALLER_COMMAND_{harness:?}").to_uppercase())
+    if let Ok(script) = std::env::var(format!("ZEREN_INSTALLER_COMMAND_{harness:?}").to_uppercase())
     {
-        return zeron_harness::install::install_with_command(harness, &script, cancel).await;
+        return zeren_harness::install::install_with_command(harness, &script, cancel).await;
     }
-    zeron_harness::install::install_harness(harness, cancel).await
+    zeren_harness::install::install_harness(harness, cancel).await
 }
 
 async fn install_harness_with<F, Fut>(
@@ -2388,14 +2388,14 @@ async fn install_harness_with<F, Fut>(
 ) -> Result<Vec<crate::registry::HarnessDescriptor>, RpcError>
 where
     F: FnOnce() -> Fut,
-    Fut: std::future::Future<Output = Result<(), zeron_harness::HarnessError>>,
+    Fut: std::future::Future<Output = Result<(), zeren_harness::HarnessError>>,
 {
     if !registry.is_registered(harness) {
         return Err(RpcError::Failed(format!(
             "{harness:?} is not available on this device"
         )));
     }
-    if !zeron_harness::install::can_install(harness) {
+    if !zeren_harness::install::can_install(harness) {
         return Err(RpcError::Failed(
             "No supported installer or required tools available on this device".into(),
         ));
@@ -2403,7 +2403,7 @@ where
     install()
         .await
         .map_err(|error| RpcError::Failed(error.to_string()))?;
-    zeron_harness::shell_env::allow_explicit_retry();
+    zeren_harness::shell_env::allow_explicit_retry();
     Ok(registry.descriptors())
 }
 
@@ -2450,11 +2450,11 @@ fn forward_deadline(method: &str) -> std::time::Duration {
 const LOGIN_TUNNEL_TTL: Duration = Duration::from_secs(15 * 60);
 
 fn warm_signed_out(
-    snapshot: Option<&zeron_proto::AgentAccountsSnapshot>,
-    harness: zeron_proto::HarnessId,
+    snapshot: Option<&zeren_proto::AgentAccountsSnapshot>,
+    harness: zeren_proto::HarnessId,
     set: impl Fn(&str) -> bool,
 ) -> bool {
-    use zeron_proto::HarnessId;
+    use zeren_proto::HarnessId;
     let env: &[&str] = match harness {
         HarnessId::ClaudeCode => &[
             "ANTHROPIC_API_KEY",
@@ -2482,8 +2482,8 @@ const CLOUD_KEYS_IN_VAULT: &str =
 fn older_key_engine(error: RpcError) -> RpcError {
     if error.to_string().contains("only answered over this device's local IPC") {
         RpcError::Failed(
-            "That device's Zeron is too old to take an API key from another device. \
-             Update Zeron there, or add the key on that device."
+            "That device's Zeren is too old to take an API key from another device. \
+             Update Zeren there, or add the key on that device."
                 .into(),
         )
     } else {
@@ -2520,8 +2520,8 @@ fn forwardable(method: &str) -> bool {
             | methods::SET_NATIVE_SUBAGENTS
             | methods::GET_CODE_MODE
             | methods::SET_CODE_MODE
-            | methods::GET_ZERON_MCP_ONLY
-            | methods::SET_ZERON_MCP_ONLY
+            | methods::GET_ZEREN_MCP_ONLY
+            | methods::SET_ZEREN_MCP_ONLY
             | methods::SET_HARNESS_ENABLED
             | methods::LIST_MODELS
             | methods::LIST_SKILLS
@@ -2746,22 +2746,22 @@ fn keyed_frame(rows: Vec<serde_json::Value>, key: &str, last: Option<SentRows>) 
 
 fn doc_messages_stream(
     rx: watch::Receiver<crate::doc_host::TranscriptSnapshot>,
-    doc: std::sync::Arc<zeron_doc::SessionDoc>,
-    options: zeron_doc::DiffOptions,
+    doc: std::sync::Arc<zeren_doc::SessionDoc>,
+    options: zeren_doc::DiffOptions,
 ) -> BoxStream<'static, serde_json::Value> {
     doc_messages_stream_from(rx, doc, options, None)
 }
 
 fn doc_messages_stream_from(
     rx: watch::Receiver<crate::doc_host::TranscriptSnapshot>,
-    doc: std::sync::Arc<zeron_doc::SessionDoc>,
-    options: zeron_doc::DiffOptions,
-    start: Option<(crate::doc_host::TranscriptSnapshot, zeron_doc::TranscriptBaseline)>,
+    doc: std::sync::Arc<zeren_doc::SessionDoc>,
+    options: zeren_doc::DiffOptions,
+    start: Option<(crate::doc_host::TranscriptSnapshot, zeren_doc::TranscriptBaseline)>,
 ) -> BoxStream<'static, serde_json::Value> {
-    use zeron_doc::transcript_delta::{TranscriptFrame, diff_transcript_with};
+    use zeren_doc::transcript_delta::{TranscriptFrame, diff_transcript_with};
     let (prev, baseline) = match start {
         Some((snapshot, baseline)) => (Some(snapshot), baseline),
-        None => (None, zeron_doc::TranscriptBaseline::default()),
+        None => (None, zeren_doc::TranscriptBaseline::default()),
     };
     let usage = prev.as_ref().map(|_| doc.context_usage());
     futures::stream::unfold(
@@ -2778,7 +2778,7 @@ fn doc_messages_stream_from(
                 };
                 let replay_baseline = match prev.as_ref() {
                     None => {
-                        opening_baseline = zeron_doc::TranscriptBaseline::capture(&current.entries);
+                        opening_baseline = zeren_doc::TranscriptBaseline::capture(&current.entries);
                         Some(opening_baseline.clone())
                     }
                     Some(prev)
@@ -2805,7 +2805,7 @@ fn doc_messages_stream_from(
                     continue;
                 }
                 previous_usage = usage;
-                let value = serde_json::to_value(zeron_doc::TranscriptUpdate {
+                let value = serde_json::to_value(zeren_doc::TranscriptUpdate {
                     frame,
                     context_usage: usage,
                     replay_baseline,
@@ -2821,9 +2821,9 @@ fn doc_messages_stream_from(
 async fn windowed_doc_messages_stream(
     host: crate::doc_host::DocHost,
     chat_id: String,
-    window: zeron_doc::TranscriptWindow,
+    window: zeren_doc::TranscriptWindow,
 ) -> Result<BoxStream<'static, serde_json::Value>, RpcError> {
-    use zeron_doc::transcript_delta::{TranscriptFrame, diff_transcript};
+    use zeren_doc::transcript_delta::{TranscriptFrame, diff_transcript};
     let (rx, doc) = tokio::task::spawn_blocking(move || {
         let handle = host.open(&chat_id)?;
         Ok::<_, crate::EngineError>((handle.watch_messages(), handle.doc_arc()))
@@ -2835,7 +2835,7 @@ async fn windowed_doc_messages_stream(
         (rx, doc, window, None, None, None),
         |(mut rx, doc, window, mut prev, mut prev_info, mut prev_usage)| async move {
             loop {
-                let prev_slice: Option<&Vec<std::sync::Arc<zeron_doc::SessionMessageEntry>>> =
+                let prev_slice: Option<&Vec<std::sync::Arc<zeren_doc::SessionMessageEntry>>> =
                     prev.as_ref();
                 if prev_slice.is_some() {
                     rx.changed().await.ok()?;
@@ -2854,7 +2854,7 @@ async fn windowed_doc_messages_stream(
                 if unchanged {
                     continue;
                 }
-                let mut value = serde_json::to_value(zeron_doc::TranscriptUpdate {
+                let mut value = serde_json::to_value(zeren_doc::TranscriptUpdate {
                     frame,
                     context_usage: usage,
                     replay_baseline: None,
@@ -2876,7 +2876,7 @@ const SINCE_TAIL_PARTS: usize = 2_048;
 async fn since_doc_messages_stream(
     host: crate::doc_host::DocHost,
     chat_id: String,
-    options: zeron_doc::DiffOptions,
+    options: zeren_doc::DiffOptions,
     known: Vec<(String, u64)>,
 ) -> Result<BoxStream<'static, serde_json::Value>, RpcError> {
     let (preview, handle, known) = match tokio::task::spawn_blocking(move || {
@@ -2885,14 +2885,14 @@ async fn since_doc_messages_stream(
             true => handle.doc().read_newest_entries(SINCE_TAIL_ENTRIES, SINCE_TAIL_PARTS)?,
             false => Vec::new(),
         };
-        let (changed, holds) = zeron_doc::tail_since_known(&known, &tail);
+        let (changed, holds) = zeren_doc::tail_since_known(&known, &tail);
         if changed.is_empty() {
             return since_stream(&handle, options, &known).map(Err);
         }
-        let mut preview = serde_json::to_value(zeron_doc::TranscriptUpdate {
-            frame: zeron_doc::TranscriptFrame::reset(&changed),
+        let mut preview = serde_json::to_value(zeren_doc::TranscriptUpdate {
+            frame: zeren_doc::TranscriptFrame::reset(&changed),
             context_usage: handle.doc().context_usage(),
-            replay_baseline: Some(zeron_doc::TranscriptBaseline::capture(&changed)),
+            replay_baseline: Some(zeren_doc::TranscriptBaseline::capture(&changed)),
         })
         .map_err(|e| crate::EngineError::Other(e.to_string()))?;
         preview["historyPending"] = serde_json::Value::Bool(true);
@@ -2924,30 +2924,30 @@ async fn since_doc_messages_stream(
 
 fn since_stream(
     handle: &crate::doc_host::ChatDocHandle,
-    options: zeron_doc::DiffOptions,
+    options: zeren_doc::DiffOptions,
     known: &[(String, u64)],
 ) -> Result<BoxStream<'static, serde_json::Value>, crate::EngineError> {
     let (rx, doc, first, start) = {
         let rx = handle.watch_messages();
         handle.publish_messages();
         let current = rx.borrow().clone();
-        let baseline = zeron_doc::TranscriptBaseline::capture(&current.entries);
-        let frame = zeron_doc::delta_from_known(known, &current.entries);
+        let baseline = zeren_doc::TranscriptBaseline::capture(&current.entries);
+        let frame = zeren_doc::delta_from_known(known, &current.entries);
         let sent = match &frame {
-            zeron_doc::TranscriptFrame::Delta { upsert, .. } => {
+            zeren_doc::TranscriptFrame::Delta { upsert, .. } => {
                 let entries: Vec<_> = upsert.iter().map(|u| u.entry.clone()).collect();
-                zeron_doc::TranscriptBaseline::capture(&entries)
+                zeren_doc::TranscriptBaseline::capture(&entries)
             }
             _ => baseline.clone(),
         };
-        let mut first = serde_json::to_value(zeron_doc::TranscriptUpdate {
+        let mut first = serde_json::to_value(zeren_doc::TranscriptUpdate {
             frame,
             context_usage: handle.doc().context_usage(),
             replay_baseline: Some(sent),
         })
         .map_err(|e| crate::EngineError::Other(e.to_string()))?;
         first["since"] = serde_json::Value::Bool(true);
-        first["orderSum"] = serde_json::json!(zeron_doc::order_sum(
+        first["orderSum"] = serde_json::json!(zeren_doc::order_sum(
             current.entries.iter().map(|e| e.id.as_str())
         ));
         (rx, handle.doc_arc(), first, (current, baseline))
@@ -2960,15 +2960,15 @@ fn since_stream(
 async fn opening_doc_messages_stream(
     host: crate::doc_host::DocHost,
     chat_id: String,
-    options: zeron_doc::DiffOptions,
+    options: zeren_doc::DiffOptions,
 ) -> Result<BoxStream<'static, serde_json::Value>, RpcError> {
     let (handle, preview) = tokio::task::spawn_blocking(move || {
         let handle = host.open(&chat_id)?;
         let entries = handle.doc().read_opening_tail(128)?;
-        let mut preview = serde_json::to_value(zeron_doc::TranscriptUpdate {
-            frame: zeron_doc::TranscriptFrame::reset(&entries),
+        let mut preview = serde_json::to_value(zeren_doc::TranscriptUpdate {
+            frame: zeren_doc::TranscriptFrame::reset(&entries),
             context_usage: handle.doc().context_usage(),
-            replay_baseline: Some(zeron_doc::TranscriptBaseline::capture(&entries)),
+            replay_baseline: Some(zeren_doc::TranscriptBaseline::capture(&entries)),
         })
         .map_err(|e| crate::EngineError::Other(e.to_string()))?;
         preview["historyPending"] = serde_json::Value::Bool(true);
@@ -3175,7 +3175,7 @@ impl EngineRpc {
                 let title = [p.title.as_deref(), child.title.as_deref()]
                     .into_iter()
                     .flatten()
-                    .map(zeron_proto::view::single_line)
+                    .map(zeren_proto::view::single_line)
                     .find(|t| !t.trim().is_empty())
                     .unwrap_or_else(|| "Subagent".into());
                 let task = self
@@ -3224,7 +3224,7 @@ impl EngineRpc {
                 let p: NoteHandedParams = parse_params(params)?;
                 let ok = self.sessions.note_handed(
                     &p.chat_id,
-                    zeron_proto::AgentEvent::Handed {
+                    zeren_proto::AgentEvent::Handed {
                         index: p.index,
                         chat_id: p.handed_chat_id,
                         title: p.title,
@@ -3288,13 +3288,13 @@ impl RpcService for EngineRpc {
                     "Another device installs a plugin from a link (url), not a file on this one".into(),
                 ));
             }
-            if zeron_rpc::peer_refused(method, &params) {
+            if zeren_rpc::peer_refused(method, &params) {
                 return Err(RpcError::Failed(format!(
                     "{method}: only that device's own window can do that. It's waiting for you there."
                 )));
             }
-            if zeron_rpc::app_forward_only(method, &params) {
-                if !zeron_rpc::caller().is_local() {
+            if zeren_rpc::app_forward_only(method, &params) {
+                if !zeren_rpc::caller().is_local() {
                     return Err(crate::plugins::reviews::needed("Allowing a plugin on another device"));
                 }
                 let reply = self.forward(&target, method, params).await;
@@ -3305,7 +3305,7 @@ impl RpcService for EngineRpc {
             }
             if crate::cloud_accounts::handles(method)
                 && (crate::cloud_accounts::is_cloud_accounts_target(&target)
-                    || (target.starts_with(zeron_proto::CLOUD_DEVICE_PREFIX)
+                    || (target.starts_with(zeren_proto::CLOUD_DEVICE_PREFIX)
                         && !crate::runner::is_cloud_platform()))
             {
                 return Box::pin(crate::cloud_accounts::dispatch(
@@ -3316,7 +3316,7 @@ impl RpcService for EngineRpc {
                 ))
                 .await;
             }
-            if (target.starts_with(zeron_proto::CLOUD_DEVICE_PREFIX)
+            if (target.starts_with(zeren_proto::CLOUD_DEVICE_PREFIX)
                 || crate::cloud_accounts::is_cloud_accounts_target(&target))
                 && let Some(reply) = self.answer_for_cloud(&target, method, &params).await
             {
@@ -3429,7 +3429,7 @@ impl RpcService for EngineRpc {
             methods::LIST_HARNESSES => {
                 let include = include_registry(&params);
                 if refresh_harnesses(&params) {
-                    zeron_harness::shell_env::allow_explicit_retry();
+                    zeren_harness::shell_env::allow_explicit_retry();
                 }
                 let registry = self.registry.clone();
                 let descriptors =
@@ -3491,13 +3491,13 @@ impl RpcService for EngineRpc {
                 RpcReply::value(&self.registry.native_subagent_settings())
             }
             methods::GET_CODE_MODE => RpcReply::value(&self.registry.code_mode_settings()),
-            methods::GET_ZERON_MCP_ONLY => RpcReply::value(&self.registry.zeron_mcp_only_settings()),
-            methods::SET_ZERON_MCP_ONLY => {
+            methods::GET_ZEREN_MCP_ONLY => RpcReply::value(&self.registry.zeren_mcp_only_settings()),
+            methods::SET_ZEREN_MCP_ONLY => {
                 let p: SetHarnessEnabledParams = parse_params(params)?;
                 self.registry
-                    .set_zeron_mcp_only(p.harness, p.enabled)
+                    .set_zeren_mcp_only(p.harness, p.enabled)
                     .map_err(RpcError::Failed)?;
-                RpcReply::value(&self.registry.zeron_mcp_only_settings())
+                RpcReply::value(&self.registry.zeren_mcp_only_settings())
             }
             methods::SET_CODE_MODE => {
                 let p: SetHarnessEnabledParams = parse_params(params)?;
@@ -3510,7 +3510,7 @@ impl RpcService for EngineRpc {
                 let include = include_registry(&params);
                 let p: SetHarnessEnabledParams = parse_params(params)?;
                 if p.enabled {
-                    zeron_harness::shell_env::allow_explicit_retry();
+                    zeren_harness::shell_env::allow_explicit_retry();
                 }
                 update_harness_enabled(&self.registry, p.harness, p.enabled).await?;
                 if let Some(coordinator) = &self.harness_updates {
@@ -3526,7 +3526,7 @@ impl RpcService for EngineRpc {
             methods::LIST_MODELS => {
                 let p: ListModelsParams = parse_params(params)?;
                 if p.force {
-                    zeron_harness::shell_env::allow_explicit_retry();
+                    zeren_harness::shell_env::allow_explicit_retry();
                 }
                 let lease = std::sync::Arc::new(self.registry.execution_lease(p.harness).await);
                 let harness = self
@@ -3615,7 +3615,7 @@ impl RpcService for EngineRpc {
                 #[serde(rename_all = "camelCase")]
                 struct WarmStartParams {
                     chat_id: String,
-                    request: zeron_proto::RunRequest,
+                    request: zeren_proto::RunRequest,
                     #[serde(default)]
                     typed: bool,
                 }
@@ -3726,8 +3726,8 @@ impl RpcService for EngineRpc {
                 let boundary = entries
                     .iter()
                     .rposition(|entry| {
-                        entry.role == zeron_doc::MessageRole::Assistant
-                            && entry.status == Some(zeron_doc::MessageStatus::Complete)
+                        entry.role == zeren_doc::MessageRole::Assistant
+                            && entry.status == Some(zeren_doc::MessageStatus::Complete)
                     })
                     .ok_or_else(|| {
                         RpcError::Failed(
@@ -3758,7 +3758,7 @@ impl RpcService for EngineRpc {
                     let mut entry = entry.clone();
                     for part in &mut entry.parts {
                         match part {
-                            zeron_doc::MessagePart::Input {
+                            zeren_doc::MessagePart::Input {
                                 resolved, answers, ..
                             } => {
                                 if !*resolved {
@@ -3766,10 +3766,10 @@ impl RpcService for EngineRpc {
                                 }
                                 *resolved = true;
                             }
-                            zeron_doc::MessagePart::Tool {
+                            zeren_doc::MessagePart::Tool {
                                 subagent_status, ..
-                            } if *subagent_status == Some(zeron_doc::SubagentStatus::Running) => {
-                                *subagent_status = Some(zeron_doc::SubagentStatus::Failed);
+                            } if *subagent_status == Some(zeren_doc::SubagentStatus::Running) => {
+                                *subagent_status = Some(zeren_doc::SubagentStatus::Failed);
                             }
                             _ => {}
                         }
@@ -3788,18 +3788,18 @@ impl RpcService for EngineRpc {
                         .unwrap_or_else(|| "New session".into());
                     target
                         .doc()
-                        .push_message(&zeron_doc::SessionMessageEntry {
+                        .push_message(&zeren_doc::SessionMessageEntry {
                             duration_ms: None,
                             id: marker_id.clone(),
-                            role: zeron_doc::MessageRole::System,
-                            parts: vec![zeron_doc::MessagePart::Fork {
+                            role: zeren_doc::MessageRole::System,
+                            parts: vec![zeren_doc::MessagePart::Fork {
                                 id: marker_id,
                                 source_chat_id: source.id.clone(),
                                 source_title,
                             }],
                             created_at: chrono::Utc::now().timestamp_millis(),
                             device_id: self.doc_host.device_id().to_owned(),
-                            status: Some(zeron_doc::MessageStatus::Complete),
+                            status: Some(zeren_doc::MessageStatus::Complete),
                             continuation_of: None,
                         })
                         .map_err(|e| RpcError::Failed(e.to_string()))?;
@@ -3856,7 +3856,7 @@ impl RpcService for EngineRpc {
                     .get("openingTail")
                     .and_then(|v| v.as_bool())
                     .unwrap_or(false);
-                let options = zeron_doc::DiffOptions {
+                let options = zeren_doc::DiffOptions {
                     part_patches: params
                         .get("partPatches")
                         .and_then(|v| v.as_bool())
@@ -3865,7 +3865,7 @@ impl RpcService for EngineRpc {
                 let window = params
                     .get("window")
                     .filter(|v| !v.is_null())
-                    .map(|v| serde_json::from_value::<zeron_doc::TranscriptWindow>(v.clone()))
+                    .map(|v| serde_json::from_value::<zeren_doc::TranscriptWindow>(v.clone()))
                     .transpose()
                     .map_err(|e| RpcError::BadParams(e.to_string()))?;
                 let known = params
@@ -3875,7 +3875,7 @@ impl RpcService for EngineRpc {
                     .transpose()
                     .map_err(|e| RpcError::BadParams(e.to_string()))?;
                 let p: ChatParams = parse_params(params)?;
-                let viewer = (!matches!(zeron_rpc::caller(), zeron_rpc::Caller::Agent { .. }))
+                let viewer = (!matches!(zeren_rpc::caller(), zeren_rpc::Caller::Agent { .. }))
                     .then(|| self.sessions.retain_viewer(&p.chat_id));
                 if let Some(window) = window {
                     return windowed_doc_messages_stream(self.doc_host.clone(), p.chat_id, window)
@@ -3942,7 +3942,7 @@ impl RpcService for EngineRpc {
                         .is_some_and(|current| current.harness != cfg.harness);
                     if switching && !self.host_switches_providers(&p.chat_id) {
                         return Err(RpcError::Failed(
-                            "This chat's computer needs a newer Zeron to switch provider".into(),
+                            "This chat's computer needs a newer Zeren to switch provider".into(),
                         ));
                     }
                 }
@@ -4118,7 +4118,7 @@ impl RpcService for EngineRpc {
                         },
                         None => self.commands.tail(&id).ok(),
                     };
-                    let output: Option<zeron_proto::BackgroundTaskOutput> = output;
+                    let output: Option<zeren_proto::BackgroundTaskOutput> = output;
                     return RpcReply::value(&output);
                 }
                 let output = self
@@ -4157,7 +4157,7 @@ impl RpcService for EngineRpc {
                 RpcReply::value(&serde_json::json!({}))
             }
             methods::SYNC_STATUS => {
-                fn room_json(s: &zeron_sync::RoomStatsSnapshot) -> serde_json::Value {
+                fn room_json(s: &zeren_sync::RoomStatsSnapshot) -> serde_json::Value {
                     serde_json::json!({
                         "connected": s.connected,
                         "synced": s.synced,
@@ -4170,7 +4170,7 @@ impl RpcService for EngineRpc {
                         "rejected": s.rejected,
                     })
                 }
-                fn chat2_json(s: &zeron_sync::ChatStatsSnapshot) -> serde_json::Value {
+                fn chat2_json(s: &zeren_sync::ChatStatsSnapshot) -> serde_json::Value {
                     serde_json::json!({
                         "connected": s.connected,
                         "cursor": s.cursor,
@@ -4268,7 +4268,7 @@ impl RpcService for EngineRpc {
                 ))
             }
             methods::WATCH_PREVIEWS => {
-                let p: zeron_proto::WatchPreviewsParams = parse_params(params)?;
+                let p: zeren_proto::WatchPreviewsParams = parse_params(params)?;
                 if self
                     .workspace
                     .chat(&p.chat_id)
@@ -4318,7 +4318,7 @@ impl RpcService for EngineRpc {
                             .map(|s| s.to_string_lossy().into_owned());
                         snapshot.services.retain(|service| {
                             service.device_id == device
-                                && service.zeron_owned
+                                && service.zeren_owned
                                 && (service.chat_id.as_deref() == Some(chat_id.as_str())
                                     || cwd.as_ref().is_some_and(|cwd| {
                                         cwd == std::path::Path::new(&service.project_cwd)
@@ -4479,7 +4479,7 @@ impl RpcService for EngineRpc {
                         *child_kind,
                         branch.as_deref().filter(|b| !b.is_empty()),
                         *cloud,
-                        cloud_reach.filter(|_| zeron_rpc::caller().is_local()),
+                        cloud_reach.filter(|_| zeren_rpc::caller().is_local()),
                         config.as_ref(),
                     ))
                     .await?
@@ -4549,7 +4549,7 @@ impl RpcService for EngineRpc {
                 ))
             }
             methods::WATCH_WORKSPACE_GIT_STATUS => {
-                let request: zeron_proto::WatchWorkspaceFilesRequest = parse_params(params)?;
+                let request: zeren_proto::WatchWorkspaceFilesRequest = parse_params(params)?;
                 let workspace = self.workspace_files.resolve_target(&request.target).await?;
                 let interest = match request.target.chat_id.as_deref() {
                     Some(chat_id) => vec![self.diff_sync.retain_chat(chat_id)],
@@ -4572,7 +4572,7 @@ impl RpcService for EngineRpc {
                                 emitted = true;
                                 previous = next.clone();
                                 let value =
-                                    serde_json::to_value(zeron_proto::WorkspaceGitStatusFrame {
+                                    serde_json::to_value(zeren_proto::WorkspaceGitStatusFrame {
                                         status: next,
                                     })
                                     .ok()?;
@@ -4627,7 +4627,7 @@ impl RpcService for EngineRpc {
                 struct P {
                     repository: String,
                     #[serde(default)]
-                    filter: zeron_proto::ChangeRequestFilter,
+                    filter: zeren_proto::ChangeRequestFilter,
                     #[serde(default)]
                     after: Option<String>,
                     #[serde(default)]
@@ -4814,7 +4814,7 @@ impl RpcService for EngineRpc {
                         _ => crate::diff_sync::capture_diff(&self.repos, root).await,
                     }
                     .map_err(|e| RpcError::Failed(e.to_string()))?;
-                    RpcReply::value(&zeron_proto::CheckoutDiff {
+                    RpcReply::value(&zeren_proto::CheckoutDiff {
                         checkout_id: identity.id,
                         device_id: self.doc_host.device_id().to_string(),
                         cwd: identity.root.to_string_lossy().to_string(),
@@ -4880,8 +4880,8 @@ impl RpcService for EngineRpc {
                                 .is_some_and(|session| {
                                     matches!(
                                         session.status,
-                                        zeron_proto::SessionStatus::Working
-                                            | zeron_proto::SessionStatus::AwaitingInput
+                                        zeren_proto::SessionStatus::Working
+                                            | zeren_proto::SessionStatus::AwaitingInput
                                     )
                                 })
                         {
@@ -4905,7 +4905,7 @@ impl RpcService for EngineRpc {
             }
             methods::GET_CHECKOUT_FILE_DIFF_TEXT => {
                 Box::pin(async move {
-                    let p: zeron_proto::GetCheckoutFileDiffTextRequest = parse_params(params)?;
+                    let p: zeren_proto::GetCheckoutFileDiffTextRequest = parse_params(params)?;
                     let identity =
                         Box::pin(self.repos.checkout_identity(std::path::Path::new(&p.cwd)))
                             .await
@@ -4981,7 +4981,7 @@ impl RpcService for EngineRpc {
                             (snapshot, base, None)
                         }
                     };
-                    let stale = || zeron_proto::CheckoutFileDiffText {
+                    let stale = || zeren_proto::CheckoutFileDiffText {
                         diff_checksum: p.diff_checksum.clone(),
                         old_text: None,
                         new_text: None,
@@ -5048,7 +5048,7 @@ impl RpcService for EngineRpc {
                     if current.checksum != p.diff_checksum {
                         return RpcReply::value(&stale());
                     }
-                    RpcReply::value(&zeron_proto::CheckoutFileDiffText {
+                    RpcReply::value(&zeren_proto::CheckoutFileDiffText {
                         diff_checksum: p.diff_checksum,
                         old_text: pair.old_text,
                         new_text: pair.new_text,
@@ -5261,7 +5261,7 @@ impl RpcService for EngineRpc {
             }
             methods::GET_WORKTREE_SETTINGS => RpcReply::value(&self.repos.worktree_settings()),
             methods::SET_WORKTREE_SETTINGS => {
-                let settings: zeron_proto::WorktreeSettings = parse_params(params)?;
+                let settings: zeren_proto::WorktreeSettings = parse_params(params)?;
                 let status = self
                     .repos
                     .set_worktree_settings(settings)
@@ -5279,7 +5279,7 @@ impl RpcService for EngineRpc {
                 RpcReply::value(&listing)
             }
             methods::SEARCH_HOME_FOLDERS => {
-                let request: zeron_proto::SearchHomeFoldersRequest = parse_params(params)?;
+                let request: zeren_proto::SearchHomeFoldersRequest = parse_params(params)?;
                 if request.query.chars().count() > 256 {
                     return Err(RpcError::BadParams(
                         "SearchHomeFolders query must not exceed 256 characters".into(),
@@ -5306,7 +5306,7 @@ impl RpcService for EngineRpc {
                     .list_drives()
                     .await
                     .map_err(|e| RpcError::Failed(e.to_string()))?;
-                RpcReply::value(&zeron_proto::DriveListing { drives })
+                RpcReply::value(&zeren_proto::DriveListing { drives })
             }
             methods::SEARCH_FILES => {
                 let p: FileSearchParams = parse_params(params)?;
@@ -5333,7 +5333,7 @@ impl RpcService for EngineRpc {
                 RpcReply::value(&matches)
             }
             methods::LIST_WORKSPACE_DIRECTORY => {
-                let request: zeron_proto::ListWorkspaceDirectoryRequest = parse_params(params)?;
+                let request: zeren_proto::ListWorkspaceDirectoryRequest = parse_params(params)?;
                 let page = tokio::time::timeout(
                     crate::workspace_files::WORKSPACE_FILE_RPC_TIMEOUT,
                     self.workspace_files.list_directory(request),
@@ -5344,7 +5344,7 @@ impl RpcService for EngineRpc {
                 RpcReply::value(&page)
             }
             methods::SEARCH_WORKSPACE_FILES => {
-                let request: zeron_proto::SearchWorkspaceFilesRequest = parse_params(params)?;
+                let request: zeren_proto::SearchWorkspaceFilesRequest = parse_params(params)?;
                 let matches = tokio::time::timeout(
                     crate::workspace_files::WORKSPACE_FILE_RPC_TIMEOUT,
                     self.workspace_files.search(request),
@@ -5355,7 +5355,7 @@ impl RpcService for EngineRpc {
                 RpcReply::value(&matches)
             }
             methods::SEARCH_WORKSPACE_CONTENT => {
-                let request: zeron_proto::SearchWorkspaceContentRequest = parse_params(params)?;
+                let request: zeren_proto::SearchWorkspaceContentRequest = parse_params(params)?;
                 let result = tokio::time::timeout(
                     crate::workspace_files::WORKSPACE_FILE_RPC_TIMEOUT,
                     self.workspace_files.search_content(request),
@@ -5366,7 +5366,7 @@ impl RpcService for EngineRpc {
                 RpcReply::value(&result)
             }
             methods::WARM_WORKSPACE_SEARCH => {
-                let request: zeron_proto::WarmWorkspaceSearchRequest = parse_params(params)?;
+                let request: zeren_proto::WarmWorkspaceSearchRequest = parse_params(params)?;
                 let result = tokio::time::timeout(
                     crate::workspace_files::WORKSPACE_FILE_RPC_TIMEOUT,
                     self.workspace_files.warm_search(request),
@@ -5377,7 +5377,7 @@ impl RpcService for EngineRpc {
                 RpcReply::value(&result)
             }
             methods::READ_WORKSPACE_IMAGE => {
-                let request: zeron_proto::ReadWorkspaceImageRequest = parse_params(params)?;
+                let request: zeren_proto::ReadWorkspaceImageRequest = parse_params(params)?;
                 let chunk = tokio::time::timeout(
                     crate::workspace_files::WORKSPACE_FILE_RPC_TIMEOUT,
                     self.workspace_files.read_image(request),
@@ -5388,7 +5388,7 @@ impl RpcService for EngineRpc {
                 RpcReply::value(&chunk)
             }
             methods::READ_WORKSPACE_FILE => {
-                let request: zeron_proto::ReadWorkspaceFileRequest = parse_params(params)?;
+                let request: zeren_proto::ReadWorkspaceFileRequest = parse_params(params)?;
                 let file = tokio::time::timeout(
                     crate::workspace_files::WORKSPACE_FILE_RPC_TIMEOUT,
                     self.workspace_files.read_file(request),
@@ -5399,7 +5399,7 @@ impl RpcService for EngineRpc {
                 RpcReply::value(&file)
             }
             methods::DELETE_WORKSPACE_ENTRY => {
-                let request: zeron_proto::DeleteWorkspaceEntryRequest = parse_params(params)?;
+                let request: zeren_proto::DeleteWorkspaceEntryRequest = parse_params(params)?;
                 let outcome = self
                     .workspace_files
                     .delete_entry(request)
@@ -5408,7 +5408,7 @@ impl RpcService for EngineRpc {
                 RpcReply::value(&outcome)
             }
             methods::MOVE_WORKSPACE_ENTRY => {
-                let request: zeron_proto::MoveWorkspaceEntryRequest = parse_params(params)?;
+                let request: zeren_proto::MoveWorkspaceEntryRequest = parse_params(params)?;
                 let outcome = self
                     .workspace_files
                     .move_entry(request)
@@ -5417,7 +5417,7 @@ impl RpcService for EngineRpc {
                 RpcReply::value(&outcome)
             }
             methods::CREATE_WORKSPACE_ENTRY => {
-                let request: zeron_proto::CreateWorkspaceEntryRequest = parse_params(params)?;
+                let request: zeren_proto::CreateWorkspaceEntryRequest = parse_params(params)?;
                 let outcome = self
                     .workspace_files
                     .create_entry(request)
@@ -5426,7 +5426,7 @@ impl RpcService for EngineRpc {
                 RpcReply::value(&outcome)
             }
             methods::WRITE_WORKSPACE_FILE => {
-                let request: zeron_proto::WriteWorkspaceFileRequest = parse_params(params)?;
+                let request: zeren_proto::WriteWorkspaceFileRequest = parse_params(params)?;
                 let outcome = tokio::time::timeout(
                     crate::workspace_files::WORKSPACE_FILE_RPC_TIMEOUT,
                     self.workspace_files.write_file(request),
@@ -5437,7 +5437,7 @@ impl RpcService for EngineRpc {
                 RpcReply::value(&outcome)
             }
             methods::WATCH_WORKSPACE_FILES => {
-                let request: zeron_proto::WatchWorkspaceFilesRequest = parse_params(params)?;
+                let request: zeren_proto::WatchWorkspaceFilesRequest = parse_params(params)?;
                 let subscription = self
                     .workspace_files
                     .watch_files(request)
@@ -5795,8 +5795,8 @@ impl RpcService for EngineRpc {
                 if crate::runner::is_cloud_platform() {
                     return Err(RpcError::Failed(CLOUD_KEYS_IN_VAULT.into()));
                 }
-                if let zeron_rpc::Caller::Peer { device: Some(sender) } = zeron_rpc::caller()
-                    && sender.starts_with(zeron_proto::CLOUD_DEVICE_PREFIX)
+                if let zeren_rpc::Caller::Peer { device: Some(sender) } = zeren_rpc::caller()
+                    && sender.starts_with(zeren_proto::CLOUD_DEVICE_PREFIX)
                 {
                     return Err(RpcError::Failed(
                         "A Cloud machine can't add API keys to your computers — add the key here.".into(),
@@ -5967,15 +5967,15 @@ impl RpcService for EngineRpc {
                     .title
                     .trim()
                     .chars()
-                    .take(zeron_proto::VISUAL_MAX_TITLE_CHARS)
+                    .take(zeren_proto::VISUAL_MAX_TITLE_CHARS)
                     .collect();
                 if title.is_empty() {
                     return Err(RpcError::BadParams("title is empty".into()));
                 }
-                if p.script.trim().is_empty() || p.script.len() > zeron_proto::VISUAL_MAX_BYTES {
+                if p.script.trim().is_empty() || p.script.len() > zeren_proto::VISUAL_MAX_BYTES {
                     return Err(RpcError::BadParams(format!(
                         "script must be 1 to {} bytes",
-                        zeron_proto::VISUAL_MAX_BYTES
+                        zeren_proto::VISUAL_MAX_BYTES
                     )));
                 }
                 if !self.sessions.has_run(&p.chat_id) {
@@ -5986,15 +5986,15 @@ impl RpcService for EngineRpc {
                 let uploads = self.uploads.clone();
                 let (stored_id, script) = (id.clone(), p.script);
                 let (path, report) = tokio::task::spawn_blocking(move || {
-                    let files = zeron_visual::Assets::new(
+                    let files = zeren_visual::Assets::new(
                         assets
                             .iter()
                             .map(|(name, bytes)| (name.clone(), bytes.as_slice().into()))
                             .collect(),
                     );
-                    let checked = zeron_visual::check_with_assets(
+                    let checked = zeren_visual::check_with_assets(
                         &script,
-                        zeron_visual::seed_for(&stored_id),
+                        zeren_visual::seed_for(&stored_id),
                         files,
                     );
                     let report = checked
@@ -6032,10 +6032,10 @@ impl RpcService for EngineRpc {
                 if !self.sessions.has_run(&p.chat_id) {
                     return Err(no_turn_for("show_image"));
                 }
-                if p.data.len() > zeron_proto::IMAGE_MAX_BYTES.div_ceil(3) * 4 {
+                if p.data.len() > zeren_proto::IMAGE_MAX_BYTES.div_ceil(3) * 4 {
                     return Err(RpcError::BadParams(format!(
                         "an image is at most {} MB",
-                        zeron_proto::IMAGE_MAX_BYTES / (1024 * 1024)
+                        zeren_proto::IMAGE_MAX_BYTES / (1024 * 1024)
                     )));
                 }
                 let bytes = base64::engine::general_purpose::STANDARD
@@ -6087,8 +6087,8 @@ mod tests {
 
     #[test]
     fn a_new_chat_starts_early_only_for_an_agent_not_known_signed_out() {
-        use zeron_proto::HarnessId;
-        let snapshot = |accounts: serde_json::Value| -> zeron_proto::AgentAccountsSnapshot {
+        use zeren_proto::HarnessId;
+        let snapshot = |accounts: serde_json::Value| -> zeren_proto::AgentAccountsSnapshot {
             serde_json::from_value(serde_json::json!({ "accounts": accounts, "warnings": [] }))
                 .unwrap()
         };
@@ -6184,7 +6184,7 @@ mod tests {
         assert!(second.voice.owns_chat("chat"));
         assert_eq!(
             second.voice.reserve("other").unwrap_err(),
-            zeron_proto::voice::VoiceRejection::Busy
+            zeren_proto::voice::VoiceRejection::Busy
         );
         let owner = second.voice.own(lease).unwrap();
         core.sessions.shutdown().await;
@@ -6203,7 +6203,7 @@ mod tests {
         )
         .unwrap();
         let rpc = core.rpc_service();
-        let orchestrator = format!("{}1", zeron_proto::voice::ORCHESTRATOR_CHAT_PREFIX);
+        let orchestrator = format!("{}1", zeren_proto::voice::ORCHESTRATOR_CHAT_PREFIX);
         for (chat, parent, expected) in [
             ("worker", orchestrator.as_str(), None),
             ("side", "ordinary", Some("ordinary")),
@@ -6233,7 +6233,7 @@ mod tests {
         )
         .unwrap();
         let rpc = core.rpc_service();
-        use zeron_proto::ChildKind;
+        use zeren_proto::ChildKind;
         for (chat, parent, kind, expected) in [
             ("sub", Some("main"), Some("subagent"), Some(ChildKind::Subagent)),
             ("side", Some("main"), Some("side"), Some(ChildKind::Side)),
@@ -6297,13 +6297,13 @@ mod tests {
     #[cfg(unix)]
     async fn installer_rpc_fixture(mode: &str) {
         use std::{os::unix::fs::PermissionsExt, sync::Arc};
-        if std::env::var_os("ZERON_INSTALL_FIXTURE_CHILD").is_none() {
+        if std::env::var_os("ZEREN_INSTALL_FIXTURE_CHILD").is_none() {
             let root = tempfile::tempdir().unwrap();
             let bin = root.path().join("bin");
             std::fs::create_dir(&bin).unwrap();
             let script = match mode {
                 "success" => {
-                    "test -z \"$ZERON_INSTALL_FIXTURE_CHILD\" && test -z \"$CLAUDECODE\" && printf '#!/bin/sh\\necho 99.0.0\\n' > \"$CODEX_EXECUTABLE\" && /bin/chmod +x \"$CODEX_EXECUTABLE\""
+                    "test -z \"$ZEREN_INSTALL_FIXTURE_CHILD\" && test -z \"$CLAUDECODE\" && printf '#!/bin/sh\\necho 99.0.0\\n' > \"$CODEX_EXECUTABLE\" && /bin/chmod +x \"$CODEX_EXECUTABLE\""
                 }
                 "failure" => "echo 'fixture failure api_key=private' >&2; exit 7",
                 "missing" => "exit 0",
@@ -6314,9 +6314,9 @@ mod tests {
             let test = format!("rpc::tests::installer_rpc_{mode}");
             let output = tokio::process::Command::new(std::env::current_exe().unwrap())
                 .args(["--exact", &test, "--nocapture", "--include-ignored"])
-                .env("ZERON_INSTALL_FIXTURE_CHILD", root.path())
-                .env("ZERON_INSTALLER_COMMAND_CODEX", script)
-                .env("ZERON_NO_LOGIN_SHELL", "1")
+                .env("ZEREN_INSTALL_FIXTURE_CHILD", root.path())
+                .env("ZEREN_INSTALLER_COMMAND_CODEX", script)
+                .env("ZEREN_NO_LOGIN_SHELL", "1")
                 .env("HOME", root.path())
                 .env("XDG_CONFIG_HOME", root.path().join("config"))
                 .env("CODEX_EXECUTABLE", bin.join("codex"))
@@ -6345,9 +6345,9 @@ mod tests {
             return;
         }
         let root =
-            std::path::PathBuf::from(std::env::var_os("ZERON_INSTALL_FIXTURE_CHILD").unwrap());
+            std::path::PathBuf::from(std::env::var_os("ZEREN_INSTALL_FIXTURE_CHILD").unwrap());
         let registry = Arc::new(HarnessRegistry::new());
-        registry.register(Arc::new(zeron_harness::CodexHarness::new()));
+        registry.register(Arc::new(zeren_harness::CodexHarness::new()));
         let core = crate::EngineCore::assemble(
             &root.join("engine"),
             registry.clone(),
@@ -6452,8 +6452,8 @@ mod tests {
         use sha2::{Digest, Sha512};
         use std::io::Write;
         use tokio::io::{AsyncReadExt, AsyncWriteExt};
-        use zeron_harness::archive_install::{ArchivePin, ensure_installed, installed_entry};
-        if std::env::var_os("ZERON_INSTALL_RPC_TEST").is_none() {
+        use zeren_harness::archive_install::{ArchivePin, ensure_installed, installed_entry};
+        if std::env::var_os("ZEREN_INSTALL_RPC_TEST").is_none() {
             let root = tempfile::tempdir().unwrap();
             let output = tokio::process::Command::new(std::env::current_exe().unwrap())
                 .args([
@@ -6461,8 +6461,8 @@ mod tests {
                     "rpc::tests::explicit_install_rpc_verifies_archive_and_refreshes_descriptors",
                     "--nocapture",
                 ])
-                .env("ZERON_INSTALL_RPC_TEST", "1")
-                .env("ZERON_ADAPTERS_DIR", root.path())
+                .env("ZEREN_INSTALL_RPC_TEST", "1")
+                .env("ZEREN_ADAPTERS_DIR", root.path())
                 .output()
                 .await
                 .unwrap();
@@ -6474,7 +6474,7 @@ mod tests {
             );
             return;
         }
-        if !zeron_harness::acp::can_install(HarnessId::Antigravity) {
+        if !zeren_harness::acp::can_install(HarnessId::Antigravity) {
             return;
         }
         let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
@@ -6561,10 +6561,10 @@ mod tests {
         use crate::doc_host::{DocHost, DocHostConfig};
         use std::sync::Arc;
         let dir = tempfile::tempdir().unwrap();
-        let store = Arc::new(zeron_sync::DocsStore::open(dir.path()).unwrap());
+        let store = Arc::new(zeren_sync::DocsStore::open(dir.path()).unwrap());
         let host = DocHost::new(
             store,
-            DocHostConfig { device_id: "viewer".into(), default_harness: zeron_proto::HarnessId::Mock, edge: None },
+            DocHostConfig { device_id: "viewer".into(), default_harness: zeren_proto::HarnessId::Mock, edge: None },
         );
         let handle = host.open("kept").unwrap();
         for i in 0..300 {
@@ -6576,7 +6576,7 @@ mod tests {
         let held: Vec<serde_json::Value> = sent["reset"].as_array().unwrap().clone();
         let known: Vec<(String, u64)> = held
             .iter()
-            .map(|e| (e["id"].as_str().unwrap().to_owned(), zeron_doc::entry_sum(e)))
+            .map(|e| (e["id"].as_str().unwrap().to_owned(), zeren_doc::entry_sum(e)))
             .collect();
         handle.write_user_message("away", "while away", 400).unwrap();
         let mut stream = since_doc_messages_stream(host.clone(), "kept".into(), Default::default(), known)
@@ -6592,7 +6592,7 @@ mod tests {
         let ids: Vec<String> = handle.doc().read_entries().unwrap().into_iter().map(|e| e.id).collect();
         assert_eq!(
             first["orderSum"].as_u64(),
-            Some(zeron_doc::order_sum(ids.iter().map(String::as_str))),
+            Some(zeren_doc::order_sum(ids.iter().map(String::as_str))),
             "the order the reader must hold its rows in"
         );
         assert!(serde_json::to_string(&first).unwrap().len() < 4_000);
@@ -6607,23 +6607,23 @@ mod tests {
         use crate::doc_host::{DocHost, DocHostConfig};
         use std::sync::Arc;
         let dir = tempfile::tempdir().unwrap();
-        let store = Arc::new(zeron_sync::DocsStore::open(dir.path()).unwrap());
+        let store = Arc::new(zeren_sync::DocsStore::open(dir.path()).unwrap());
         let host = DocHost::new(
             store,
             DocHostConfig {
                 device_id: "viewer".into(),
-                default_harness: zeron_proto::HarnessId::Mock,
+                default_harness: zeren_proto::HarnessId::Mock,
                 edge: None,
             },
         );
         let handle = host.open("whale").unwrap();
         handle
             .doc()
-            .push_message(&zeron_doc::SessionMessageEntry {
+            .push_message(&zeren_doc::SessionMessageEntry {
                 id: "turn".into(),
-                role: zeron_doc::MessageRole::Assistant,
+                role: zeren_doc::MessageRole::Assistant,
                 parts: (0..500)
-                    .map(|i| zeron_doc::MessagePart::Text {
+                    .map(|i| zeren_doc::MessagePart::Text {
                         id: format!("part-{i}"),
                         text: "local text".into(),
                     })
@@ -6675,8 +6675,8 @@ mod tests {
             .unwrap();
         let mut entries = Vec::new();
         for value in [full, live] {
-            let update: zeron_doc::TranscriptUpdate = serde_json::from_value(value).unwrap();
-            zeron_doc::apply_transcript_frame(&mut entries, update.frame).unwrap();
+            let update: zeren_doc::TranscriptUpdate = serde_json::from_value(value).unwrap();
+            zeren_doc::apply_transcript_frame(&mut entries, update.frame).unwrap();
         }
         assert_eq!(entries.len(), 3);
         assert_eq!(entries.last().unwrap().id, "live");
@@ -6688,10 +6688,10 @@ mod tests {
         let registry = HarnessRegistry::new();
         let executable = std::env::current_exe().unwrap();
         registry.register(std::sync::Arc::new(
-            zeron_harness::AcpHarness::grok().with_executable(executable.clone()),
+            zeren_harness::AcpHarness::grok().with_executable(executable.clone()),
         ));
         registry.register(std::sync::Arc::new(
-            zeron_harness::AcpHarness::antigravity().with_executable(executable),
+            zeren_harness::AcpHarness::antigravity().with_executable(executable),
         ));
         registry.set_enabled(HarnessId::Antigravity, true).unwrap();
 
@@ -6719,7 +6719,7 @@ mod tests {
             calls: AtomicUsize,
         }
         #[async_trait::async_trait]
-        impl zeron_harness::Harness for FlippingHarness {
+        impl zeren_harness::Harness for FlippingHarness {
             fn id(&self) -> HarnessId {
                 HarnessId::ClaudeCode
             }
@@ -6729,16 +6729,16 @@ mod tests {
             fn supports_steering(&self) -> bool {
                 false
             }
-            fn steering_mode(&self) -> zeron_proto::SteeringMode {
-                zeron_proto::SteeringMode::TurnBoundary
+            fn steering_mode(&self) -> zeren_proto::SteeringMode {
+                zeren_proto::SteeringMode::TurnBoundary
             }
-            fn reasoning_levels(&self) -> &[zeron_proto::ReasoningLevel] {
+            fn reasoning_levels(&self) -> &[zeren_proto::ReasoningLevel] {
                 &[]
             }
             fn model_context(
                 &self,
-            ) -> Result<Option<zeron_harness::ModelContext>, zeron_harness::HarnessError> {
-                Ok(Some(zeron_harness::ModelContext {
+            ) -> Result<Option<zeren_harness::ModelContext>, zeren_harness::HarnessError> {
+                Ok(Some(zeren_harness::ModelContext {
                     hash: format!("ctx-{}", self.context_id.load(SeqCst)),
                     sample_fingerprint: None,
                     binary_path: "claude".into(),
@@ -6746,19 +6746,19 @@ mod tests {
                     cacheable: true,
                 }))
             }
-            async fn models(&self) -> Result<Vec<zeron_proto::Model>, zeron_harness::HarnessError> {
+            async fn models(&self) -> Result<Vec<zeren_proto::Model>, zeren_harness::HarnessError> {
                 Ok(vec![])
             }
             async fn model_catalog(
                 &self,
                 _force: bool,
-            ) -> Result<zeron_harness::ModelCatalog, zeron_harness::HarnessError> {
+            ) -> Result<zeren_harness::ModelCatalog, zeren_harness::HarnessError> {
                 let attempt = self.calls.fetch_add(1, SeqCst);
                 if attempt == 0 {
                     self.context_id.store(2, SeqCst);
                 }
-                Ok(zeron_harness::ModelCatalog {
-                    models: vec![zeron_proto::Model {
+                Ok(zeren_harness::ModelCatalog {
+                    models: vec![zeren_proto::Model {
                         default: true,
                         id: format!("claude-attempt-{attempt}"),
                         label: "Claude".into(),
@@ -6772,14 +6772,14 @@ mod tests {
             }
             async fn run(
                 &self,
-                _: zeron_proto::RunRequest,
-                _: zeron_harness::RunControls,
+                _: zeren_proto::RunRequest,
+                _: zeren_harness::RunControls,
             ) -> Result<
                 futures::stream::BoxStream<
                     'static,
-                    Result<zeron_proto::AgentEvent, zeron_harness::HarnessError>,
+                    Result<zeren_proto::AgentEvent, zeren_harness::HarnessError>,
                 >,
-                zeron_harness::HarnessError,
+                zeren_harness::HarnessError,
             > {
                 unreachable!()
             }
@@ -6819,7 +6819,7 @@ mod tests {
         .expect("sidebar preferences params");
         assert!(matches!(
             p,
-            MutateParams::ChangeSidebarPin { change: zeron_proto::SidebarPinChange::Move { session_id, before, .. } }
+            MutateParams::ChangeSidebarPin { change: zeren_proto::SidebarPinChange::Move { session_id, before, .. } }
                 if session_id == "chat-b" && before.as_deref() == Some("chat-a")
         ));
     }
@@ -6832,13 +6832,13 @@ mod tests {
         assert!(!forwardable(methods::ENGINE_READY));
         assert!(!forwardable(methods::ACCESS_TOKEN));
         assert!(forwardable(methods::ADD_AGENT_API_KEY));
-        assert!(!zeron_rpc::local_only(methods::ADD_AGENT_API_KEY));
-        assert!(!zeron_rpc::peer_refused(methods::ADD_AGENT_API_KEY, &serde_json::json!({})));
-        assert!(!zeron_rpc::agent_allowed(methods::ADD_AGENT_API_KEY));
+        assert!(!zeren_rpc::local_only(methods::ADD_AGENT_API_KEY));
+        assert!(!zeren_rpc::peer_refused(methods::ADD_AGENT_API_KEY, &serde_json::json!({})));
+        assert!(!zeren_rpc::agent_allowed(methods::ADD_AGENT_API_KEY));
         assert!(forwardable(methods::START_AGENT_LOGIN));
         assert!(forwardable(methods::ACTIVATE_AGENT_ACCOUNT));
         assert!(forwardable(methods::RENAME_AGENT_ACCOUNT));
-        assert!(!zeron_rpc::local_only(methods::RENAME_AGENT_ACCOUNT));
+        assert!(!zeren_rpc::local_only(methods::RENAME_AGENT_ACCOUNT));
         assert!(forwardable(methods::QUEUE_COMMAND));
         assert!(forwardable(methods::SEARCH_FILES));
         assert!(forwardable(methods::SEARCH_GIT_HISTORY));
@@ -6975,7 +6975,7 @@ mod tests {
     fn chat_image_folders_fail_closed() {
         let home = tempfile::tempdir().unwrap();
         let project = home.path().join("code").join("app");
-        let data = home.path().join(".zeron");
+        let data = home.path().join(".zeren");
         let scratch_root = data.join("scratch");
         std::fs::create_dir_all(&project).unwrap();
         std::fs::create_dir_all(scratch_root.join("2026-10-25-a1b2c3d4")).unwrap();
@@ -6991,7 +6991,7 @@ mod tests {
             Ok(project.clone())
         );
         assert_eq!(
-            folder(Some("~/.zeron/scratch/2026-10-25-a1b2c3d4")),
+            folder(Some("~/.zeren/scratch/2026-10-25-a1b2c3d4")),
             Ok(scratch_root.join("2026-10-25-a1b2c3d4"))
         );
         let text = |path: &std::path::Path| path.to_string_lossy().into_owned();
@@ -7008,16 +7008,16 @@ mod tests {
             (Some("relative/app"), "not an absolute path"),
             (Some(missing.as_str()), "doesn't exist"),
             (
-                Some("~/.zeron/scratch/2026-10-25-zzzz9999"),
+                Some("~/.zeren/scratch/2026-10-25-zzzz9999"),
                 "doesn't exist",
             ),
             (Some(home_text.as_str()), "home folder, above it"),
             (Some(above_home.as_str()), "home folder, above it"),
             (Some(root.as_str()), "home folder, above it"),
-            (Some(data_text.as_str()), "around Zeron's data"),
-            (Some(scratch_text.as_str()), "around Zeron's data"),
-            (Some("~/.zeron/scratch/."), "around Zeron's data"),
-            (Some("~/.zeron/scratch/.."), "around Zeron's data"),
+            (Some(data_text.as_str()), "around Zeren's data"),
+            (Some(scratch_text.as_str()), "around Zeren's data"),
+            (Some("~/.zeren/scratch/."), "around Zeren's data"),
+            (Some("~/.zeren/scratch/.."), "around Zeren's data"),
         ] {
             let error = folder(cwd).expect_err(&format!("{cwd:?}"));
             assert!(error.contains(why), "{cwd:?}: {error}");
@@ -7129,14 +7129,14 @@ mod context_usage_tests {
     #[tokio::test]
     async fn replay_cutoff_travels_with_coalesced_backfill_and_live_content() {
         use crate::doc_host::{DocHost, DocHostConfig};
-        use zeron_sync::chat_client::ChatDocSink;
+        use zeren_sync::chat_client::ChatDocSink;
         let dir = tempfile::tempdir().unwrap();
-        let store = Arc::new(zeron_sync::DocsStore::open(dir.path()).unwrap());
+        let store = Arc::new(zeren_sync::DocsStore::open(dir.path()).unwrap());
         let host = DocHost::new(
             store.clone(),
             DocHostConfig {
                 device_id: "viewer".into(),
-                default_harness: zeron_proto::HarnessId::Mock,
+                default_harness: zeren_proto::HarnessId::Mock,
                 edge: None,
             },
         );
@@ -7144,23 +7144,23 @@ mod context_usage_tests {
         let sink = crate::chat2_host::EngineChatSink::new(&handle.doc_arc(), store, "replay-chat")
             .with_handle(Arc::downgrade(&handle));
         let mut stream = doc_messages_stream(handle.watch_messages(), handle.doc_arc(), Default::default());
-        let first: zeron_doc::TranscriptUpdate =
+        let first: zeren_doc::TranscriptUpdate =
             serde_json::from_value(stream.next().await.unwrap()).unwrap();
         assert!(first.replay_baseline.unwrap().entries.is_empty());
 
-        let source = zeron_doc::SessionDoc::init("replay-chat").unwrap();
+        let source = zeren_doc::SessionDoc::init("replay-chat").unwrap();
         let append = |id: &str| {
             source
-                .push_message(&zeron_doc::SessionMessageEntry {
+                .push_message(&zeren_doc::SessionMessageEntry {
                     id: id.into(),
-                    role: zeron_doc::MessageRole::Assistant,
-                    parts: vec![zeron_doc::MessagePart::Text {
+                    role: zeren_doc::MessageRole::Assistant,
+                    parts: vec![zeren_doc::MessagePart::Text {
                         id: "text".into(),
                         text: id.into(),
                     }],
                     created_at: 0,
                     device_id: "writer".into(),
-                    status: Some(zeron_doc::MessageStatus::Streaming),
+                    status: Some(zeren_doc::MessageStatus::Streaming),
                     continuation_of: None,
                     duration_ms: None,
                 })
@@ -7169,7 +7169,7 @@ mod context_usage_tests {
         append("cached");
         sink.apply_checkpoint(&source.export_snapshot().unwrap(), 0)
             .unwrap();
-        let checkpoint: zeron_doc::TranscriptUpdate = serde_json::from_value(
+        let checkpoint: zeren_doc::TranscriptUpdate = serde_json::from_value(
             tokio::time::timeout(std::time::Duration::from_secs(2), stream.next())
                 .await
                 .unwrap()
@@ -7202,7 +7202,7 @@ mod context_usage_tests {
                 .unwrap(),
             2,
         );
-        let update: zeron_doc::TranscriptUpdate = serde_json::from_value(
+        let update: zeren_doc::TranscriptUpdate = serde_json::from_value(
             tokio::time::timeout(std::time::Duration::from_secs(2), stream.next())
                 .await
                 .unwrap()
@@ -7213,8 +7213,8 @@ mod context_usage_tests {
         assert!(cutoff.entries.contains_key("away"));
         assert!(!cutoff.entries.contains_key("live"));
         let mut entries = vec![];
-        zeron_doc::apply_transcript_frame(&mut entries, checkpoint.frame).unwrap();
-        zeron_doc::apply_transcript_frame(&mut entries, update.frame).unwrap();
+        zeren_doc::apply_transcript_frame(&mut entries, checkpoint.frame).unwrap();
+        zeren_doc::apply_transcript_frame(&mut entries, update.frame).unwrap();
         assert_eq!(entries.len(), 3);
 
         let version = source.doc().oplog_vv();
@@ -7226,7 +7226,7 @@ mod context_usage_tests {
                 .unwrap(),
             3,
         );
-        let update: zeron_doc::TranscriptUpdate = serde_json::from_value(
+        let update: zeren_doc::TranscriptUpdate = serde_json::from_value(
             tokio::time::timeout(std::time::Duration::from_secs(2), stream.next())
                 .await
                 .unwrap()
@@ -7238,7 +7238,7 @@ mod context_usage_tests {
             "live updates must not resend the history watermark"
         );
         let mut reopened = doc_messages_stream(handle.watch_messages(), handle.doc_arc(), Default::default());
-        let opening: zeron_doc::TranscriptUpdate =
+        let opening: zeren_doc::TranscriptUpdate =
             serde_json::from_value(reopened.next().await.unwrap()).unwrap();
         assert_eq!(
             opening.replay_baseline.unwrap().entries.len(),
@@ -7251,14 +7251,14 @@ mod context_usage_tests {
     #[tokio::test]
     async fn replay_metadata_and_backfill_leave_interleaved_local_content_live() {
         use crate::doc_host::{DocHost, DocHostConfig};
-        use zeron_sync::chat_client::ChatDocSink;
+        use zeren_sync::chat_client::ChatDocSink;
         let dir = tempfile::tempdir().unwrap();
-        let store = Arc::new(zeron_sync::DocsStore::open(dir.path()).unwrap());
+        let store = Arc::new(zeren_sync::DocsStore::open(dir.path()).unwrap());
         let host = DocHost::new(
             store.clone(),
             DocHostConfig {
                 device_id: "host".into(),
-                default_harness: zeron_proto::HarnessId::Mock,
+                default_harness: zeren_proto::HarnessId::Mock,
                 edge: None,
             },
         );
@@ -7267,26 +7267,26 @@ mod context_usage_tests {
             .with_handle(Arc::downgrade(&handle));
         let mut stream = doc_messages_stream(handle.watch_messages(), handle.doc_arc(), Default::default());
         stream.next().await.unwrap();
-        let source = zeron_doc::SessionDoc::init("interleaved").unwrap();
+        let source = zeren_doc::SessionDoc::init("interleaved").unwrap();
         sink.apply_checkpoint(&source.export_snapshot().unwrap(), 0)
             .unwrap();
-        let entry = |id: &str| zeron_doc::SessionMessageEntry {
+        let entry = |id: &str| zeren_doc::SessionMessageEntry {
             id: id.into(),
-            role: zeron_doc::MessageRole::Assistant,
-            parts: vec![zeron_doc::MessagePart::Text {
+            role: zeren_doc::MessageRole::Assistant,
+            parts: vec![zeren_doc::MessagePart::Text {
                 id: "text".into(),
                 text: id.into(),
             }],
             created_at: 0,
             device_id: "host".into(),
-            status: Some(zeron_doc::MessageStatus::Streaming),
+            status: Some(zeren_doc::MessageStatus::Streaming),
             continuation_of: None,
             duration_ms: None,
         };
         handle.doc().push_message(&entry("local-before")).unwrap();
         source.update_context_usage(Some(10), Some(100)).unwrap();
         sink.apply_replay_row(&source.export_snapshot().unwrap(), 1);
-        let update: zeron_doc::TranscriptUpdate = serde_json::from_value(
+        let update: zeren_doc::TranscriptUpdate = serde_json::from_value(
             tokio::time::timeout(std::time::Duration::from_secs(2), stream.next())
                 .await
                 .unwrap()
@@ -7298,7 +7298,7 @@ mod context_usage_tests {
             "metadata must not reset ongoing live animations"
         );
         let mut entries = vec![];
-        zeron_doc::apply_transcript_frame(&mut entries, update.frame).unwrap();
+        zeren_doc::apply_transcript_frame(&mut entries, update.frame).unwrap();
         assert_eq!(entries[0].id, "local-before");
         let version = source.doc().oplog_vv();
         source.push_message(&entry("historical")).unwrap();
@@ -7311,7 +7311,7 @@ mod context_usage_tests {
             2,
         );
         handle.doc().push_message(&entry("local-after")).unwrap();
-        let update: zeron_doc::TranscriptUpdate = serde_json::from_value(
+        let update: zeren_doc::TranscriptUpdate = serde_json::from_value(
             tokio::time::timeout(std::time::Duration::from_secs(2), stream.next())
                 .await
                 .unwrap()
@@ -7321,7 +7321,7 @@ mod context_usage_tests {
         let baseline = update.replay_baseline.unwrap();
         assert_eq!(baseline.entries.len(), 1);
         assert!(baseline.entries.contains_key("historical"));
-        zeron_doc::apply_transcript_frame(&mut entries, update.frame).unwrap();
+        zeren_doc::apply_transcript_frame(&mut entries, update.frame).unwrap();
         assert_eq!(entries.len(), 4);
         host.shutdown_workers().await;
     }
@@ -7329,14 +7329,14 @@ mod context_usage_tests {
     #[tokio::test]
     async fn replay_preserves_each_watchers_opening_cutoff_without_consuming_live_text() {
         use crate::doc_host::{DocHost, DocHostConfig};
-        use zeron_sync::chat_client::ChatDocSink;
+        use zeren_sync::chat_client::ChatDocSink;
         let dir = tempfile::tempdir().unwrap();
-        let store = Arc::new(zeron_sync::DocsStore::open(dir.path()).unwrap());
+        let store = Arc::new(zeren_sync::DocsStore::open(dir.path()).unwrap());
         let host = DocHost::new(
             store.clone(),
             DocHostConfig {
                 device_id: "viewer".into(),
-                default_harness: zeron_proto::HarnessId::Mock,
+                default_harness: zeren_proto::HarnessId::Mock,
                 edge: None,
             },
         );
@@ -7344,9 +7344,9 @@ mod context_usage_tests {
         let sink =
             crate::chat2_host::EngineChatSink::new(&handle.doc_arc(), store, "cached-replay")
                 .with_handle(Arc::downgrade(&handle));
-        let source = zeron_doc::SessionDoc::init("cached-replay").unwrap();
-        let mut writer = zeron_doc::SegmentWriter::begin(&source, "reply", "host", 0).unwrap();
-        let text = |id: &str, value: &str| zeron_doc::MessagePart::Text {
+        let source = zeren_doc::SessionDoc::init("cached-replay").unwrap();
+        let mut writer = zeren_doc::SegmentWriter::begin(&source, "reply", "host", 0).unwrap();
+        let text = |id: &str, value: &str| zeren_doc::MessagePart::Text {
             id: id.into(),
             text: value.into(),
         };
@@ -7355,7 +7355,7 @@ mod context_usage_tests {
         sink.apply_checkpoint(&source.export_snapshot().unwrap(), 0)
             .unwrap();
         let mut first = doc_messages_stream(handle.watch_messages(), handle.doc_arc(), Default::default());
-        let opening: zeron_doc::TranscriptUpdate =
+        let opening: zeren_doc::TranscriptUpdate =
             serde_json::from_value(first.next().await.unwrap()).unwrap();
         assert_eq!(
             opening.replay_baseline.unwrap().entries["reply"]["body"],
@@ -7365,7 +7365,7 @@ mod context_usage_tests {
         let live = text("body", "café histórico y nuevo");
         writer.sync(&[live.clone()]).unwrap();
         sink.apply_row(&source.export_snapshot().unwrap(), 1);
-        let update: zeron_doc::TranscriptUpdate = serde_json::from_value(
+        let update: zeren_doc::TranscriptUpdate = serde_json::from_value(
             tokio::time::timeout(std::time::Duration::from_secs(2), first.next())
                 .await
                 .unwrap()
@@ -7374,7 +7374,7 @@ mod context_usage_tests {
         .unwrap();
         assert!(update.replay_baseline.is_none());
         let mut second = doc_messages_stream(handle.watch_messages(), handle.doc_arc(), Default::default());
-        let opening: zeron_doc::TranscriptUpdate =
+        let opening: zeren_doc::TranscriptUpdate =
             serde_json::from_value(second.next().await.unwrap()).unwrap();
         assert_eq!(
             opening.replay_baseline.unwrap().entries["reply"]["body"],
@@ -7391,7 +7391,7 @@ mod context_usage_tests {
                 (&mut first, "café histórico".len()),
                 (&mut second, "café histórico y nuevo".len()),
             ] {
-                let update: zeron_doc::TranscriptUpdate = serde_json::from_value(
+                let update: zeren_doc::TranscriptUpdate = serde_json::from_value(
                     tokio::time::timeout(std::time::Duration::from_secs(2), stream.next())
                         .await
                         .unwrap()
@@ -7417,23 +7417,23 @@ mod context_usage_tests {
     #[tokio::test]
     async fn reopening_rearms_history_for_previously_live_text() {
         use crate::doc_host::{DocHost, DocHostConfig};
-        use zeron_sync::chat_client::ChatDocSink;
+        use zeren_sync::chat_client::ChatDocSink;
         let dir = tempfile::tempdir().unwrap();
-        let store = Arc::new(zeron_sync::DocsStore::open(dir.path()).unwrap());
+        let store = Arc::new(zeren_sync::DocsStore::open(dir.path()).unwrap());
         let host = DocHost::new(
             store.clone(),
             DocHostConfig {
                 device_id: "viewer".into(),
-                default_harness: zeron_proto::HarnessId::Mock,
+                default_harness: zeren_proto::HarnessId::Mock,
                 edge: None,
             },
         );
         let handle = host.open("reopen").unwrap();
         let sink = crate::chat2_host::EngineChatSink::new(&handle.doc_arc(), store, "reopen")
             .with_handle(Arc::downgrade(&handle));
-        let source = zeron_doc::SessionDoc::init("reopen").unwrap();
-        let mut writer = zeron_doc::SegmentWriter::begin(&source, "reply", "host", 0).unwrap();
-        let part = |text: &str| zeron_doc::MessagePart::Text {
+        let source = zeren_doc::SessionDoc::init("reopen").unwrap();
+        let mut writer = zeren_doc::SegmentWriter::begin(&source, "reply", "host", 0).unwrap();
+        let part = |text: &str| zeren_doc::MessagePart::Text {
             id: "body".into(),
             text: text.into(),
         };
@@ -7451,7 +7451,7 @@ mod context_usage_tests {
         stream.next().await.unwrap();
         writer.sync(&[part("live plus recovered")]).unwrap();
         sink.apply_replay_row(&source.export_snapshot().unwrap(), 2);
-        let update: zeron_doc::TranscriptUpdate = serde_json::from_value(
+        let update: zeren_doc::TranscriptUpdate = serde_json::from_value(
             tokio::time::timeout(std::time::Duration::from_secs(2), stream.next())
                 .await
                 .unwrap()
@@ -7468,23 +7468,23 @@ mod context_usage_tests {
     #[tokio::test]
     async fn part_patches_carry_a_reply_s_changed_calls_alone_when_asked_for() {
         use crate::doc_host::{DocHost, DocHostConfig};
-        use zeron_sync::chat_client::ChatDocSink;
+        use zeren_sync::chat_client::ChatDocSink;
         let dir = tempfile::tempdir().unwrap();
-        let store = Arc::new(zeron_sync::DocsStore::open(dir.path()).unwrap());
+        let store = Arc::new(zeren_sync::DocsStore::open(dir.path()).unwrap());
         let host = DocHost::new(
             store.clone(),
             DocHostConfig {
                 device_id: "viewer".into(),
-                default_harness: zeron_proto::HarnessId::Mock,
+                default_harness: zeren_proto::HarnessId::Mock,
                 edge: None,
             },
         );
         let handle = host.open("parts").unwrap();
         let sink = crate::chat2_host::EngineChatSink::new(&handle.doc_arc(), store, "parts")
             .with_handle(Arc::downgrade(&handle));
-        let source = zeron_doc::SessionDoc::init("parts").unwrap();
-        let mut writer = zeron_doc::SegmentWriter::begin(&source, "reply", "host", 0).unwrap();
-        let call = |i: usize, output: Option<&str>| -> zeron_doc::MessagePart {
+        let source = zeren_doc::SessionDoc::init("parts").unwrap();
+        let mut writer = zeren_doc::SegmentWriter::begin(&source, "reply", "host", 0).unwrap();
+        let call = |i: usize, output: Option<&str>| -> zeren_doc::MessagePart {
             serde_json::from_value(serde_json::json!({
                 "kind": "tool", "id": format!("t{i}"),
                 "call": { "kind": "exec", "command": format!("echo {i}") },
@@ -7496,7 +7496,7 @@ mod context_usage_tests {
         calls.push(call(40, None));
         writer.sync(&calls).unwrap();
         sink.apply_row(&source.export_snapshot().unwrap(), 1);
-        let options = zeron_doc::DiffOptions { part_patches: true };
+        let options = zeren_doc::DiffOptions { part_patches: true };
         let mut patched = doc_messages_stream(handle.watch_messages(), handle.doc_arc(), options);
         let mut whole = doc_messages_stream(handle.watch_messages(), handle.doc_arc(), Default::default());
         async fn next(stream: &mut BoxStream<'static, serde_json::Value>) -> serde_json::Value {
@@ -7505,10 +7505,10 @@ mod context_usage_tests {
                 .unwrap()
                 .unwrap()
         }
-        let read = |value: serde_json::Value| serde_json::from_value::<zeron_doc::TranscriptUpdate>(value).unwrap();
+        let read = |value: serde_json::Value| serde_json::from_value::<zeren_doc::TranscriptUpdate>(value).unwrap();
         let (mut a, mut b) = (vec![], vec![]);
-        zeron_doc::apply_transcript_frame(&mut a, read(next(&mut patched).await).frame).unwrap();
-        zeron_doc::apply_transcript_frame(&mut b, read(next(&mut whole).await).frame).unwrap();
+        zeren_doc::apply_transcript_frame(&mut a, read(next(&mut patched).await).frame).unwrap();
+        zeren_doc::apply_transcript_frame(&mut b, read(next(&mut whole).await).frame).unwrap();
         calls[40] = call(40, Some("done"));
         calls.push(call(41, None));
         writer.sync(&calls).unwrap();
@@ -7517,11 +7517,11 @@ mod context_usage_tests {
         assert!(value.get("upsert").is_none_or(|u| u.as_array().is_some_and(Vec::is_empty)), "{value}");
         let ids: Vec<_> = value["parts"].as_array().unwrap().iter().map(|p| p["part"]["id"].as_str().unwrap().to_owned()).collect();
         assert_eq!(ids, ["t40", "t41"]);
-        zeron_doc::apply_transcript_frame(&mut a, read(value).frame).unwrap();
+        zeren_doc::apply_transcript_frame(&mut a, read(value).frame).unwrap();
         let value = next(&mut whole).await;
         assert!(value.get("parts").is_none(), "{value}");
         assert_eq!(value["upsert"].as_array().map(Vec::len), Some(1));
-        zeron_doc::apply_transcript_frame(&mut b, read(value).frame).unwrap();
+        zeren_doc::apply_transcript_frame(&mut b, read(value).frame).unwrap();
         assert_eq!(a, b);
         assert_eq!(a[0].parts.len(), 42);
         host.shutdown_workers().await;
@@ -7529,10 +7529,10 @@ mod context_usage_tests {
 
     #[tokio::test]
     async fn context_only_commits_reach_remote_watch_and_reconnect() {
-        let host = zeron_doc::SessionDoc::init("context-chat").unwrap();
+        let host = zeren_doc::SessionDoc::init("context-chat").unwrap();
         host.update_context_usage(Some(42000), Some(200000))
             .unwrap();
-        let remote = Arc::new(zeron_doc::SessionDoc::from_doc(loro::LoroDoc::new()));
+        let remote = Arc::new(zeren_doc::SessionDoc::from_doc(loro::LoroDoc::new()));
         remote
             .doc()
             .import(&host.export_snapshot().unwrap())
@@ -7578,7 +7578,7 @@ mod cold_open_tests {
     use futures::StreamExt;
     use std::sync::Arc;
     use std::time::{Duration, Instant};
-    use zeron_doc::{MessagePart, MessageRole, MessageStatus, SessionDoc, SessionMessageEntry};
+    use zeren_doc::{MessagePart, MessageRole, MessageStatus, SessionDoc, SessionMessageEntry};
 
     struct Words(u64);
     impl Words {
@@ -7651,7 +7651,7 @@ mod cold_open_tests {
         }
     }
 
-    fn store_synthetic_chat(store: &zeron_sync::DocsStore, chat_id: &str, entries: usize) -> usize {
+    fn store_synthetic_chat(store: &zeren_sync::DocsStore, chat_id: &str, entries: usize) -> usize {
         let doc = SessionDoc::init(chat_id).unwrap();
         let mut words = Words(0x9e37_79b9_7f4a_7c15);
         for i in 0..entries {
@@ -7664,12 +7664,12 @@ mod cold_open_tests {
         bytes.len()
     }
 
-    fn new_host(store: &Arc<zeron_sync::DocsStore>) -> DocHost {
+    fn new_host(store: &Arc<zeren_sync::DocsStore>) -> DocHost {
         DocHost::new(
             store.clone(),
             DocHostConfig {
                 device_id: "viewer".into(),
-                default_harness: zeron_proto::HarnessId::Mock,
+                default_harness: zeren_proto::HarnessId::Mock,
                 edge: None,
             },
         )
@@ -7678,11 +7678,11 @@ mod cold_open_tests {
     fn known_of(entries: &[serde_json::Value]) -> Vec<(String, u64)> {
         entries
             .iter()
-            .map(|e| (e["id"].as_str().unwrap().to_owned(), zeron_doc::entry_sum(e)))
+            .map(|e| (e["id"].as_str().unwrap().to_owned(), zeren_doc::entry_sum(e)))
             .collect()
     }
 
-    async fn whole_transcript(store: &Arc<zeron_sync::DocsStore>, chat: &str) -> Vec<serde_json::Value> {
+    async fn whole_transcript(store: &Arc<zeren_sync::DocsStore>, chat: &str) -> Vec<serde_json::Value> {
         let host = new_host(store);
         let handle = host.open(chat).unwrap();
         let rx = handle.watch_messages();
@@ -7696,7 +7696,7 @@ mod cold_open_tests {
     #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
     async fn a_reader_holding_rows_gets_a_cold_chats_newest_changes_first() {
         let dir = tempfile::tempdir().unwrap();
-        let store = Arc::new(zeron_sync::DocsStore::open(dir.path()).unwrap());
+        let store = Arc::new(zeren_sync::DocsStore::open(dir.path()).unwrap());
         let chat = "long";
         assert!(store_synthetic_chat(&store, chat, 400) > 1 << 20);
         let whole: Vec<SessionMessageEntry> = whole_transcript(&store, chat)
@@ -7711,7 +7711,7 @@ mod cold_open_tests {
             held[at].parts.truncate(1);
         }
         let known: Vec<(String, u64)> =
-            held.iter().map(|e| (e.id.clone(), zeron_doc::entry_sum_of(e))).collect();
+            held.iter().map(|e| (e.id.clone(), zeren_doc::entry_sum_of(e))).collect();
 
         let host = new_host(&store);
         let handle = host.open(chat).unwrap();
@@ -7725,7 +7725,7 @@ mod cold_open_tests {
             })
         });
         locked_rx.recv().unwrap();
-        let options = zeron_doc::DiffOptions { part_patches: true };
+        let options = zeren_doc::DiffOptions { part_patches: true };
         let mut stream = tokio::time::timeout(
             Duration::from_secs(5),
             since_doc_messages_stream(host.clone(), chat.into(), options, known.clone()),
@@ -7759,20 +7759,20 @@ mod cold_open_tests {
             since["upsert"].as_array().unwrap().iter().map(|u| u["entry"]["id"].as_str().unwrap()).collect();
         assert_eq!(upserts, [whole[11].id.as_str()], "the older change, nothing of the tail again");
         let order = since["orderSum"].as_u64();
-        let update: zeron_doc::TranscriptUpdate = serde_json::from_value(since).unwrap();
-        zeron_doc::apply_transcript_frame(&mut rows, update.frame).unwrap();
+        let update: zeren_doc::TranscriptUpdate = serde_json::from_value(since).unwrap();
+        zeren_doc::apply_transcript_frame(&mut rows, update.frame).unwrap();
         assert_eq!(rows, whole);
-        assert_eq!(order, Some(zeron_doc::order_sum(rows.iter().map(|e| e.id.as_str()))));
+        assert_eq!(order, Some(zeren_doc::order_sum(rows.iter().map(|e| e.id.as_str()))));
         handle.write_user_message("live", "after", 1).unwrap();
         let live = tokio::time::timeout(Duration::from_secs(5), stream.next()).await.unwrap().unwrap();
-        let update: zeron_doc::TranscriptUpdate = serde_json::from_value(live).unwrap();
-        zeron_doc::apply_transcript_frame(&mut rows, update.frame).unwrap();
+        let update: zeren_doc::TranscriptUpdate = serde_json::from_value(live).unwrap();
+        zeren_doc::apply_transcript_frame(&mut rows, update.frame).unwrap();
         assert_eq!(rows.len(), n + 1);
         assert_eq!(rows.last().unwrap().id, "live");
         drop(stream);
 
         let mut known: Vec<(String, u64)> =
-            rows.iter().map(|e| (e.id.clone(), zeron_doc::entry_sum_of(e))).collect();
+            rows.iter().map(|e| (e.id.clone(), zeren_doc::entry_sum_of(e))).collect();
         known[11].1 = 0;
         let mut again = since_doc_messages_stream(host.clone(), chat.into(), options, known).await.unwrap();
         let first = again.next().await.unwrap();
@@ -7793,13 +7793,13 @@ mod cold_open_tests {
     #[ignore = "benchmark: builds tens of MB of chat"]
     async fn cold_open_first_frame_bench() {
         const RUNS: usize = 7;
-        let sizes: Vec<usize> = std::env::var("ZERON_COLD_OPEN_ENTRIES")
+        let sizes: Vec<usize> = std::env::var("ZEREN_COLD_OPEN_ENTRIES")
             .ok()
             .map(|v| v.split(',').map(|n| n.parse().unwrap()).collect())
             .unwrap_or_else(|| vec![4_000, 20_000]);
         for entries in sizes {
             let dir = tempfile::tempdir().unwrap();
-            let store = Arc::new(zeron_sync::DocsStore::open(dir.path()).unwrap());
+            let store = Arc::new(zeren_sync::DocsStore::open(dir.path()).unwrap());
             let chat = "bench";
             let built = Instant::now();
             let snapshot = store_synthetic_chat(&store, chat, entries);
@@ -7832,7 +7832,7 @@ mod cold_open_tests {
                 let (mut first, mut rest, mut bytes) = (Vec::new(), Vec::new(), (0, 0));
                 for _ in 0..RUNS {
                     let host = new_host(&store);
-                    let options = zeron_doc::DiffOptions { part_patches: true };
+                    let options = zeren_doc::DiffOptions { part_patches: true };
                     if scenario.ends_with("warm") {
                         let mut viewed =
                             since_doc_messages_stream(host.clone(), chat.into(), options, known.clone())

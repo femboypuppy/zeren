@@ -1,29 +1,29 @@
 --!strict
 
-local zeron = require("./zeron")("github")
+local zeren = require("./zeren")("github")
 local Badge = require("./badge")
 local CardRow = require("./card_row")
-local pulls = require("./pulls")(zeron)
-local watch = require("./watch")(zeron, pulls)
-local Viewer = require("./viewer")(zeron, pulls)
-local Board = require("./board")(zeron, pulls, Viewer)
-require("./notices")(zeron, watch)
+local pulls = require("./pulls")(zeren)
+local watch = require("./watch")(zeren, pulls)
+local Viewer = require("./viewer")(zeren, pulls)
+local Board = require("./board")(zeren, pulls, Viewer)
+require("./notices")(zeren, watch)
 
-zeron.place {
+zeren.place {
 	at = ".session-title",
 	after = function(): Node
-		local id = zeron.need("session").id
+		local id = zeren.need("session").id
 		local pr = watch.pr(id)
-		local panel = zeron.context("panel")
+		local panel = zeren.context("panel")
 		return ui.show(function(): boolean
 			return pr() ~= nil
 		end, Badge {
-			words = zeron,
+			words = zeren,
 			pr = pr,
 			on_open = function()
 				local now = pr()
 				if now and panel then
-					zeron.open({ session = id })
+					zeren.open({ session = id })
 					panel.open_tab {
 						kind = "github-pr",
 						title = if now.title and now.title ~= "" then now.title else `#{now.number}`,
@@ -36,38 +36,38 @@ zeron.place {
 	end,
 }
 
-zeron.place {
+zeren.place {
 	at = ".session-card-end",
 	after = function(): Node
-		local pr = watch.pr(zeron.need("session").id)
+		local pr = watch.pr(zeren.need("session").id)
 		return ui.show(function(): boolean
 			return pr() ~= nil
 		end, CardRow(pr))
 	end,
 }
 
-local GitSlot = require("./git_slot")(zeron, watch)
-zeron.place {
+local GitSlot = require("./git_slot")(zeren, watch)
+zeren.place {
 	at = "slot:git.branch",
 	after = GitSlot.build,
 }
 
-require("./git_history")(zeron, pulls)
+require("./git_history")(zeren, pulls)
 
-zeron.place {
-	at = "slot:zeron.panel.details",
-	after = require("./panel_row")(zeron, watch),
+zeren.place {
+	at = "slot:zeren.panel.details",
+	after = require("./panel_row")(zeren, watch),
 }
 
-zeron.tab("github-pr", function(tab: any): Node
+zeren.tab("github-pr", function(tab: any): Node
 	return Viewer { tab = tab }
 end)
 
-zeron.page {
+zeren.page {
 	id = "pulls",
-	title = zeron.t("page.pulls"),
+	title = zeren.t("page.pulls"),
 	icon = "pull-request",
 	build = function(page: any): Node
-		return Board { page = page, panel = zeron.context("panel") }
+		return Board { page = page, panel = zeren.context("panel") }
 	end,
 }

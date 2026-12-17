@@ -215,8 +215,8 @@ fn candidates(
         listeners
             .into_iter()
             .filter(|l| {
-                l.zeron_owned
-                    && l.address.port() != zeron_proto::PREVIEW_PROXY_PORT
+                l.zeren_owned
+                    && l.address.port() != zeren_proto::PREVIEW_PROXY_PORT
                     && !reserved_ports.contains(&l.address.port())
                     && l.pid != std::process::id()
                     && !l.is_authentication_command()
@@ -394,7 +394,7 @@ impl PreviewService {
                     Err(error) => {
                         tracing::warn!(%error, "local previews could not start; retrying");
                         proxy_catalog.set_proxy_status(
-                            zeron_proto::PREVIEW_PROXY_PORT,
+                            zeren_proto::PREVIEW_PROXY_PORT,
                             Some(format!("Local previews could not start: {error}")),
                         )
                     }
@@ -561,10 +561,10 @@ async fn serve_proxy(
     router: proxy::Router,
     stop: &CancellationToken,
 ) -> anyhow::Result<(u16, Vec<tokio::task::JoinHandle<()>>)> {
-    match proxy::serve(router.clone(), zeron_proto::PREVIEW_PROXY_PORT, stop.child_token()).await {
+    match proxy::serve(router.clone(), zeren_proto::PREVIEW_PROXY_PORT, stop.child_token()).await {
         Err(error) if address_in_use(&error) => {
             tracing::info!(
-                port = zeron_proto::PREVIEW_PROXY_PORT,
+                port = zeren_proto::PREVIEW_PROXY_PORT,
                 "the preview proxy's port is taken; listening on another"
             );
             proxy::serve(router, 0, stop.child_token()).await
@@ -590,7 +590,7 @@ mod tests {
             args: vec!["node".into()],
             started_at: 1_000,
             address: ([127, 0, 0, 1], port).into(),
-            zeron_owned: true,
+            zeren_owned: true,
             origin: Some("chat:chat".into()),
             chat_id: Some("chat".into()),
             signing_in: false,
@@ -703,7 +703,7 @@ mod tests {
                 "import socket,sys,time\ns=socket.socket()\ns.bind(('127.0.0.1',0))\ns.listen()\nprint(s.getsockname()[1],flush=True)\ntime.sleep(60)",
             ])
             .current_dir(folder.path())
-            .env(zeron_proto::ORIGIN_ENV, zeron_proto::chat_origin(&chat))
+            .env(zeren_proto::ORIGIN_ENV, zeren_proto::chat_origin(&chat))
             .stdout(std::process::Stdio::piped())
             .spawn()
             .unwrap();
@@ -758,7 +758,7 @@ mod tests {
                     "import socket,sys\ns=socket.socket()\ns.bind(('127.0.0.1',0))\ns.listen()\nprint(s.getsockname()[1],flush=True)\nsys.stdin.read()",
                 )
                 .current_dir(folder.path())
-                .env(zeron_proto::ORIGIN_ENV, zeron_proto::chat_origin(&chat))
+                .env(zeren_proto::ORIGIN_ENV, zeren_proto::chat_origin(&chat))
                 .stdin(std::process::Stdio::piped())
                 .stdout(std::process::Stdio::piped())
                 .spawn()

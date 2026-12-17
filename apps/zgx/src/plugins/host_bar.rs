@@ -33,7 +33,7 @@ pub struct Notice {
     pub stays: bool,
 }
 
-const USE_DEFAULT: Action = Action { label: "Use default interface", command: super::USE_ZERON_TEMPLATE };
+const USE_DEFAULT: Action = Action { label: "Use default interface", command: super::USE_ZEREN_TEMPLATE };
 
 impl Notice {
     pub fn switched(name: &str, to_default: bool, by_chat: bool, in_preview: bool) -> Self {
@@ -74,15 +74,15 @@ impl Notice {
         let (body, tone, stays) = match reason {
             preview::SafeReason::Held => (
                 if cfg!(target_os = "macos") {
-                    "You held ⌥ as Zeron opened. Pick a template in Settings → Templates to use it again."
+                    "You held ⌥ as Zeren opened. Pick a template in Settings → Templates to use it again."
                 } else {
-                    "You held Alt as Zeron opened. Pick a template in Settings → Templates to use it again."
+                    "You held Alt as Zeren opened. Pick a template in Settings → Templates to use it again."
                 },
                 Tone::Neutral,
                 false,
             ),
             preview::SafeReason::Crashed => (
-                "Your template closed Zeron twice as it opened. Pick it again in Settings → Templates once it's fixed.",
+                "Your template closed Zeren twice as it opened. Pick it again in Settings → Templates once it's fixed.",
                 Tone::Warning,
                 true,
             ),
@@ -108,7 +108,7 @@ const NOTICE_FOR: std::time::Duration = std::time::Duration::from_secs(12);
 const MAX: usize = 3;
 
 pub fn notice(notice: Notice) {
-    eprintln!("zeron-zgx: notice: {}: {}", notice.title, notice.body);
+    eprintln!("zeren-zgx: notice: {}: {}", notice.title, notice.body);
     let Some(signal) = NOTICES.with(|n| n.borrow().clone()) else { return };
     let id = NEXT.with(|n| {
         n.set(n.get() + 1);
@@ -142,7 +142,7 @@ pub fn view(cx: &mut WindowContext, locale: zgx::reactive::Signal<zgx_script::Va
 }
 
 pub fn dev_toasts(cx: &mut WindowContext) -> Option<View> {
-    if !cfg!(debug_assertions) || std::env::var_os("ZERON_ZGX_HOST_TOASTS").is_none() {
+    if !cfg!(debug_assertions) || std::env::var_os("ZEREN_ZGX_HOST_TOASTS").is_none() {
         return None;
     }
     preview::set(Some(preview::Preview { id: "inset".into(), name: "Inset".into() }));
@@ -407,7 +407,7 @@ fn toasts(runtime: &zgx::reactive::Runtime, locale: zgx::reactive::Signal<zgx_sc
                         ink,
                         minimise,
                         vec![
-                            action("Revert", ink, || super::host_command(super::USE_ZERON_TEMPLATE)),
+                            action("Revert", ink, || super::host_command(super::USE_ZEREN_TEMPLATE)),
                             action("Keep", ink, || super::host_command(super::KEEP_TEMPLATE)),
                         ],
                     ));
@@ -417,7 +417,7 @@ fn toasts(runtime: &zgx::reactive::Runtime, locale: zgx::reactive::Signal<zgx_sc
         },
     );
     component(move |_| {
-        modal("Zeron", shown)
+        modal("Zeren", shown)
             .top_layer()
             .autofocus(false)
             .p(0.)
@@ -598,7 +598,7 @@ mod tests {
     }
 
     #[test]
-    fn the_preview_s_line_is_in_chinese_when_zeron_is() {
+    fn the_preview_s_line_is_in_chinese_when_zeren_is() {
         TEST_LOCALE.with(|l| l.set("zh-Hans"));
         preview::set(Some(sleek()));
         let mut app = mount();
@@ -724,7 +724,7 @@ mod tests {
                 _ => None,
             }
         };
-        for (name, ink) in [("zeron-dark", DARK), ("zeron-light", LIGHT), ("zeron-dark", DARK)] {
+        for (name, ink) in [("zeren-dark", DARK), ("zeren-light", LIGHT), ("zeren-dark", DARK)] {
             themes.set(name).unwrap_or_else(|e| panic!("{name}: {e:?}"));
             app.frames(6);
             assert_eq!(fill(&mut app), Some(ink.card), "{name}");
@@ -824,7 +824,7 @@ return ui.column {
         app.click("#host-preview >> role:button \"Revert\"");
         app.frames(6);
         let ran = super::super::HOST_COMMANDS_RAN.with(|r| r.borrow().clone());
-        assert_eq!(ran, vec![super::super::KEEP_TEMPLATE.to_owned(), super::super::USE_ZERON_TEMPLATE.to_owned()]);
+        assert_eq!(ran, vec![super::super::KEEP_TEMPLATE.to_owned(), super::super::USE_ZEREN_TEMPLATE.to_owned()]);
         app.click("role:button \"Minimize\"");
         app.frames(6);
         assert!(app.find("#host-preview-pill").is_some(), "the host's minimise took its click too");

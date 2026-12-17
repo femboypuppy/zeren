@@ -195,7 +195,7 @@ local function box_of(app: any, find: string): { y: number, h: number }?
 	return nil
 end
 
-test("an agent Zeron can't add an account to ends its list at its last account", function()
+test("an agent Zeren can't add an account to ends its list at its last account", function()
 	local app = with_accounts(here(accounts()))
 	app:click('role:button "Model"')
 	app:frames(30)

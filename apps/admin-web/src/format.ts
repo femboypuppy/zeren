@@ -74,8 +74,8 @@ export interface StackFrame {
 }
 
 const APP_PATTERNS = [
-  /\bapps\/(zgx|zeron|admin-web|landing|card-web)\b/i,
-  /\b(zgx|zeron|comet)[_:\/\\]/i,
+  /\bapps\/(zgx|zeren|admin-web|landing|card-web)\b/i,
+  /\b(zgx|zeren|comet)[_:\/\\]/i,
   /\bui\/[^\s:]+\.luau\b/i,
   /\.luau(:\d+)?/i,
   /\bsrc\/(errors|crash|engine_commands|background|auth|main|lib|session|sync|chat)\b/i,

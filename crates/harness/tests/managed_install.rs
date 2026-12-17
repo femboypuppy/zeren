@@ -1,15 +1,15 @@
 use futures::StreamExt;
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
-use zeron_harness::{AcpHarness, Harness, RunControls};
-use zeron_proto::{AgentEvent, RunRequest};
+use zeren_harness::{AcpHarness, Harness, RunControls};
+use zeren_proto::{AgentEvent, RunRequest};
 
 #[tokio::test]
 #[ignore = "network + npm; installs the pinned Grok CLI for real"]
 async fn managed_install_reaches_session_started() {
     let adapters = tempfile::tempdir().unwrap();
     unsafe {
-        std::env::set_var("ZERON_ADAPTERS_DIR", adapters.path());
+        std::env::set_var("ZEREN_ADAPTERS_DIR", adapters.path());
         std::env::remove_var("GROK_EXECUTABLE");
     }
 
@@ -32,12 +32,12 @@ async fn managed_install_reaches_session_started() {
         reasoning: None,
         model_options: serde_json::Map::new(),
         cwd: std::env::temp_dir().display().to_string(),
-        sandbox: zeron_proto::SandboxLevel::WorkspaceWrite,
+        sandbox: zeren_proto::SandboxLevel::WorkspaceWrite,
         auto_approve: true,
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         attachments: Vec::new(),
         worktree: None,
         resume: None,
@@ -85,5 +85,5 @@ async fn managed_install_reaches_session_started() {
         .next()
         .expect("a pinned version dir")
         .path();
-    assert!(version_dir.join(".zeron-install-ok").exists());
+    assert!(version_dir.join(".zeren-install-ok").exists());
 }

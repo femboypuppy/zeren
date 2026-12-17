@@ -11,7 +11,7 @@ const DEVIN_DEFAULT_API_SERVER: &str = "https://server.codeium.com";
 const DEVIN_CLI_VERSION: &str = "3000.11.3";
 pub(super) const ANTIGRAVITY_API: &str = "https://daily-cloudcode-pa.googleapis.com";
 const ANTIGRAVITY_PROD_API: &str = "https://cloudcode-pa.googleapis.com";
-const ANTIGRAVITY_USER_AGENT: &str = "antigravity/acp/zeron";
+const ANTIGRAVITY_USER_AGENT: &str = "antigravity/acp/zeren";
 fn antigravity_client() -> serde_json::Value {
     serde_json::json!({ "ideType": "ANTIGRAVITY", "pluginType": "GEMINI" })
 }
@@ -197,7 +197,7 @@ impl AgentAccounts {
                         "extensionVersion": DEVIN_CLI_VERSION,
                         "locale": "en_US",
                         "os": std::env::consts::OS,
-                        "sessionId": "zeron-accounts",
+                        "sessionId": "zeren-accounts",
                         "requestId": "1",
                     }
                 })),
@@ -314,7 +314,7 @@ impl AgentAccounts {
 
         let mut source = token.clone();
         if let Some(home) = self.inner.config.antigravity_home.as_deref()
-            && let Some(disk) = read_json(&zeron_harness::acp::antigravity_oauth_token_file(home))
+            && let Some(disk) = read_json(&zeren_harness::acp::antigravity_oauth_token_file(home))
             && antigravity_refresh_token(&disk) == antigravity_refresh_token(token)
         {
             let disk_exp = antigravity_token_expiry(&disk);
@@ -370,11 +370,11 @@ impl AgentAccounts {
             .await
             .map_err(|err| {
                 tracing::warn!(slot = %slot.id, error = %err, "Antigravity CLI token refresh failed");
-                match zeron_harness::CatalogFailure::classify(&err) {
-                    zeron_harness::CatalogFailureCode::AuthRequired => {
+                match zeren_harness::CatalogFailure::classify(&err) {
+                    zeren_harness::CatalogFailureCode::AuthRequired => {
                         ProbeError::Unauthorized { status: 401 }
                     }
-                    zeron_harness::CatalogFailureCode::Timeout => {
+                    zeren_harness::CatalogFailureCode::Timeout => {
                         ProbeError::Network { timeout: true }
                     }
                     _ => ProbeError::Network { timeout: false },
@@ -541,7 +541,7 @@ impl AgentAccounts {
                 ))
                 .header("Authorization", format!("token {token}"))
                 .header("Accept", "application/json")
-                .header("User-Agent", "zeron"),
+                .header("User-Agent", "zeren"),
         )
         .await?;
         copilot_usage_snapshot(&body).ok_or_else(|| schema_error("copilot", &body))

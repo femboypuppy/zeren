@@ -294,7 +294,7 @@ local TitleBar = ui.component(function(props: Props): Node
 						return not collapsed:get()
 					end) :: any,
 					size = 16,
-					ink = "$zeron.bar.ink",
+					ink = "$zeren.bar.ink",
 				},
 				nil,
 				function()
@@ -329,7 +329,7 @@ local TitleBar = ui.component(function(props: Props): Node
 		end)
 		local side = ROW_PAD - m.inset
 		local function hung(): any
-			return if caption() ~= nil then 0 else "$zeron.island.radius"
+			return if caption() ~= nil then 0 else "$zeren.island.radius"
 		end
 		local actions_island: ContainerProps = {
 			id = "titlebar-actions-island",
@@ -363,7 +363,7 @@ local TitleBar = ui.component(function(props: Props): Node
 		actions_island.rounded_tl = hung
 		actions_island.rounded_tr = hung
 		actions_island.rounded_br = hung
-		actions_island.rounded_bl = "$zeron.island.radius"
+		actions_island.rounded_bl = "$zeren.island.radius"
 		table.insert(bar, ui.div(actions_island))
 		table.insert(
 			bar,

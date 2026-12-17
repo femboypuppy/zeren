@@ -9,7 +9,7 @@ use super::files::{MAX_BYTES, MAX_FILES};
 use super::install::{self, Found, Origin, Source};
 use super::signing::{self, FileHashes, SigCheck, SigningKey, TEMPLATE_PAYLOAD_PREFIX};
 use super::status::Author;
-use super::templates::{self, MANIFEST, PREVIEW, ZERON, inside, valid_id};
+use super::templates::{self, MANIFEST, PREVIEW, ZEREN, inside, valid_id};
 
 pub const FORMAT: &str = "zeron-template:v1";
 pub const EXTENSION: &str = "zeron-template";
@@ -22,17 +22,17 @@ const MAX_PACKAGE_BYTES: u64 = MAX_BYTES * 4 / 3 + 1024 * 1024;
 pub const PROTECTED: [&str; 4] = ["screens/plugins/", "screens/templates/", "account/", ".luaurc"];
 
 pub fn protected(rel: &str) -> bool {
-    let rel = zeron_plugin_guard::path::fold(rel);
+    let rel = zeren_plugin_guard::path::fold(rel);
     PROTECTED.iter().any(|p| {
-        let p = zeron_plugin_guard::path::fold(p);
+        let p = zeren_plugin_guard::path::fold(p);
         rel == p || rel.starts_with(&format!("{p}/"))
     })
 }
 
-const UNSIGNED: &str = "This template isn't signed, so Zeron can't tell who made it or whether it was changed. Ask its author to export it again from Zeron.";
-const TAMPERED: &str = "This template was changed after it was signed, so Zeron won't install it. Ask its author for a fresh copy.";
-const BAD_SIGNATURE: &str = "This template's signature doesn't check out, so Zeron won't install it. Ask its author for a fresh copy.";
-const NOT_A_PACKAGE: &str = "This isn't a Zeron template. Templates are shared as .zeron-template files, exported from Zeron.";
+const UNSIGNED: &str = "This template isn't signed, so Zeren can't tell who made it or whether it was changed. Ask its author to export it again from Zeren.";
+const TAMPERED: &str = "This template was changed after it was signed, so Zeren won't install it. Ask its author for a fresh copy.";
+const BAD_SIGNATURE: &str = "This template's signature doesn't check out, so Zeren won't install it. Ask its author for a fresh copy.";
+const NOT_A_PACKAGE: &str = "This isn't a Zeren template. Templates are shared as .zeron-template files, exported from Zeren.";
 
 pub struct Package {
     pub manifest: Value,
@@ -67,7 +67,7 @@ impl Package {
             "name": self.name(),
             "description": self.text("description"),
             "version": self.text("version"),
-            "zeron_version": self.text("zeron_version"),
+            "zeren_version": self.text("zeren_version"),
             "key": self.key,
             "files": self.files.len(),
             "ignored": self.ignored,
@@ -77,7 +77,7 @@ impl Package {
 }
 
 pub fn export(dir: &Path, id: &str, out: &Path, key: &SigningKey) -> Result<Value, String> {
-    if id == ZERON {
+    if id == ZEREN {
         return Err("Everyone already has the default interface. Export one of your own templates.".into());
     }
     let folder = templates::template_dir(dir, id)
@@ -89,7 +89,7 @@ pub fn export(dir: &Path, id: &str, out: &Path, key: &SigningKey) -> Result<Valu
     if let (Ok(parent), Ok(root)) = (std::fs::canonicalize(parent), std::fs::canonicalize(dir))
         && parent.starts_with(&root)
     {
-        return Err("Save it outside Zeron's templates folder.".into());
+        return Err("Save it outside Zeren's templates folder.".into());
     }
     if std::fs::symlink_metadata(out).is_ok_and(|m| !m.is_file()) {
         return Err("There's something at that path that isn't a file.".into());
@@ -131,7 +131,7 @@ pub fn export(dir: &Path, id: &str, out: &Path, key: &SigningKey) -> Result<Valu
         "name": name,
         "description": field("description"),
         "version": field("version"),
-        "zeron_version": field("zeron_version"),
+        "zeren_version": field("zeren_version"),
     });
     let signed = key.sign_manifest_for(TEMPLATE_PAYLOAD_PREFIX, &manifest, &hashes);
     let package = json!({
@@ -155,7 +155,7 @@ pub fn default_export_path(data_dir: &Path, id: &str) -> PathBuf {
 }
 
 pub fn check_export_path(out: &Path, data_dir: &Path, home: Option<&Path>) -> Result<(), String> {
-    let refuse = || Err("A template can only be saved in a folder of yours: not a hidden folder, not one of Zeron's, and not over a different kind of file.".to_string());
+    let refuse = || Err("A template can only be saved in a folder of yours: not a hidden folder, not one of Zeren's, and not over a different kind of file.".to_string());
     let parent = out.parent().ok_or("Say where to save it.")?;
     let canonical = std::fs::canonicalize(parent).map_err(|_| "That folder can't be found.".to_string())?;
     let data = std::fs::canonicalize(data_dir).unwrap_or_else(|_| data_dir.to_path_buf());
@@ -210,7 +210,7 @@ pub fn parse(raw: Vec<u8>) -> Result<Package, String> {
     let mut total = 0u64;
     for (rel, data) in files {
         if inside(Path::new("t"), rel).is_none() {
-            return Err(format!("This template has a file Zeron won't write: {rel:?}."));
+            return Err(format!("This template has a file Zeren won't write: {rel:?}."));
         }
         let bytes = data
             .as_str()
@@ -233,7 +233,7 @@ pub fn parse(raw: Vec<u8>) -> Result<Package, String> {
         SigCheck::BadSignature => return Err(BAD_SIGNATURE.into()),
     };
     let id = manifest["id"].as_str().unwrap_or("").trim();
-    if !valid_id(id) || id == ZERON {
+    if !valid_id(id) || id == ZEREN {
         return Err(format!("This template's id ({id:?}) can't be used."));
     }
     let mut ignored = Vec::new();
@@ -772,7 +772,7 @@ mod tests {
         write(&t.join(templates::BASE), "{}");
         write(
             &t.join(MANIFEST),
-            r#"{"id":"midnight","name":"Midnight","description":"Dark.","author":"you","version":"1.0.0","zeron_version":"0.9.0"}"#,
+            r#"{"id":"midnight","name":"Midnight","description":"Dark.","author":"you","version":"1.0.0","zeren_version":"0.9.0"}"#,
         );
         d
     }
@@ -829,7 +829,7 @@ mod tests {
         assert_eq!(imported["key"], alice.public());
         assert_eq!(imported["author"]["kind"], "unknown");
         assert!(pending(&bob_dir).is_empty());
-        write(&bob_dir.join(templates::ZERON_DIR).join(MANIFEST), r#"{"zeron_version":"0.9.0"}"#);
+        write(&bob_dir.join(templates::ZEREN_DIR).join(MANIFEST), r#"{"zeren_version":"0.9.0"}"#);
         let list = templates::list(&bob_dir).unwrap();
         let entry = list["templates"].as_array().unwrap().iter().find(|t| t["id"] == "midnight").unwrap().clone();
         assert_eq!(entry["imported"]["key"], alice.public());
@@ -919,7 +919,7 @@ mod tests {
         bare.as_object_mut().unwrap().remove("signature");
         as_plugin["manifest"] = alice.sign_manifest(&bare, &hashes);
         refused(&as_plugin, "doesn't check out");
-        refused(&json!({ "hello": "world" }), "isn't a Zeron template");
+        refused(&json!({ "hello": "world" }), "isn't a Zeren template");
         let mut escaping = original.clone();
         escaping["files"]["../../evil.luau"] = json!(B64.encode("-- evil"));
         refused(&escaping, "won't write");
@@ -967,7 +967,7 @@ mod tests {
         let d = with_template("export");
         let k = key();
         let parent = d.parent().unwrap();
-        assert!(export(&d, "zeron", &parent.join("z.zeron-template"), &k).is_err());
+        assert!(export(&d, "zeren", &parent.join("z.zeron-template"), &k).is_err());
         assert!(export(&d, "nope", &parent.join("n.zeron-template"), &k).unwrap_err().contains("no template nope"));
         assert!(export(&d, "midnight", Path::new("rel.zeron-template"), &k).is_err());
         assert!(export(&d, "midnight", &parent.join("m.zip"), &k).is_err());
@@ -1004,7 +1004,7 @@ mod tests {
         let alice = key();
         export(&d, "midnight", &out, &alice).unwrap();
         let other = dir("update-other").join("templates");
-        write(&other.join(templates::ZERON_DIR).join(MANIFEST), r#"{"zeron_version":"0.9.0"}"#);
+        write(&other.join(templates::ZEREN_DIR).join(MANIFEST), r#"{"zeren_version":"0.9.0"}"#);
         assert_eq!(import(&other, &out, author_as(&alice)).unwrap()["installed"], "midnight");
         let t = other.join("midnight");
         let first = imported(&t).unwrap();
@@ -1022,7 +1022,7 @@ mod tests {
         write(&d.join("midnight/ds/tokens.luau"), "-- midnight tokens, v2");
         write(
             &d.join("midnight").join(MANIFEST),
-            r#"{"id":"midnight","name":"Midnight","version":"1.1.0","zeron_version":"0.9.0"}"#,
+            r#"{"id":"midnight","name":"Midnight","version":"1.1.0","zeren_version":"0.9.0"}"#,
         );
         export(&d, "midnight", &out, &alice).unwrap();
         let (newer, at) = fetch_again(&source).await.unwrap().unwrap();
@@ -1146,7 +1146,7 @@ mod tests {
     #[test]
     fn an_export_goes_only_where_it_should() {
         let home = tempfile::tempdir().unwrap();
-        let data = home.path().join(".zeron");
+        let data = home.path().join(".zeren");
         let ssh = home.path().join(".ssh");
         let docs = home.path().join("Documents");
         for d in [&data, &ssh, &docs] {

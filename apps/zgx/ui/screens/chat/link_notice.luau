@@ -1,4 +1,4 @@
--- What the composer says of the chat's connection, as Zeron's does (crates/ui composer.rs `link_notice`): this device's own link first (offline, reconnecting), th
+-- What the composer says of the chat's connection, as Zeren's does (crates/ui composer.rs `link_notice`): this device's own link first (offline, reconnecting), th
 
 local M = {}
 

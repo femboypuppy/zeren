@@ -91,7 +91,7 @@ fn antigravity_span(bucket: &serde_json::Value) -> (u8, String) {
 
 /// Summary of the gateway's active key. Credits track observed traffic across calendar months.
 pub fn claude_gateway(body: &serde_json::Value) -> Option<(Vec<AgentUsageWindow>, Option<String>)> {
-    if body.get("schema")?.as_str()? != "zeron.claude-usage.v1" {
+    if body.get("schema")?.as_str()? != "zeren.claude-usage.v1" {
         return None;
     }
     let keys = body.get("keys")?.as_array()?;

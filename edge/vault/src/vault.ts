@@ -637,7 +637,7 @@ export class Vault implements VaultRpc {
     const ghHeaders = {
       accept: "application/vnd.github+json",
       authorization: `Bearer ${ownerProofToken}`,
-      "user-agent": "zeron-vault",
+      "user-agent": "zeren-vault",
       "x-github-api-version": "2022-11-28"
     };
     const resp = await fetch(`https://api.github.com/repos/${repo}`, {
@@ -710,7 +710,7 @@ export class Vault implements VaultRpc {
       if (!repo || !proofToken || expectedRepoId === null) {
         return fail(
           "forbidden",
-          `Zeron Admin is restricted to first-party GitHub organizations unless repository ownership and immutable repository ID are verified; "${owner}" is not permitted`,
+          `Zeren Admin is restricted to first-party GitHub organizations unless repository ownership and immutable repository ID are verified; "${owner}" is not permitted`,
           403
         );
       }
@@ -727,7 +727,7 @@ export class Vault implements VaultRpc {
       if (!listed.ok) return fail("upstream", listed.reason, 502);
       const match = listed.installations.find((i) => i.target.toLowerCase() === owner);
       if (!match) {
-        return fail("not_found", `Zeron GitHub App is not installed on "${owner}"`, 404);
+        return fail("not_found", `Zeren GitHub App is not installed on "${owner}"`, 404);
       }
       const minted = await mintBotInstallationToken(
         jwt,
@@ -899,7 +899,7 @@ const fetchGithubUserProfile = async (
       headers: {
         accept: "application/vnd.github+json",
         authorization: `Bearer ${accessToken}`,
-        "user-agent": "zeron-vault",
+        "user-agent": "zeren-vault",
         "x-github-api-version": "2022-11-28"
       }
     });

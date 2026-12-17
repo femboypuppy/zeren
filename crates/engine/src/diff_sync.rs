@@ -11,7 +11,7 @@ use tokio::io::AsyncReadExt;
 use tokio::sync::{Notify, mpsc, watch};
 use tokio_util::sync::CancellationToken;
 
-use zeron_proto::{Chat, CheckoutDiff, DiffFileSummary};
+use zeren_proto::{Chat, CheckoutDiff, DiffFileSummary};
 
 use crate::EngineError;
 use crate::doc_host::EdgeConfig;
@@ -53,7 +53,7 @@ pub struct DiffSidecar {
 
 #[derive(Debug, Clone)]
 pub struct DiffSnapshot {
-    pub git_status: Option<(Vec<zeron_proto::GitFileStatus>, bool)>,
+    pub git_status: Option<(Vec<zeren_proto::GitFileStatus>, bool)>,
     pub branch: String,
     pub head_sha: Option<String>,
     pub patch: String,
@@ -114,7 +114,7 @@ struct DiffSyncInner {
     identities: Mutex<HashMap<String, CheckoutIdentity>>,
     orphan_grace: Duration,
     diffs_tx: watch::Sender<Vec<CheckoutDiff>>,
-    statuses_tx: watch::Sender<Vec<zeron_proto::CheckoutGitStatus>>,
+    statuses_tx: watch::Sender<Vec<zeren_proto::CheckoutGitStatus>>,
     turn_trees: Mutex<HashMap<String, TurnSnapshot>>,
     cancel: CancellationToken,
     supervisor: Mutex<Option<tokio::task::JoinHandle<()>>>,
@@ -266,7 +266,7 @@ impl CheckoutDiffSync {
         self.inner.diffs_tx.subscribe()
     }
 
-    pub fn watch_git_statuses(&self) -> watch::Receiver<Vec<zeron_proto::CheckoutGitStatus>> {
+    pub fn watch_git_statuses(&self) -> watch::Receiver<Vec<zeren_proto::CheckoutGitStatus>> {
         self.inner.statuses_tx.subscribe()
     }
 
@@ -818,7 +818,7 @@ async fn diff_sync_task(
     interest_changed: Arc<Notify>,
     cancel: CancellationToken,
 ) {
-    let mut repair = zeron_sync::wake::beat_interval(REPAIR_INTERVAL);
+    let mut repair = zeren_sync::wake::beat_interval(REPAIR_INTERVAL);
     loop {
         tokio::select! {
             _ = cancel.cancelled() => break,
@@ -1300,7 +1300,7 @@ pub async fn capture_diff_against(
     if tracked.truncated {
         let boundary = patch.rfind('\n').unwrap_or(0);
         patch.truncate(boundary);
-        patch.push_str("\n# Zeron diff truncated\n");
+        patch.push_str("\n# Zeren diff truncated\n");
     }
 
     let mut untracked: Vec<String> = Vec::new();
@@ -1797,7 +1797,7 @@ pub async fn capture_turn_diff(
     if tracked.truncated {
         let boundary = patch.rfind('\n').unwrap_or(0);
         patch.truncate(boundary);
-        patch.push_str("\n# Zeron diff truncated\n");
+        patch.push_str("\n# Zeren diff truncated\n");
     }
 
     let additions: u32 = files.iter().map(|f| f.additions).sum();

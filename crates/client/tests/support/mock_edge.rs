@@ -11,8 +11,8 @@ use tokio::net::TcpListener;
 use tokio::sync::broadcast;
 use tokio_tungstenite::tungstenite::Message;
 use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
-use zeron_sync::chat_frames::{self, frame_type};
-use zeron_sync::registry::mock_server::MockRegistryServer;
+use zeren_sync::chat_frames::{self, frame_type};
+use zeren_sync::registry::mock_server::MockRegistryServer;
 
 #[derive(Clone, Debug)]
 pub struct Row {
@@ -907,10 +907,10 @@ fn relay_error(code: &str) -> Vec<u8> {
 }
 
 async fn serve_relay(ws: Ws, device: String, query: HashMap<String, String>, shared: Arc<Shared>) {
-    use zeron_rpc::device_room::{
+    use zeren_rpc::device_room::{
         CLIENT_CLOSED, CLIENT_GONE, HOST_CLOSED, HOST_OFFLINE, RELAY_KIND,
     };
-    use zeron_rpc::{DeviceFrameHeader, decode_device_frame, encode_device_frame};
+    use zeren_rpc::{DeviceFrameHeader, decode_device_frame, encode_device_frame};
 
     let is_host = query.get("role").map(String::as_str) == Some("host");
     let conn_id = query

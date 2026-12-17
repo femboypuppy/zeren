@@ -12,7 +12,7 @@ mod shim {
     }
 
     pub async fn as_peer<F: std::future::Future>(f: F) -> F::Output {
-        zeron_rpc::with_caller(zeron_rpc::Caller::Peer { device: None }, f).await
+        zeren_rpc::with_caller(zeren_rpc::Caller::Peer { device: None }, f).await
     }
 
     pub async fn retire(plugins: &Plugins) {
@@ -300,8 +300,8 @@ async fn r14_deliveries_fail_closed() {
     let (eve, _) = SigningKey::generate().unwrap();
     let r = call(&f.plugins, methods::PLUGIN_DELIVER, deliver("sync", Some(eve.public()), serde_json::json!(1))).await.unwrap();
     assert_eq!(r["outcome"], "not_allowed", "exactly one side signed");
-    let r = call(&f.plugins, methods::PLUGIN_DELIVER, deliver("sync", Some("zeron".into()), serde_json::json!(1))).await.unwrap();
-    assert_eq!(r["outcome"], "not_allowed", "only Zeron's own say they're Zeron's");
+    let r = call(&f.plugins, methods::PLUGIN_DELIVER, deliver("sync", Some("zeren".into()), serde_json::json!(1))).await.unwrap();
+    assert_eq!(r["outcome"], "not_allowed", "only Zeren's own say they're Zeren's");
     let big = "x".repeat(MAX_SEND_BYTES + 1);
     let r = call(&f.plugins, methods::PLUGIN_DELIVER, deliver("sync", None, serde_json::json!(big))).await.unwrap();
     assert_eq!(r["outcome"], "too_big");
@@ -310,8 +310,8 @@ async fn r14_deliveries_fail_closed() {
     let message = channel.next().await.unwrap();
     assert_ne!(message["from"]["id"], "dev-1", "a peer can't say it's this device: {message}");
     assert_eq!(message["from"]["id"], "unknown", "a dial the edge didn't verify is nobody in particular");
-    let stamped = zeron_rpc::with_caller(
-        zeron_rpc::Caller::Peer { device: Some("dev-7".into()) },
+    let stamped = zeren_rpc::with_caller(
+        zeren_rpc::Caller::Peer { device: Some("dev-7".into()) },
         call(&f.plugins, methods::PLUGIN_DELIVER, deliver("sync", None, serde_json::json!(2))),
     )
     .await
@@ -329,8 +329,8 @@ async fn r14_deliveries_fail_closed() {
     .unwrap();
     call(&f.plugins, methods::SET_BUILTIN_PLUGINS, serde_json::json!({ "dir": shipped, "dev": true })).await.unwrap();
     let r = call(&f.plugins, methods::PLUGIN_DELIVER, deliver("git", None, serde_json::json!(1))).await.unwrap();
-    assert_eq!(r["outcome"], "not_allowed", "an unsigned plugin named git isn't Zeron's");
-    let r = call(&f.plugins, methods::PLUGIN_DELIVER, deliver("git", Some("zeron".into()), serde_json::json!(1))).await.unwrap();
+    assert_eq!(r["outcome"], "not_allowed", "an unsigned plugin named git isn't Zeren's");
+    let r = call(&f.plugins, methods::PLUGIN_DELIVER, deliver("git", Some("zeren".into()), serde_json::json!(1))).await.unwrap();
     assert_eq!(r["outcome"], "delivered");
 }
 

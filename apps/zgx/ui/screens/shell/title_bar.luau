@@ -1,4 +1,4 @@
--- The main window's title bar: the design system's (ds.TitleBar: the window's buttons, the sidebar's toggle, back and forward, at Zeron's places), over the window
+-- The main window's title bar: the design system's (ds.TitleBar: the window's buttons, the sidebar's toggle, back and forward, at Zeren's places), over the window
 
 local ds = require("@ds")
 local route = require("@app/screens/shell/route")
@@ -33,8 +33,8 @@ local function corner_card(size: number): Node
 			w = (18 + stroke) * s,
 			h = (16 + stroke) * s,
 			rounded = raw((4 + stroke / 2) * s),
-			border = "$zeron.glyph.stroke",
-			border_color = "$zeron.bar.ink",
+			border = "$zeren.glyph.stroke",
+			border_color = "$zeren.bar.ink",
 		},
 		ui.div {
 			absolute = true,
@@ -43,7 +43,7 @@ local function corner_card(size: number): Node
 			w = 5.5 * s,
 			h = 4.5 * s,
 			rounded = raw(0.875 * s),
-			bg = "$zeron.bar.ink",
+			bg = "$zeren.bar.ink",
 		},
 	}
 end
@@ -60,7 +60,7 @@ return function(props: Props): Node
 	local actions = ui.row {
 		id = "titlebar-actions",
 		items = "center",
-		gap = "$zeron.island.gap",
+		gap = "$zeren.island.gap",
 		ui.show(
 			function(): boolean
 				local l = lanes()
@@ -105,7 +105,7 @@ return function(props: Props): Node
 						items = "center",
 						justify = "center",
 						rounded = "$radius.full",
-						bg = "$zeron.status.working",
+						bg = "$zeren.status.working",
 						pointer_events = "none",
 						ui.text {
 							function(): string
@@ -136,7 +136,7 @@ return function(props: Props): Node
 				on_click = function()
 					fit.toggle_panel()
 				end,
-				ds.SidebarIcon { open = props.files, side = "right", size = 16, ink = "$zeron.bar.ink" },
+				ds.SidebarIcon { open = props.files, side = "right", size = 16, ink = "$zeren.bar.ink" },
 			}
 		),
 	}

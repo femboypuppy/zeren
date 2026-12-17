@@ -1,4 +1,4 @@
--- Settings → About & updates: which Zeron this is, and its updates, as the shipping app has them (its About panel and "Check for Updates…", crates/ui app_menus.rs
+-- Settings → About & updates: which Zeren this is, and its updates, as the shipping app has them (its About panel and "Check for Updates…", crates/ui app_menus.rs
 
 local ds = require("@ds")
 local host = require("@app/screens/settings/host")
@@ -211,7 +211,7 @@ end
 
 function M.summary(a: About): string
 	local lines = {
-		`Zeron engine: {a.engine_version or "not connected"}`,
+		`Zeren engine: {a.engine_version or "not connected"}`,
 	}
 	if a.engine_build then
 		table.insert(lines, `Engine build: {a.engine_build}`)
@@ -248,7 +248,7 @@ function M.view(): Node
 		ds.Settings.Section {
 			ds.Settings.Group {
 				row("version", {
-					label = "Zeron",
+					label = "Zeren",
 					description = function(): string
 						return M.build(M.now:get().engine_build) or ui.t("settings.about.version.description"):get()
 					end,

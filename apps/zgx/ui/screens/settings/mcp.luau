@@ -251,8 +251,8 @@ local function agent_preview(s: mcp.Server, label: string): string
 	local service = agent_slug(if s.preset and s.preset ~= "" then s.preset else s.name, SERVICE_MAX)
 	if service == "" then
 		service = "mcp"
-	elseif service == "zeron" then
-		service = "zeron_mcp"
+	elseif service == "zeren" then
+		service = "zeren_mcp"
 	end
 	local account = agent_slug(label, AGENT_NAME_MAX - #service - 1)
 	return if account == "" then service else `{service}_{account}`
@@ -267,9 +267,9 @@ local function Logo(icon: string?, name: string, size: number): Node
 			rounded = ui.raw(size * 0.25, "a mark tile's radius scales with it"),
 			items = "center",
 			justify = "center",
-			bg = "$zeron.mark.bg",
+			bg = "$zeren.mark.bg",
 			border = 1,
-			border_color = "$zeron.mark.border",
+			border_color = "$zeren.mark.border",
 			aria_hidden = true,
 			ui.svg { src = `assets/icons/mcp/{icon}.svg`, w = size * 0.56, h = size * 0.56, shrink = 0 },
 		}
@@ -592,7 +592,7 @@ local function copy_line(text: () -> string): Node
 		pr = "$space.1",
 		py = "$space.1",
 		rounded = "$radius.lg",
-		bg = "$zeron.secondary.bg",
+		bg = "$zeren.secondary.bg",
 		ui.text {
 			text,
 			grow = 1,
@@ -630,7 +630,7 @@ local function connect_body(step: string): Node
 			px = "$space.4",
 			py = "$space.3",
 			rounded = "$radius.lg",
-			bg = "$zeron.secondary.bg",
+			bg = "$zeren.secondary.bg",
 			progress.ProgressRing { size = 16, tone = "neutral", label = ui.t("settings.mcp.connect.waiting_label"):get() },
 			ui.text {
 				function(): string
@@ -855,7 +855,7 @@ local function connect_dialog(): Node
 			ui.column {
 				grow = 1,
 				min_w = 0,
-				gap = "$zeron.space.hair",
+				gap = "$zeren.space.hair",
 				ui.text {
 					connect_name,
 					text_size = "$font.size.md",
@@ -1265,7 +1265,7 @@ local function form_dialog(): Node
 			end,
 			text_size = "$font.size.sm",
 			line_height = "$font.line.sm",
-			color = "$zeron.tone.danger.ink",
+			color = "$zeren.tone.danger.ink",
 			wrap = true,
 		}),
 	}
@@ -1514,7 +1514,7 @@ local MenuButton = ui.component(function(props: { label: () -> string, items: (c
 			ui.column {
 				w_full = true,
 				p = "$space.1",
-				gap = "$zeron.list.gap",
+				gap = "$zeren.list.gap",
 				table.unpack(props.items(close)),
 			},
 		}),
@@ -1675,9 +1675,9 @@ local ServiceCard = ui.component(function(props: { now: State<Service> }): Node
 	return ui.column {
 		w_full = true,
 		rounded = "$radius.xl",
-		bg = material.pick("$zeron.settings.tint", "$zeron.settings.card"),
+		bg = material.pick("$zeren.settings.tint", "$zeren.settings.card"),
 		border = 1,
-		border_color = "$zeron.settings.edge",
+		border_color = "$zeren.settings.edge",
 		overflow = "hidden",
 		class = "mcp-service",
 		ds.Settings.Row {

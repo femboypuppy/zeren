@@ -10,17 +10,17 @@ use windows_sys::Win32::System::Threading::{
     CREATE_NO_WINDOW, OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject,
 };
 
-const CONFIG: &str = "zeron-update.json";
-const BACKUP: &str = "zeron.exe.old";
+const CONFIG: &str = "zeren-update.json";
+const BACKUP: &str = "zeren.exe.old";
 /// Prefix for the exclusively-locked temporary copy created inside the
-/// installation directory and atomically renamed into `zeron.exe` by open
+/// installation directory and atomically renamed into `zeren.exe` by open
 /// handle (unique per attempt so no pre-existing file or external handle can
 /// collide with it).
-const INCOMING_PREFIX: &str = ".zeron-incoming-";
+const INCOMING_PREFIX: &str = ".zeren-incoming-";
 /// The installed version, written by each update: the app's background
-/// engine (`zeron.exe engine`) compares it with its own to restart into the
+/// engine (`zeren.exe engine`) compares it with its own to restart into the
 /// new image once idle.
-const VERSION_FILE: &str = "zeron-version";
+const VERSION_FILE: &str = "zeren-version";
 const UNINSTALL_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\{AD5DEC34-E254-467B-8F24-8127EBAF4DA6}_is1";
 const BETA: &str = "beta";
 const PACKAGE: &str = "package";
@@ -66,7 +66,7 @@ const SWAP_TARGET_EXE_FILE: &str = "version-files-swap";
 const COMMITTED_VERSION_FILES: &str = "version-files-committed";
 /// Held while one process completes an install ([`complete_install`]), so a
 /// relaunched app and a restarting engine don't both unpack at once.
-const COMPLETING: &str = ".zeron-completing.lock";
+const COMPLETING: &str = ".zeren-completing.lock";
 
 static PACKAGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
@@ -88,7 +88,7 @@ struct Config {
 }
 
 pub fn is_managed(exe: &Path) -> bool {
-    exe.file_name().is_some_and(|name| name.eq_ignore_ascii_case("zeron.exe"))
+    exe.file_name().is_some_and(|name| name.eq_ignore_ascii_case("zeren.exe"))
         && exe.parent().is_some_and(|dir| dir.join(CONFIG).is_file())
 }
 
@@ -98,21 +98,21 @@ pub(super) fn managed_directory(exe: &Path) -> Option<PathBuf> {
     }
     let engine = exe.parent()?;
     let folder = engine.parent()?.parent()?;
-    if !exe.file_name()?.eq_ignore_ascii_case("zeron.exe")
+    if !exe.file_name()?.eq_ignore_ascii_case("zeren.exe")
         || !engine.file_name()?.eq_ignore_ascii_case("engine")
         || !folder.file_name()?.eq_ignore_ascii_case(BETA)
     {
         return None;
     }
     let directory = folder.parent()?;
-    is_managed(&directory.join("zeron.exe")).then(|| directory.to_path_buf())
+    is_managed(&directory.join("zeren.exe")).then(|| directory.to_path_buf())
 }
 
 pub(super) fn release_url() -> anyhow::Result<Option<String>> {
     // Prefer the cached install kind (settled before trial cleanup deletes
-    // `.zeron-update-*`), else validate a running trial or managed exe path.
+    // `.zeren-update-*`), else validate a running trial or managed exe path.
     let exe = match super::detect_install() {
-        super::InstallKind::WindowsPortable { directory } => directory.join("zeron.exe"),
+        super::InstallKind::WindowsPortable { directory } => directory.join("zeren.exe"),
         _ => {
             let current = std::env::current_exe()?;
             let canonical = std::fs::canonicalize(&current).ok().map(super::strip_verbatim_prefix);
@@ -124,7 +124,7 @@ pub(super) fn release_url() -> anyhow::Result<Option<String>> {
             )
             .or_else(|| managed_directory(effective))
             {
-                Some(directory) => directory.join("zeron.exe"),
+                Some(directory) => directory.join("zeren.exe"),
                 None => return Ok(None),
             }
         }
@@ -138,11 +138,11 @@ pub(super) fn release_url() -> anyhow::Result<Option<String>> {
 }
 
 pub fn artifact(version: &str) -> String {
-    format!("zeron-{version}-windows-{}.exe", std::env::consts::ARCH)
+    format!("zeren-{version}-windows-{}.exe", std::env::consts::ARCH)
 }
 
 fn package(version: &str) -> String {
-    format!("zeron-{version}-windows-{}.zip", std::env::consts::ARCH)
+    format!("zeren-{version}-windows-{}.zip", std::env::consts::ARCH)
 }
 
 fn valid_version(version: &str) -> bool {
@@ -180,14 +180,14 @@ async fn verify_staged_version(staged: &Path, version: &str) -> anyhow::Result<(
     .context("staged executable version check timed out")??;
     ensure!(
         output.status.success()
-            && String::from_utf8_lossy(&output.stdout).trim() == format!("zeron {version}"),
+            && String::from_utf8_lossy(&output.stdout).trim() == format!("zeren {version}"),
         "staged executable has the wrong version or cannot run"
     );
     Ok(())
 }
 
 /// Run `staged --version` synchronously under a single 15-second deadline and
-/// return the version reported after `"zeron "`.
+/// return the version reported after `"zeren "`.
 ///
 /// Captures stdout via an anonymous temp file rather than a pipe so neither a
 /// full pipe buffer nor a descendant process retaining an inherited stdout
@@ -245,7 +245,7 @@ fn probe_staged_version_blocking(staged: &Path) -> anyhow::Result<String> {
     let text = String::from_utf8_lossy(&out);
     let trimmed = text.trim();
     let version = trimmed
-        .strip_prefix("zeron ")
+        .strip_prefix("zeren ")
         .filter(|v| !v.is_empty())
         .context("staged executable has the wrong version or cannot run")?;
     Ok(version.to_owned())
@@ -262,7 +262,7 @@ async fn stage_package(
     let file = package(&manifest.version);
     expected_checksum(manifest, &file)?;
     let temporary = tempfile::Builder::new()
-        .prefix(".zeron-update-")
+        .prefix(".zeren-update-")
         .tempdir_in(directory)?;
     let archive = temporary.path().join(&file);
     super::download_release_file_from(base, manifest, &file, &archive).await?;
@@ -298,8 +298,8 @@ async fn stage_package(
     } else {
         super::WindowsStageKind::LegacyPackaged
     };
-    let staged = temporary.path().join("zeron.exe");
-    std::fs::rename(unpacked.join("zeron.exe"), &staged).context("the package has no zeron.exe")?;
+    let staged = temporary.path().join("zeren.exe");
+    std::fs::rename(unpacked.join("zeren.exe"), &staged).context("the package has no zeren.exe")?;
     std::fs::write(temporary.path().join("sha256"), digest(&staged)?)?;
     std::fs::write(temporary.path().join("version"), &manifest.version)?;
     std::fs::write(
@@ -345,7 +345,7 @@ fn install_version_files(
         "{} is not a real installation directory",
         directory.display()
     );
-    // Settle any outstanding sibling `.zeron-update-*` transaction in
+    // Settle any outstanding sibling `.zeren-update-*` transaction in
     // `directory` BEFORE modifying `beta\<version>` so an older stage (e.g.
     // one whose exe swap succeeded before its commit marker was written) can
     // never later misclassify and roll back this installation's resources.
@@ -1584,7 +1584,7 @@ mod win_nofollow_rename {
         if expected.len() != 64 || !expected.bytes().all(|b| b.is_ascii_hexdigit()) {
             return Err(VerifyStageError::Invalid);
         }
-        let mut exe = match open_child_real_file_nofollow_with_share(stage_h, "zeron.exe", exe_share)
+        let mut exe = match open_child_real_file_nofollow_with_share(stage_h, "zeren.exe", exe_share)
         {
             Ok(file) => file,
             Err(ReadChildFileError::Io(err))
@@ -1625,7 +1625,7 @@ mod win_nofollow_rename {
         }
     }
 
-    /// Verify `sha256` + `zeron.exe` strictly relative to the already-open
+    /// Verify `sha256` + `zeren.exe` strictly relative to the already-open
     /// `stage_h` handle with normal sharing (used by startup cleanup).
     pub(super) fn verify_staged_exe_in_handle(
         stage_h: BorrowedHandle<'_>,
@@ -1636,9 +1636,9 @@ mod win_nofollow_rename {
         )
     }
 
-    /// Verify `sha256` + `zeron.exe` strictly relative to `stage_h` while
-    /// holding `zeron.exe` open with `FILE_SHARE_READ` ONLY (denying ALL write
-    /// and delete/rename access to `zeron.exe` and preventing renames of
+    /// Verify `sha256` + `zeren.exe` strictly relative to `stage_h` while
+    /// holding `zeren.exe` open with `FILE_SHARE_READ` ONLY (denying ALL write
+    /// and delete/rename access to `zeren.exe` and preventing renames of
     /// `stage_h` and its ancestors while the handle remains open across
     /// version probing, recovery, validation, and binary swap).
     pub(super) fn verify_staged_exe_in_handle_read_locked(
@@ -2262,13 +2262,13 @@ fn recover_moved_staged_version_files(
     )
 }
 
-/// Settle every sibling `.zeron-update-*` stage in `directory` (excluding
+/// Settle every sibling `.zeren-update-*` stage in `directory` (excluding
 /// `current_stage_dir`, if it lives inside `directory`) BEFORE starting a new
 /// resource installation or executable swap:
 ///
 /// - Any sibling stage whose transaction is currently proven committed (e.g.
-///   via [`SWAP_TARGET_EXE_FILE`] matching live `zeron.exe` before this stage
-///   replaces `zeron.exe`) has its obsolete backup swept and its pending
+///   via [`SWAP_TARGET_EXE_FILE`] matching live `zeren.exe` before this stage
+///   replaces `zeren.exe`) has its obsolete backup swept and its pending
 ///   markers cleared; if a marker is locked, [`COMMITTED_VERSION_FILES`] is
 ///   crystallized and this call fails closed so no overlapping install starts.
 /// - Any sibling stage with an uncommitted pending move/backup targeting the
@@ -2318,7 +2318,7 @@ fn settle_other_pending_stages_in_handle(
         let Some(stage_name) = name.to_str() else {
             continue;
         };
-        if !stage_name.starts_with(".zeron-update-") {
+        if !stage_name.starts_with(".zeren-update-") {
             continue;
         }
         let stage_h = match win_nofollow_rename::open_child_real_dir_nofollow(
@@ -2692,7 +2692,7 @@ enum PendingMovesOutcome {
 }
 
 /// Recover any interrupted pre-swap staged-package version moves inside
-/// `directory` back into their `.zeron-update-*\package\beta\<version>` folder
+/// `directory` back into their `.zeren-update-*\package\beta\<version>` folder
 /// using a single pinned `(directory_h, stage_h)` handle pair per stage.
 ///
 /// - If `keep == Some(recorded)`, the executable swap already committed for the
@@ -2727,7 +2727,7 @@ fn recover_or_preserve_pending_staged_moves(
         let Some(stage_name) = name.to_str() else {
             continue;
         };
-        if !stage_name.starts_with(".zeron-update-") {
+        if !stage_name.starts_with(".zeren-update-") {
             continue;
         }
         let stage_h = match win_nofollow_rename::open_child_real_dir_nofollow(
@@ -3016,9 +3016,9 @@ pub async fn stage(
     let file = artifact(&manifest.version);
     let expected = expected_checksum(manifest, &file)?;
     let temporary = tempfile::Builder::new()
-        .prefix(".zeron-update-")
+        .prefix(".zeren-update-")
         .tempdir_in(directory)?;
-    let staged = temporary.path().join("zeron.exe");
+    let staged = temporary.path().join("zeren.exe");
     super::download_release_file(edge_url, manifest, &file, &staged).await?;
     std::fs::write(temporary.path().join("sha256"), expected)?;
     std::fs::write(temporary.path().join("version"), &manifest.version)?;
@@ -3041,13 +3041,13 @@ pub enum Completion {
 
 pub fn incomplete_install(exe: &Path, version: &str) -> Option<PathBuf> {
     let directory = install_directory_for(exe, Some(version))?;
-    (is_managed(&directory.join("zeron.exe"))
+    (is_managed(&directory.join("zeren.exe"))
         && !files_complete(&version_files(&directory, version)))
     .then_some(directory)
 }
 
 /// The installation the executable at `exe` belongs to: its folder, or, for a
-/// verified new version on trial (started from `.zeron-update-*` inside the
+/// verified new version on trial (started from `.zeren-update-*` inside the
 /// installation it's going to become), [`super::INSTALLED_AT_ENV`].
 pub fn install_directory(exe: &Path) -> Option<PathBuf> {
     install_directory_for(exe, None)
@@ -3224,11 +3224,11 @@ pub async fn complete_install(
         })?;
     let latest = manifest.version.trim().to_owned();
     if latest != version && !super::version_newer(&latest, version) {
-        bail!("the release feed offers Zeron {latest}, which is older than this Zeron {version}");
+        bail!("the release feed offers Zeren {latest}, which is older than this Zeren {version}");
     }
     let base = manifest.channel.base(&super::release_base(edge_url)?);
     let staged = stage_package(&base, &manifest, directory).await?;
-    let installed = directory.join("zeron.exe");
+    let installed = directory.join("zeren.exe");
     let is_installed = std::env::current_exe()
         .and_then(|exe| Ok(exe.canonicalize()? == installed.canonicalize()?))
         .unwrap_or(false);
@@ -3236,7 +3236,7 @@ pub async fn complete_install(
         if let Some(stage) = staged.parent() {
             let _ = std::fs::remove_dir_all(stage);
         }
-        bail!("the release feed has moved on to Zeron {latest}; this Zeron {version} can't be completed from it");
+        bail!("the release feed has moved on to Zeren {latest}; this Zeren {version} can't be completed from it");
     }
     if latest == version {
         install_and_verify_staged_version_files_and_cleanup(&staged, directory, version)?;
@@ -3246,7 +3246,7 @@ pub async fn complete_install(
     Ok(Completion::Updated(latest))
 }
 
-const GITHUB_LATEST: &str = "https://github.com/zeronsh/zeron/releases/latest/download";
+const GITHUB_LATEST: &str = "https://github.com/femboypuppy/zeren/releases/latest/download";
 const EDGE_FEED: &str = "https://zeron.sh/releases";
 
 async fn pinned_release(edge_url: &str, version: &str) -> Option<(String, super::Manifest)> {
@@ -3297,7 +3297,7 @@ fn lock_completion_blocking(directory: &Path, wait: std::time::Duration) -> anyh
         }
         ensure!(
             std::time::Instant::now() < deadline,
-            "another start of Zeron is completing this installation; try again in a moment"
+            "another start of Zeren is completing this installation; try again in a moment"
         );
         std::thread::sleep(std::time::Duration::from_millis(250));
     }
@@ -3373,7 +3373,7 @@ fn verify_staged_exe_in_handle_read_locked_strict(
 
 /// Verified stage ready for [`install_version_files_and_swap_verified`],
 /// keeping both the pinned installation `directory_h` handle AND the
-/// SHA-256-verified `zeron.exe` file handle open with `FILE_SHARE_READ` ONLY
+/// SHA-256-verified `zeren.exe` file handle open with `FILE_SHARE_READ` ONLY
 /// so neither the executable nor its parent staging directory can be modified,
 /// deleted, or swapped before the handle-based copy and rename complete.
 struct VerifiedStageApply {
@@ -3385,8 +3385,8 @@ struct VerifiedStageApply {
 }
 
 /// Open `(directory_h, stage_h)` ONCE up front, open and SHA-256-verify
-/// `zeron.exe` strictly through `stage_h` with `FILE_SHARE_READ` ONLY (denying
-/// write and delete/rename access to `zeron.exe` and preventing renames of
+/// `zeren.exe` strictly through `stage_h` with `FILE_SHARE_READ` ONLY (denying
+/// write and delete/rename access to `zeren.exe` and preventing renames of
 /// `stage_dir`, `directory`, and their ancestors), verify path identities
 /// before `probe`, complete any pending `MOVED_VERSION_FILES` recovery through
 /// the EXACT SAME handle pair, validate the stage, and return the live
@@ -3404,8 +3404,8 @@ where
     ensure!(
         staged
             .file_name()
-            .is_some_and(|name| name.eq_ignore_ascii_case("zeron.exe")),
-        "staged update must be zeron.exe"
+            .is_some_and(|name| name.eq_ignore_ascii_case("zeren.exe")),
+        "staged update must be zeren.exe"
     );
     let (directory_h, stage_h) = win_nofollow_rename::open_stage_handles(staged, directory)
         .with_context(|| format!("opening staged update handles in {}", directory.display()))?;
@@ -3440,7 +3440,7 @@ where
     ensure!(
         win_nofollow_rename::path_dir_file_id_nofollow(directory).ok() == Some(directory_id)
             && win_nofollow_rename::path_dir_file_id_nofollow(stage_dir).ok() == Some(stage_id)
-            && win_nofollow_rename::child_file_id_nofollow(stage_h.as_handle(), "zeron.exe").ok()
+            && win_nofollow_rename::child_file_id_nofollow(stage_h.as_handle(), "zeren.exe").ok()
                 == Some(verified.file_id),
         "staged update changed during version probe"
     );
@@ -3459,7 +3459,7 @@ where
     ensure!(
         win_nofollow_rename::path_dir_file_id_nofollow(directory).ok() == Some(directory_id)
             && win_nofollow_rename::path_dir_file_id_nofollow(stage_dir).ok() == Some(stage_id)
-            && win_nofollow_rename::child_file_id_nofollow(stage_h.as_handle(), "zeron.exe").ok()
+            && win_nofollow_rename::child_file_id_nofollow(stage_h.as_handle(), "zeren.exe").ok()
                 == Some(verified.file_id),
         "staged update changed during validation"
     );
@@ -3476,7 +3476,7 @@ where
 /// [`apply`], the completion lock held already.
 fn apply_locked(staged: &Path, directory: &Path, relaunch: bool) -> anyhow::Result<()> {
     use std::os::windows::io::AsHandle as _;
-    let installed = directory.join("zeron.exe");
+    let installed = directory.join("zeren.exe");
     ensure!(
         std::env::current_exe()?.canonicalize()? == installed.canonicalize()?,
         "update must run from its installation"
@@ -3491,10 +3491,10 @@ fn apply_locked(staged: &Path, directory: &Path, relaunch: bool) -> anyhow::Resu
     recover_from_backup(&installed)?;
     let packaged_update = verified.stage_kind == super::WindowsStageKind::Packaged;
     let version = verified.version.clone();
-    // Settle any outstanding sibling stage BEFORE replacing `zeron.exe` (even
+    // Settle any outstanding sibling stage BEFORE replacing `zeren.exe` (even
     // for non-packaged single-exe swaps that skip `install_version_files`) so
     // an older committed stage's `SWAP_TARGET_EXE_FILE` is settled while the
-    // current `zeron.exe` still matches it.
+    // current `zeren.exe` still matches it.
     settle_other_pending_stages_before_install(
         directory,
         staged.parent(),
@@ -3505,7 +3505,7 @@ fn apply_locked(staged: &Path, directory: &Path, relaunch: bool) -> anyhow::Resu
         staged,
         directory,
         verified.directory_h.as_handle(),
-        "zeron.exe",
+        "zeren.exe",
         &version,
         packaged_update,
         &mut verified.exe_file,
@@ -3562,10 +3562,10 @@ fn cleanup_applied_stage_files(staged: &Path) {
 }
 
 pub(super) fn commit_trial(incoming: &Path, directory: &Path, version: &str) -> anyhow::Result<()> {
-    // Cache `InstallKind::WindowsPortable` while `.zeron-update-*\version`
+    // Cache `InstallKind::WindowsPortable` while `.zeren-update-*\version`
     // still exists on disk (before `tidy` removes the staging folder).
     let _ = super::detect_install();
-    let installed = directory.join("zeron.exe");
+    let installed = directory.join("zeren.exe");
     recover_from_backup(&installed)?;
     settle_other_pending_stages_before_install(
         directory,
@@ -3985,7 +3985,7 @@ mod tests {
     }
 
     fn staged_with(dir: &Path, bytes: &[u8]) -> PathBuf {
-        let staged = dir.join("zeron.exe");
+        let staged = dir.join("zeren.exe");
         std::fs::write(&staged, bytes).unwrap();
         std::fs::write(dir.join("sha256"), format!("{:x}", Sha256::digest(bytes))).unwrap();
         staged
@@ -4016,7 +4016,7 @@ mod tests {
             HKEY, HKEY_CURRENT_USER, KEY_ALL_ACCESS, REG_OPTION_VOLATILE, REG_SZ, RegCloseKey,
             RegCreateKeyExW, RegDeleteTreeW, RegDeleteValueW, RegSetValueExW,
         };
-        let subkey = format!(r"Software\zeron-test-uninstall-{}", std::process::id());
+        let subkey = format!(r"Software\zeren-test-uninstall-{}", std::process::id());
         let path = wide(&subkey);
         let mut key: HKEY = std::ptr::null_mut();
         let made = unsafe {
@@ -4053,11 +4053,11 @@ mod tests {
     #[test]
     fn portable_install_requires_explicit_configuration() {
         let dir = tempfile::tempdir().unwrap();
-        let exe = dir.path().join("zeron.exe");
+        let exe = dir.path().join("zeren.exe");
         assert!(!is_managed(&exe));
         std::fs::write(dir.path().join(CONFIG), "{}").unwrap();
         assert!(is_managed(&exe));
-        assert!(is_managed(&dir.path().join("Zeron.EXE")));
+        assert!(is_managed(&dir.path().join("Zeren.EXE")));
         assert!(!is_managed(&dir.path().join("another.exe")));
     }
 
@@ -4076,7 +4076,7 @@ mod tests {
         let old = install.path().join(BETA).join("0.2.137-beta.1");
         std::fs::create_dir_all(old.join("ui")).unwrap();
         let stage = tempfile::tempdir().unwrap();
-        let staged = stage.path().join("zeron.exe");
+        let staged = stage.path().join("zeren.exe");
         let incoming = stage.path().join(PACKAGE).join(BETA).join("0.2.137-beta.2");
         std::fs::create_dir_all(incoming.join("ui")).unwrap();
         std::fs::write(incoming.join("ui").join("app.luau"), "return {}").unwrap();
@@ -4088,7 +4088,7 @@ mod tests {
         assert!(!old.exists());
         assert!(new.is_dir());
         let plain = tempfile::tempdir().unwrap();
-        install_version_files(&plain.path().join("zeron.exe"), install.path(), "0.2.138").unwrap();
+        install_version_files(&plain.path().join("zeren.exe"), install.path(), "0.2.138").unwrap();
         remove_version_files(install.path(), None);
         assert!(!install.path().join(BETA).exists());
     }
@@ -4096,7 +4096,7 @@ mod tests {
     fn write_complete_version_files(dir: &Path) {
         std::fs::create_dir_all(dir.join("engine")).unwrap();
         std::fs::create_dir_all(dir.join("ui")).unwrap();
-        std::fs::write(dir.join("engine").join("zeron.exe"), "engine").unwrap();
+        std::fs::write(dir.join("engine").join("zeren.exe"), "engine").unwrap();
         for file in super::super::REQUIRED_UI_FILES {
             std::fs::write(dir.join("ui").join(file), "return {}").unwrap();
         }
@@ -4141,7 +4141,7 @@ mod tests {
         let beta = version_files(install.path(), "0.2.139-beta.6");
         std::fs::create_dir_all(beta.join("ui")).unwrap();
         let stage = tempfile::tempdir().unwrap();
-        let staged = stage.path().join("zeron.exe");
+        let staged = stage.path().join("zeren.exe");
         let incoming = stage.path().join(PACKAGE).join(BETA).join("0.2.139");
         write_complete_version_files(&incoming);
         install_version_files(&staged, install.path(), "0.2.139").unwrap();
@@ -4163,7 +4163,7 @@ mod tests {
         std::fs::create_dir_all(running.join("engine")).unwrap();
         std::fs::create_dir_all(running.join("ui")).unwrap();
         std::fs::write(running.join("ui").join("app.luau"), "return {}").unwrap();
-        let engine = running.join("engine").join("zeron.exe");
+        let engine = running.join("engine").join("zeren.exe");
         std::fs::write(&engine, "").unwrap();
         let lock = NoDeleteHandle::open(&engine);
         remove_version_files(install.path(), Some("0.2.139"));
@@ -4188,7 +4188,7 @@ mod tests {
     #[test]
     fn only_a_managed_install_without_its_files_is_incomplete() {
         let install = tempfile::tempdir().unwrap();
-        let exe = install.path().join("zeron.exe");
+        let exe = install.path().join("zeren.exe");
         assert_eq!(incomplete_install(&exe, "0.2.139"), None);
         std::fs::write(install.path().join(CONFIG), "{}").unwrap();
         assert_eq!(incomplete_install(&exe, "0.2.139").as_deref(), Some(install.path()));
@@ -4198,7 +4198,7 @@ mod tests {
         std::fs::create_dir_all(files.join("ui")).unwrap();
         assert!(incomplete_install(&exe, "0.2.139").is_some());
         std::fs::create_dir_all(files.join("engine")).unwrap();
-        std::fs::write(files.join("engine").join("zeron.exe"), "engine").unwrap();
+        std::fs::write(files.join("engine").join("zeren.exe"), "engine").unwrap();
         assert!(incomplete_install(&exe, "0.2.139").is_some());
         std::fs::write(files.join("ui").join("app.luau"), "return {}").unwrap();
         assert!(incomplete_install(&exe, "0.2.139").is_some(), "missing intro.luau and built-ins");
@@ -4224,16 +4224,16 @@ mod tests {
     fn same_version_repair_replaces_partial_install_missing_intro_luau() {
         let install = tempfile::tempdir().unwrap();
         std::fs::write(install.path().join(CONFIG), "{}").unwrap();
-        let exe = install.path().join("zeron.exe");
+        let exe = install.path().join("zeren.exe");
         let damaged = version_files(install.path(), "0.3.23");
         std::fs::create_dir_all(damaged.join("engine")).unwrap();
         std::fs::create_dir_all(damaged.join("ui")).unwrap();
-        std::fs::write(damaged.join("engine").join("zeron.exe"), "").unwrap();
+        std::fs::write(damaged.join("engine").join("zeren.exe"), "").unwrap();
         std::fs::write(damaged.join("ui").join("app.luau"), "return {}").unwrap();
         assert!(incomplete_install(&exe, "0.3.23").is_some());
 
         let stage = tempfile::tempdir().unwrap();
-        let staged = stage.path().join("zeron.exe");
+        let staged = stage.path().join("zeren.exe");
         let incoming = stage.path().join(PACKAGE).join(BETA).join("0.3.23");
         write_complete_version_files(&incoming);
         install_version_files(&staged, install.path(), "0.3.23").unwrap();
@@ -4242,51 +4242,51 @@ mod tests {
         assert!(damaged.join("ui").join("intro.luau").is_file());
         assert!(damaged.join("plugins-builtin").join("git").join("init.luau").is_file());
 
-        // An existing target folder with a zero-byte OR mismatched `engine\zeron.exe`
+        // An existing target folder with a zero-byte OR mismatched `engine\zeren.exe`
         // (even with a valid `package-manifest.json` and matching UI/built-ins)
         // MUST be replaced by the incoming package rather than returning `KeptExisting`!
         let bad_engine_target = version_files(install.path(), "0.3.25");
         write_complete_version_files(&bad_engine_target);
-        std::fs::write(bad_engine_target.join("engine").join("zeron.exe"), b"").unwrap();
+        std::fs::write(bad_engine_target.join("engine").join("zeren.exe"), b"").unwrap();
         let stage2 = tempfile::tempdir().unwrap();
-        let staged2 = stage2.path().join("zeron.exe");
+        let staged2 = stage2.path().join("zeren.exe");
         let incoming2 = stage2.path().join(PACKAGE).join(BETA).join("0.3.25");
         write_complete_version_files(&incoming2);
-        std::fs::write(incoming2.join("engine").join("zeron.exe"), b"good-engine-bin").unwrap();
+        std::fs::write(incoming2.join("engine").join("zeren.exe"), b"good-engine-bin").unwrap();
         assert_eq!(
             install_version_files(&staged2, install.path(), "0.3.25").unwrap(),
             InstalledVersionFiles::MovedFromStage,
             "zero-byte installed engine must be replaced rather than KeptExisting"
         );
         assert_eq!(
-            std::fs::read(bad_engine_target.join("engine").join("zeron.exe")).unwrap(),
+            std::fs::read(bad_engine_target.join("engine").join("zeren.exe")).unwrap(),
             b"good-engine-bin"
         );
 
         // Non-empty but corrupted/different installed engine must also be replaced.
-        std::fs::write(bad_engine_target.join("engine").join("zeron.exe"), b"corrupt-engine").unwrap();
+        std::fs::write(bad_engine_target.join("engine").join("zeren.exe"), b"corrupt-engine").unwrap();
         let stage3 = tempfile::tempdir().unwrap();
-        let staged3 = stage3.path().join("zeron.exe");
+        let staged3 = stage3.path().join("zeren.exe");
         let incoming3 = stage3.path().join(PACKAGE).join(BETA).join("0.3.25");
         write_complete_version_files(&incoming3);
-        std::fs::write(incoming3.join("engine").join("zeron.exe"), b"good-engine-bin").unwrap();
+        std::fs::write(incoming3.join("engine").join("zeren.exe"), b"good-engine-bin").unwrap();
         assert_eq!(
             install_version_files(&staged3, install.path(), "0.3.25").unwrap(),
             InstalledVersionFiles::MovedFromStage,
             "mismatched installed engine must be replaced rather than KeptExisting"
         );
         assert_eq!(
-            std::fs::read(bad_engine_target.join("engine").join("zeron.exe")).unwrap(),
+            std::fs::read(bad_engine_target.join("engine").join("zeren.exe")).unwrap(),
             b"good-engine-bin"
         );
 
         // When the installed engine matches byte-for-byte and all resources are
         // complete, `KeptExisting` leaves a potentially running engine untouched.
         let stage4 = tempfile::tempdir().unwrap();
-        let staged4 = stage4.path().join("zeron.exe");
+        let staged4 = stage4.path().join("zeren.exe");
         let incoming4 = stage4.path().join(PACKAGE).join(BETA).join("0.3.25");
         write_complete_version_files(&incoming4);
-        std::fs::write(incoming4.join("engine").join("zeron.exe"), b"good-engine-bin").unwrap();
+        std::fs::write(incoming4.join("engine").join("zeren.exe"), b"good-engine-bin").unwrap();
         assert_eq!(
             install_version_files(&staged4, install.path(), "0.3.25").unwrap(),
             InstalledVersionFiles::KeptExisting
@@ -4300,10 +4300,10 @@ mod tests {
             "zero-byte ui/app.luau must be flagged incomplete on startup"
         );
         let stage5 = tempfile::tempdir().unwrap();
-        let staged5 = stage5.path().join("zeron.exe");
+        let staged5 = stage5.path().join("zeren.exe");
         let incoming5 = stage5.path().join(PACKAGE).join(BETA).join("0.3.25");
         write_complete_version_files(&incoming5);
-        std::fs::write(incoming5.join("engine").join("zeron.exe"), b"good-engine-bin").unwrap();
+        std::fs::write(incoming5.join("engine").join("zeren.exe"), b"good-engine-bin").unwrap();
         assert_eq!(
             install_version_files(&staged5, install.path(), "0.3.25").unwrap(),
             InstalledVersionFiles::MovedFromStage,
@@ -4319,10 +4319,10 @@ mod tests {
         std::fs::write(bad_engine_target.join("ui").join("app.luau"), "return { stale = true }")
             .unwrap();
         let stage6 = tempfile::tempdir().unwrap();
-        let staged6 = stage6.path().join("zeron.exe");
+        let staged6 = stage6.path().join("zeren.exe");
         let incoming6 = stage6.path().join(PACKAGE).join(BETA).join("0.3.25");
         write_complete_version_files(&incoming6);
-        std::fs::write(incoming6.join("engine").join("zeron.exe"), b"good-engine-bin").unwrap();
+        std::fs::write(incoming6.join("engine").join("zeren.exe"), b"good-engine-bin").unwrap();
         assert_eq!(
             install_version_files(&staged6, install.path(), "0.3.25").unwrap(),
             InstalledVersionFiles::MovedFromStage,
@@ -4337,15 +4337,15 @@ mod tests {
         // `install_version_files` WITHOUT deleting the healthy existing target!
         use std::os::windows::fs::OpenOptionsExt as _;
         let stage7 = tempfile::tempdir().unwrap();
-        let staged7 = stage7.path().join("zeron.exe");
+        let staged7 = stage7.path().join("zeren.exe");
         let incoming7 = stage7.path().join(PACKAGE).join(BETA).join("0.3.25");
         write_complete_version_files(&incoming7);
-        std::fs::write(incoming7.join("engine").join("zeron.exe"), b"good-engine-bin").unwrap();
+        std::fs::write(incoming7.join("engine").join("zeren.exe"), b"good-engine-bin").unwrap();
         let lock_incoming = std::fs::OpenOptions::new()
             .read(true)
             .write(true)
             .share_mode(0)
-            .open(incoming7.join("engine").join("zeron.exe"))
+            .open(incoming7.join("engine").join("zeren.exe"))
             .unwrap();
         assert!(
             install_version_files(&staged7, install.path(), "0.3.25").is_err(),
@@ -4362,7 +4362,7 @@ mod tests {
             .read(true)
             .write(true)
             .share_mode(0)
-            .open(bad_engine_target.join("engine").join("zeron.exe"))
+            .open(bad_engine_target.join("engine").join("zeren.exe"))
             .unwrap();
         assert!(
             install_version_files(&staged7, install.path(), "0.3.25").is_err(),
@@ -4379,7 +4379,7 @@ mod tests {
         // `target` is restored from its move-aside backup instead of being deleted!
         std::fs::write(bad_engine_target.join("ui").join("app.luau"), "return { old = true }")
             .unwrap();
-        let incoming_no_delete = NoDeleteHandle::open(&incoming7.join("engine").join("zeron.exe"));
+        let incoming_no_delete = NoDeleteHandle::open(&incoming7.join("engine").join("zeren.exe"));
         assert!(
             install_version_files(&staged7, install.path(), "0.3.25").is_err(),
             "rename failure of locked incoming must return error"
@@ -4399,7 +4399,7 @@ mod tests {
     #[test]
     fn changed_staging_file_is_rejected() {
         let dir = tempfile::tempdir().unwrap();
-        let exe = dir.path().join("zeron.exe");
+        let exe = dir.path().join("zeren.exe");
         std::fs::write(&exe, b"original").unwrap();
         std::fs::write(
             dir.path().join("sha256"),
@@ -4415,7 +4415,7 @@ mod tests {
     fn failed_swap_after_old_image_moved_restores_the_installation() {
         use std::os::windows::io::AsHandle as _;
         let install = tempfile::tempdir().unwrap();
-        let installed = install.path().join("zeron.exe");
+        let installed = install.path().join("zeren.exe");
         std::fs::write(&installed, b"old image").unwrap();
         let stage = tempfile::tempdir().unwrap();
         let staged = staged_with(stage.path(), b"new image");
@@ -4432,7 +4432,7 @@ mod tests {
             &mut exe_file,
             expected.trim(),
             dir_h.as_handle(),
-            "zeron.exe",
+            "zeren.exe",
             |dst, _dir, _name| {
                 let incoming_path = win_nofollow_rename::handle_final_path(dst).unwrap();
                 assert!(
@@ -4490,7 +4490,7 @@ mod tests {
     #[test]
     fn corrupt_copy_is_rejected_before_the_installation_moves() {
         let install = tempfile::tempdir().unwrap();
-        let installed = install.path().join("zeron.exe");
+        let installed = install.path().join("zeren.exe");
         std::fs::write(&installed, b"old image").unwrap();
         let stage = tempfile::tempdir().unwrap();
         let staged = staged_with(stage.path(), b"new image");
@@ -4508,7 +4508,7 @@ mod tests {
     #[test]
     fn backup_recovers_a_missing_installation_and_clears_when_intact() {
         let install = tempfile::tempdir().unwrap();
-        let installed = install.path().join("zeron.exe");
+        let installed = install.path().join("zeren.exe");
         let backup = install.path().join(BACKUP);
         std::fs::write(&backup, b"survivor").unwrap();
 
@@ -4558,7 +4558,7 @@ mod tests {
                 .unwrap();
         });
         let dir = tempfile::tempdir().unwrap();
-        let installed = dir.path().join("zeron.exe");
+        let installed = dir.path().join("zeren.exe");
         std::fs::write(&installed, b"existing installation").unwrap();
         let manifest = super::super::Manifest {
             version: "1.2.3".into(),
@@ -4581,8 +4581,8 @@ mod tests {
     #[test]
     fn install_version_files_moves_only_requested_version_and_leaves_siblings_untouched() {
         let install = tempfile::tempdir().unwrap();
-        let stage = install.path().join(".zeron-update-sibling");
-        let staged_exe = stage.join("zeron.exe");
+        let stage = install.path().join(".zeren-update-sibling");
+        let staged_exe = stage.join("zeren.exe");
         std::fs::create_dir_all(stage.join(PACKAGE).join(BETA).join("0.3.24")).unwrap();
         std::fs::create_dir_all(stage.join(PACKAGE).join(BETA).join("0.3.23")).unwrap();
         std::fs::write(&staged_exe, b"new").unwrap();
@@ -4623,8 +4623,8 @@ mod tests {
         // `remove_version_files` without touching external targets.
         let blocked = tempfile::tempdir().unwrap();
         std::fs::write(blocked.path().join(BETA), b"not-a-dir").unwrap();
-        let stage2 = blocked.path().join(".zeron-update-blocked");
-        let staged_exe2 = stage2.join("zeron.exe");
+        let stage2 = blocked.path().join(".zeren-update-blocked");
+        let staged_exe2 = stage2.join("zeren.exe");
         std::fs::create_dir_all(stage2.join(PACKAGE).join(BETA).join("0.3.24")).unwrap();
         std::fs::write(&staged_exe2, b"new").unwrap();
         assert!(install_version_files(&staged_exe2, blocked.path(), "0.3.24").is_err());
@@ -4646,8 +4646,8 @@ mod tests {
             .status()
             .is_ok_and(|s| s.success())
         {
-            let stage3 = junc_install.path().join(".zeron-update-junc");
-            let staged_exe3 = stage3.join("zeron.exe");
+            let stage3 = junc_install.path().join(".zeren-update-junc");
+            let staged_exe3 = stage3.join("zeren.exe");
             std::fs::create_dir_all(stage3.join(PACKAGE).join(BETA).join("0.3.24")).unwrap();
             std::fs::write(&staged_exe3, b"new").unwrap();
             assert!(
@@ -4678,7 +4678,7 @@ mod tests {
     fn write_complete_windows_pkg_for_test(pkg: &Path, version: &str) {
         std::fs::create_dir_all(pkg.join("engine")).unwrap();
         std::fs::create_dir_all(pkg.join("ui")).unwrap();
-        std::fs::write(pkg.join("engine/zeron.exe"), b"engine").unwrap();
+        std::fs::write(pkg.join("engine/zeren.exe"), b"engine").unwrap();
         let mut ui = Vec::new();
         for f in super::super::REQUIRED_UI_FILES {
             std::fs::write(pkg.join("ui").join(f), b"return {}").unwrap();
@@ -4716,11 +4716,11 @@ mod tests {
     #[test]
     fn failed_swap_restores_staged_version_files_for_retry() {
         let install = tempfile::tempdir().unwrap();
-        let installed = install.path().join("zeron.exe");
+        let installed = install.path().join("zeren.exe");
         std::fs::write(&installed, b"old-0.3.23").unwrap();
 
-        let stage = install.path().join(".zeron-update-retry");
-        let staged_exe = stage.join("zeron.exe");
+        let stage = install.path().join(".zeren-update-retry");
+        let staged_exe = stage.join("zeren.exe");
         let staged_pkg = stage.join(PACKAGE).join(BETA).join("0.3.24");
         write_complete_windows_pkg_for_test(&staged_pkg, "0.3.24");
         std::fs::write(&staged_exe, b"new-0.3.24").unwrap();
@@ -4736,7 +4736,7 @@ mod tests {
         )
         .unwrap();
 
-        // Force `swap_into_place_from_handle` to fail when moving `zeron.exe`
+        // Force `swap_into_place_from_handle` to fail when moving `zeren.exe`
         // aside by holding a non-delete-sharing handle on `installed`.
         let lock = NoDeleteHandle::open(&installed);
 
@@ -4771,8 +4771,8 @@ mod tests {
         // after `install_version_files` moved `package\beta\0.3.25` into `<install>\beta\0.3.25`):
         // `recover_moved_staged_version_files` must restore the stage before validation so retry
         // succeeds once the lock clears.
-        let stage2 = install.path().join(".zeron-update-interrupted-rollback");
-        let staged_exe2 = stage2.join("zeron.exe");
+        let stage2 = install.path().join(".zeren-update-interrupted-rollback");
+        let staged_exe2 = stage2.join("zeren.exe");
         let staged_pkg2 = stage2.join(PACKAGE).join(BETA).join("0.3.25");
         write_complete_windows_pkg_for_test(&staged_pkg2, "0.3.25");
         std::fs::write(&staged_exe2, b"new-0.3.25").unwrap();
@@ -4843,8 +4843,8 @@ mod tests {
         // pending move when no intervening launch ran, preserves `<install>\beta\0.3.26`
         // if destination `package\beta` is missing during startup cleanup, and refuses
         // to move across an NTFS junction at `package` when `mklink /J` is available.
-        let stage3 = install.path().join(".zeron-update-direct-recover");
-        let staged_exe3 = stage3.join("zeron.exe");
+        let stage3 = install.path().join(".zeren-update-direct-recover");
+        let staged_exe3 = stage3.join("zeren.exe");
         let staged_pkg3 = stage3.join(PACKAGE).join(BETA).join("0.3.26");
         write_complete_windows_pkg_for_test(&staged_pkg3, "0.3.26");
         std::fs::write(&staged_exe3, b"new-0.3.26").unwrap();
@@ -4903,8 +4903,8 @@ mod tests {
         // cleanup for another newly committed version (`0.3.27`) still preserves a
         // blocked pending move (`0.3.26`) while deleting stale versions (`0.3.25`).
         let post_apply_install = tempfile::tempdir().unwrap();
-        let stage_a = post_apply_install.path().join(".zeron-update-a");
-        let stage_a_exe = stage_a.join("zeron.exe");
+        let stage_a = post_apply_install.path().join(".zeren-update-a");
+        let stage_a_exe = stage_a.join("zeren.exe");
         let stage_a_pkg = stage_a.join(PACKAGE).join(BETA).join("0.3.26");
         write_complete_windows_pkg_for_test(&stage_a_pkg, "0.3.26");
         std::fs::write(&stage_a_exe, b"new-0.3.26").unwrap();
@@ -4936,17 +4936,17 @@ mod tests {
         // preserve `<install>\beta\0.3.26` rather than relying on an unlocked
         // directory comparison that could race with concurrent writes.
         write_complete_windows_pkg_for_test(&stage_a_pkg, "0.3.26");
-        std::fs::write(stage_a_pkg.join("engine/zeron.exe"), b"").unwrap();
+        std::fs::write(stage_a_pkg.join("engine/zeren.exe"), b"").unwrap();
         cleanup_installation_directory(post_apply_install.path(), Some("0.3.27"));
         assert!(
             stage_a.join(MOVED_VERSION_FILES).is_file(),
-            "destination collision with truncated engine\\zeron.exe must keep MOVED_VERSION_FILES"
+            "destination collision with truncated engine\\zeren.exe must keep MOVED_VERSION_FILES"
         );
         assert_eq!(
-            std::fs::read(version_files(post_apply_install.path(), "0.3.26").join("engine/zeron.exe"))
+            std::fs::read(version_files(post_apply_install.path(), "0.3.26").join("engine/zeren.exe"))
                 .unwrap(),
             b"engine",
-            "destination collision with truncated engine\\zeron.exe must preserve the intact installed copy"
+            "destination collision with truncated engine\\zeren.exe must preserve the intact installed copy"
         );
         write_complete_windows_pkg_for_test(&stage_a_pkg, "0.3.26");
         cleanup_installation_directory(post_apply_install.path(), Some("0.3.27"));
@@ -4965,14 +4965,14 @@ mod tests {
         );
 
         // Verify read-locked apply-retry (`verify_probe_and_recover_stage`)
-        // prevents modifying, deleting, or renaming `zeron.exe` OR its parent
+        // prevents modifying, deleting, or renaming `zeren.exe` OR its parent
         // staging directory during `probe` AND carries the verified handle and
         // digest directly into `install_version_files_and_swap_verified`.
         let swap_install = tempfile::tempdir().unwrap();
-        let swap_installed_exe = swap_install.path().join("zeron.exe");
+        let swap_installed_exe = swap_install.path().join("zeren.exe");
         std::fs::write(&swap_installed_exe, b"old-0.3.23").unwrap();
-        let stage_orig = swap_install.path().join(".zeron-update-swap");
-        let stage_orig_exe = stage_orig.join("zeron.exe");
+        let stage_orig = swap_install.path().join(".zeren-update-swap");
+        let stage_orig_exe = stage_orig.join("zeren.exe");
         std::fs::create_dir_all(stage_orig.join(PACKAGE).join(BETA)).unwrap();
         std::fs::write(&stage_orig_exe, b"exe-0.3.28").unwrap();
         std::fs::write(
@@ -4988,8 +4988,8 @@ mod tests {
         .unwrap();
         std::fs::write(stage_orig.join(MOVED_VERSION_FILES), "0.3.28").unwrap();
         write_complete_windows_pkg_for_test(&version_files(swap_install.path(), "0.3.28"), "0.3.28");
-        let exe_aside = stage_orig.join("zeron.exe.aside");
-        let dir_aside = swap_install.path().join(".zeron-update-aside");
+        let exe_aside = stage_orig.join("zeren.exe.aside");
+        let dir_aside = swap_install.path().join(".zeren-update-aside");
         let mut verified = verify_probe_and_recover_stage(
             &stage_orig_exe,
             swap_install.path(),
@@ -5002,11 +5002,11 @@ mod tests {
                         .write(true)
                         .open(&stage_orig_exe)
                         .is_err(),
-                    "staged zeron.exe must not be writable during version probe"
+                    "staged zeren.exe must not be writable during version probe"
                 );
                 assert!(
                     std::fs::rename(&stage_orig_exe, &exe_aside).is_err(),
-                    "staged zeron.exe must not be renameable during version probe"
+                    "staged zeren.exe must not be renameable during version probe"
                 );
                 assert!(
                     std::fs::rename(&stage_orig, &dir_aside).is_err(),
@@ -5032,7 +5032,7 @@ mod tests {
                 &stage_orig_exe,
                 swap_install.path(),
                 verified.directory_h.as_handle(),
-                "zeron.exe",
+                "zeren.exe",
                 &verified.version,
                 true,
                 &mut verified.exe_file,
@@ -5046,8 +5046,8 @@ mod tests {
 
         // Junction test: replacing `stage\package` with a junction must cause
         // `recover_moved_staged_version_files` to fail without moving files.
-        let junc_stage = install.path().join(".zeron-update-junc-recover");
-        let junc_exe = junc_stage.join("zeron.exe");
+        let junc_stage = install.path().join(".zeren-update-junc-recover");
+        let junc_exe = junc_stage.join("zeren.exe");
         let junc_outside = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(junc_outside.path().join(BETA)).unwrap();
         std::fs::create_dir_all(&junc_stage).unwrap();
@@ -5086,8 +5086,8 @@ mod tests {
         write_complete_version_files(&target);
         std::fs::write(target.join("ui/app.luau"), "return { v = 'old' }").unwrap();
 
-        let stage = install.path().join(".zeron-update-late-lock");
-        let staged_exe = stage.join("zeron.exe");
+        let stage = install.path().join(".zeren-update-late-lock");
+        let staged_exe = stage.join("zeren.exe");
         let incoming = stage.join(PACKAGE).join(BETA).join("0.3.29");
         write_complete_version_files(&incoming);
         std::fs::write(incoming.join("ui/z_late.luau"), "return { late = 1 }").unwrap();
@@ -5113,14 +5113,14 @@ mod tests {
         //    restoring the ORIGINAL `target` if exe swap fails AND cleaning up
         //    the backup only after swap commits!
         let swap_install = tempfile::tempdir().unwrap();
-        let installed_exe = swap_install.path().join("zeron.exe");
+        let installed_exe = swap_install.path().join("zeren.exe");
         std::fs::write(&installed_exe, b"old-exe").unwrap();
         let orig_target = version_files(swap_install.path(), "0.3.30");
         write_complete_version_files(&orig_target);
         std::fs::write(orig_target.join("ui/app.luau"), "return { orig = true }").unwrap();
 
-        let swap_stage = swap_install.path().join(".zeron-update-backup-swap");
-        let swap_staged_exe = swap_stage.join("zeron.exe");
+        let swap_stage = swap_install.path().join(".zeren-update-backup-swap");
+        let swap_staged_exe = swap_stage.join("zeren.exe");
         let swap_incoming = swap_stage.join(PACKAGE).join(BETA).join("0.3.30");
         write_complete_version_files(&swap_incoming);
         std::fs::write(swap_incoming.join("ui/app.luau"), "return { updated = true }").unwrap();
@@ -5222,8 +5222,8 @@ mod tests {
         write_complete_windows_pkg_for_test(&target1, app_ver);
         std::fs::write(target1.join("ui/app.luau"), "return { state = 'orig' }").unwrap();
 
-        let stage1 = install1.path().join(".zeron-update-samever-startup");
-        let staged_exe1 = stage1.join("zeron.exe");
+        let stage1 = install1.path().join(".zeren-update-samever-startup");
+        let staged_exe1 = stage1.join("zeren.exe");
         let incoming1 = stage1.join(PACKAGE).join(BETA).join(app_ver);
         write_complete_windows_pkg_for_test(&incoming1, app_ver);
         std::fs::write(incoming1.join("ui/app.luau"), "return { state = 'new' }").unwrap();
@@ -5327,11 +5327,11 @@ mod tests {
         write_complete_windows_pkg_for_test(&target2, app_ver);
         std::fs::write(target2.join("ui/app.luau"), "return { keep = 'original' }").unwrap();
 
-        let stage2 = install2.path().join(".zeron-update-locked-rollback");
-        let staged_exe2 = stage2.join("zeron.exe");
+        let stage2 = install2.path().join(".zeren-update-locked-rollback");
+        let staged_exe2 = stage2.join("zeren.exe");
         let incoming2 = stage2.join(PACKAGE).join(BETA).join(app_ver);
         // Incomplete incoming package (missing required files -> `files_complete` fails!),
-        // with a valid `zeron.exe` + `sha256` + `version` like `stage_package` produces.
+        // with a valid `zeren.exe` + `sha256` + `version` like `stage_package` produces.
         std::fs::create_dir_all(incoming2.join("ui")).unwrap();
         std::fs::write(incoming2.join("ui/app.luau"), "return { broken = true }").unwrap();
         std::fs::write(&staged_exe2, b"repair-exe").unwrap();
@@ -5369,8 +5369,8 @@ mod tests {
         //     must record `MOVED_BACK_VERSION_FILES`, retain the stage
         //     directory, and once the lock drops BOTH startup cleanup AND apply
         //     retry must clear all markers without `DestinationAlreadyExists`!
-        let stage3 = install2.path().join(".zeron-update-locked-marker");
-        let staged_exe3 = stage3.join("zeron.exe");
+        let stage3 = install2.path().join(".zeren-update-locked-marker");
+        let staged_exe3 = stage3.join("zeren.exe");
         let incoming3 = stage3.join(PACKAGE).join(BETA).join(app_ver);
         std::fs::create_dir_all(incoming3.join("ui")).unwrap();
         std::fs::write(incoming3.join("ui/app.luau"), "return { broken = true }").unwrap();
@@ -5441,8 +5441,8 @@ mod tests {
         //     startup cleanup preserves the journaled `.replacing-*` backup
         //     while the lock is held, and once the lock clears startup cleanup
         //     rolls back incoming and restores the original `beta\<app_ver>`!
-        let stage4 = install2.path().join(".zeron-update-locked-target");
-        let staged_exe4 = stage4.join("zeron.exe");
+        let stage4 = install2.path().join(".zeren-update-locked-target");
+        let staged_exe4 = stage4.join("zeren.exe");
         let incoming4 = stage4.join(PACKAGE).join(BETA).join(app_ver);
         std::fs::create_dir_all(incoming4.join("ui")).unwrap();
         std::fs::write(incoming4.join("ui/app.luau"), "return { broken = 4 }").unwrap();
@@ -5508,8 +5508,8 @@ mod tests {
         write_complete_windows_pkg_for_test(&target1, app_ver);
         std::fs::write(target1.join("ui/app.luau"), "return { v = 'orig-1' }").unwrap();
 
-        let stage1 = install1.path().join(".zeron-update-r25-commit-err");
-        let staged_exe1 = stage1.join("zeron.exe");
+        let stage1 = install1.path().join(".zeren-update-r25-commit-err");
+        let staged_exe1 = stage1.join("zeren.exe");
         let incoming1 = stage1.join(PACKAGE).join(BETA).join(app_ver);
         write_complete_windows_pkg_for_test(&incoming1, app_ver);
         std::fs::write(incoming1.join("ui/app.luau"), "return { v = 'new-1' }").unwrap();
@@ -5579,7 +5579,7 @@ mod tests {
         assert!(!stage1.exists());
 
         // 2. Finding #7 (same-version post-swap / pre-commit-marker crash):
-        //    Test BOTH distinct bytes AND identical bytes for `zeron.exe`, and
+        //    Test BOTH distinct bytes AND identical bytes for `zeren.exe`, and
         //    BOTH startup cleanup AND `apply` retry recovery paths!
         for (idx, (old_exe_bytes, new_exe_bytes, via_apply_retry)) in [
             (&b"old-exe-v1"[..], &b"new-exe-v2"[..], false),
@@ -5590,14 +5590,14 @@ mod tests {
         .enumerate()
         {
             let install = tempfile::tempdir().unwrap();
-            let installed_exe = install.path().join("zeron.exe");
+            let installed_exe = install.path().join("zeren.exe");
             std::fs::write(&installed_exe, old_exe_bytes).unwrap();
             let target = version_files(install.path(), app_ver);
             write_complete_windows_pkg_for_test(&target, app_ver);
             std::fs::write(target.join("ui/app.luau"), "return { build = 'old' }").unwrap();
 
-            let stage = install.path().join(format!(".zeron-update-r25-postswap-{idx}"));
-            let staged_exe = stage.join("zeron.exe");
+            let stage = install.path().join(format!(".zeren-update-r25-postswap-{idx}"));
+            let staged_exe = stage.join("zeren.exe");
             let incoming = stage.join(PACKAGE).join(BETA).join(app_ver);
             write_complete_windows_pkg_for_test(&incoming, app_ver);
             std::fs::write(incoming.join("ui/app.luau"), "return { build = 'new' }").unwrap();
@@ -5624,7 +5624,7 @@ mod tests {
                 &staged_exe,
                 install.path(),
                 directory_h.as_handle(),
-                "zeron.exe",
+                "zeren.exe",
                 app_ver,
                 true,
                 &mut verified.file,
@@ -5683,8 +5683,8 @@ mod tests {
         write_complete_windows_pkg_for_test(&target3, app_ver);
         std::fs::write(target3.join("ui/app.luau"), "return { apply_retry = 'orig' }").unwrap();
 
-        let stage3 = install3.path().join(".zeron-update-r25-apply-moved-back");
-        let staged_exe3 = stage3.join("zeron.exe");
+        let stage3 = install3.path().join(".zeren-update-r25-apply-moved-back");
+        let staged_exe3 = stage3.join("zeren.exe");
         let incoming3 = stage3.join(PACKAGE).join(BETA).join(app_ver);
         write_complete_windows_pkg_for_test(&incoming3, app_ver);
         std::fs::write(incoming3.join("ui/app.luau"), "return { apply_retry = 'new' }").unwrap();
@@ -5747,24 +5747,24 @@ mod tests {
         let app_ver = super::super::app_version();
 
         // 1. Finding #1 (P1): Stage A performs a same-version replacement and
-        //    swaps `zeron.exe`, then its `COMMITTED_VERSION_FILES` write fails
+        //    swaps `zeren.exe`, then its `COMMITTED_VERSION_FILES` write fails
         //    (leaving A's `MOVED_VERSION_FILES`, `REPLACED_VERSION_FILES_BACKUP`,
         //    and `SWAP_TARGET_EXE_FILE` on disk). Stage B then installs a NEWER
         //    build of the SAME version with DIFFERENT resources and runs
         //    post-apply `cleanup_installation_directory`.
-        //    Stage B MUST settle Stage A while live `zeron.exe` still matches
+        //    Stage B MUST settle Stage A while live `zeren.exe` still matches
         //    Stage A's `WinFileId`, so Stage B's post-apply cleanup NEVER moves
         //    Stage B's live resources into Stage A or restores Stage A's old
         //    backup under Stage B's executable!
         let install = tempfile::tempdir().unwrap();
-        let installed_exe = install.path().join("zeron.exe");
+        let installed_exe = install.path().join("zeren.exe");
         std::fs::write(&installed_exe, b"orig-exe-v0").unwrap();
         let target = version_files(install.path(), app_ver);
         write_complete_windows_pkg_for_test(&target, app_ver);
         std::fs::write(target.join("ui/app.luau"), "return { build = 'orig-v0' }").unwrap();
 
-        let stage_a = install.path().join(".zeron-update-r26-stage-a");
-        let staged_exe_a = stage_a.join("zeron.exe");
+        let stage_a = install.path().join(".zeren-update-r26-stage-a");
+        let staged_exe_a = stage_a.join("zeren.exe");
         let incoming_a = stage_a.join(PACKAGE).join(BETA).join(app_ver);
         write_complete_windows_pkg_for_test(&incoming_a, app_ver);
         std::fs::write(incoming_a.join("ui/app.luau"), "return { build = 'stage-a' }").unwrap();
@@ -5792,7 +5792,7 @@ mod tests {
             &staged_exe_a,
             install.path(),
             dir_h_a.as_handle(),
-            "zeron.exe",
+            "zeren.exe",
             app_ver,
             true,
             &mut verified_a.file,
@@ -5819,8 +5819,8 @@ mod tests {
 
         // Now Stage B installs a newer build of the SAME version with DIFFERENT
         // resources and a different executable.
-        let stage_b = install.path().join(".zeron-update-r26-stage-b");
-        let staged_exe_b = stage_b.join("zeron.exe");
+        let stage_b = install.path().join(".zeren-update-r26-stage-b");
+        let staged_exe_b = stage_b.join("zeren.exe");
         let incoming_b = stage_b.join(PACKAGE).join(BETA).join(app_ver);
         write_complete_windows_pkg_for_test(&incoming_b, app_ver);
         std::fs::write(incoming_b.join("ui/app.luau"), "return { build = 'stage-b' }").unwrap();
@@ -5877,8 +5877,8 @@ mod tests {
         write_complete_windows_pkg_for_test(&target2, app_ver);
         std::fs::write(target2.join("ui/app.luau"), "return { state = 'orig-2' }").unwrap();
 
-        let stage2 = install2.path().join(".zeron-update-r26-post-publish-flush");
-        let staged_exe2 = stage2.join("zeron.exe");
+        let stage2 = install2.path().join(".zeren-update-r26-post-publish-flush");
+        let staged_exe2 = stage2.join("zeren.exe");
         let incoming2 = stage2.join(PACKAGE).join(BETA).join(app_ver);
         write_complete_windows_pkg_for_test(&incoming2, app_ver);
         std::fs::write(incoming2.join("ui/app.luau"), "return { state = 'new-2' }").unwrap();
@@ -5937,8 +5937,8 @@ mod tests {
         let target3 = version_files(install3.path(), app_ver);
         write_complete_windows_pkg_for_test(&target3, app_ver);
         std::fs::write(target3.join("ui/app.luau"), "return { state = 'only-backup' }").unwrap();
-        let stage3 = install3.path().join(".zeron-update-r26-missing-target");
-        let staged_exe3 = stage3.join("zeron.exe");
+        let stage3 = install3.path().join(".zeren-update-r26-missing-target");
+        let staged_exe3 = stage3.join("zeren.exe");
         let incoming3 = stage3.join(PACKAGE).join(BETA).join(app_ver);
         write_complete_windows_pkg_for_test(&incoming3, app_ver);
         std::fs::write(incoming3.join("ui/app.luau"), "return { state = 'staged-3' }").unwrap();

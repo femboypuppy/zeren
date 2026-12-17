@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use zgx_script::{ScriptHost, testing::TestApp};
 
 fn ui() -> PathBuf {
-    std::env::var_os("ZERON_ZGX_TEST_UI").map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui"), PathBuf::from)
+    std::env::var_os("ZEREN_ZGX_TEST_UI").map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui"), PathBuf::from)
 }
 
 fn launch(storage: &Path) -> TestApp {

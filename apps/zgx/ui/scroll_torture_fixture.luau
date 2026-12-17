@@ -1,5 +1,5 @@
 -- Scroll & 100-tool torture + soak fixture for repeatable 120 Hz scroll benchmarking.
--- Mounts the real Zeron shell (frosted glass, sidebar, transcript, activity groups,
+-- Mounts the real Zeren shell (frosted glass, sidebar, transcript, activity groups,
 -- expanded/collapsed ToolDetail cards, markdown/code/tables, composer) with deterministic
 -- chats and commands driven over `--inspect`.
 
@@ -8,7 +8,7 @@ ui.theme.strict("warn")
 local ds = require("@ds")
 ds.setup()
 ui.theme.follow_system(false)
-ui.theme.current:set("zeron-dark")
+ui.theme.current:set("zeren-dark")
 ds.PrivateText.hidden:set(false)
 
 local material = require("@ds/material")
@@ -77,7 +77,7 @@ ToolDetail.fetch = function(blob_ref: string): any
 		kind = "output",
 		lines = {
 			`fetched blob {blob_ref}: 2026-12-09T16:40:00Z ok`,
-			"  target/release/zeron-zgx compiled cleanly in 1.42s",
+			"  target/release/zeren-zgx compiled cleanly in 1.42s",
 			"  scroll_copy=100% blur_passes=1 drawables=120.0fps",
 		},
 	})
@@ -144,7 +144,7 @@ local function make_exec_output(idx: number, long_out: boolean): string
 		for j = 1, 20 do
 			table.insert(
 				rows,
-				`[frame {j}] gpu=0.22ms encode=0.11ms layout=0.08ms paint=0.09ms copy=100% blur_passes=1 shown_gap=8.33ms start_to_shown=10.35ms path=/Users/wing/src/zeron/apps/zgx/ui/ds/activity.luau`
+				`[frame {j}] gpu=0.22ms encode=0.11ms layout=0.08ms paint=0.09ms copy=100% blur_passes=1 shown_gap=8.33ms start_to_shown=10.35ms path=/Users/wing/src/zeren/apps/zgx/ui/ds/activity.luau`
 			)
 		end
 	end
@@ -441,7 +441,7 @@ local FIXTURE_SESSIONS = {
 		{ id = "mac", name = "MacBook Pro", platform = "macos", here = true },
 	},
 	projects = {
-		{ id = "atlas", name = "Zeron", device = "mac", path = "/work/zeron", git = true },
+		{ id = "atlas", name = "Zeren", device = "mac", path = "/work/zeren", git = true },
 	},
 	chats = chat_list,
 	archived = {},
@@ -451,7 +451,7 @@ local FIXTURE_SESSIONS = {
 
 sessions.now:set(FIXTURE_SESSIONS)
 -- Keep fixture sessions deterministic even if the background engine watcher
--- reports offline when no local zeron-engine process is running.
+-- reports offline when no local zeren-engine process is running.
 ui.effect(function()
 	local cur = sessions.now:get()
 	if cur.state ~= "ready" or #(cur.chats or {}) == 0 then
@@ -501,7 +501,7 @@ local function apply_chat(id: string)
 end
 
 -- Keep fixture session & messages deterministic even if the Rust chat watcher
--- publishes nil/offline when no local zeron-engine process is running.
+-- publishes nil/offline when no local zeren-engine process is running.
 ui.effect(function()
 	local s = store.session:get()
 	local want = active_chat:peek()
@@ -610,7 +610,7 @@ ui.command {
 	title = "Torture: dark theme",
 	run = function()
 		ui.theme.follow_system(false)
-		ui.theme.current:set("zeron-dark")
+		ui.theme.current:set("zeren-dark")
 	end,
 }
 
@@ -619,7 +619,7 @@ ui.command {
 	title = "Torture: light theme",
 	run = function()
 		ui.theme.follow_system(false)
-		ui.theme.current:set("zeron-light")
+		ui.theme.current:set("zeren-light")
 	end,
 }
 

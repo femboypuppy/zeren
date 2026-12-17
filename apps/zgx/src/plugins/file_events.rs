@@ -177,7 +177,7 @@ impl Stream {
         if stream.is_null() {
             return None;
         }
-        let queue = DispatchQueue(unsafe { dispatch_queue_create(c"zeron-zgx templates".as_ptr(), std::ptr::null()) });
+        let queue = DispatchQueue(unsafe { dispatch_queue_create(c"zeren-zgx templates".as_ptr(), std::ptr::null()) });
         let started = unsafe {
             FSEventStreamSetDispatchQueue(stream, queue.0);
             FSEventStreamStart(stream) != 0
@@ -330,7 +330,7 @@ mod tests {
     const QUIET: Duration = Duration::from_millis(300);
 
     fn scratch(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("zeron-zgx-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("zeren-zgx-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir

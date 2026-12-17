@@ -1,6 +1,6 @@
 use super::*;
-use zeron_proto::voice::{ORCHESTRATOR_CHAT_PREFIX, ORCHESTRATOR_CHAT_TITLE, VoiceRejection};
-use zeron_proto::{Chat, SessionStatus};
+use zeren_proto::voice::{ORCHESTRATOR_CHAT_PREFIX, ORCHESTRATOR_CHAT_TITLE, VoiceRejection};
+use zeren_proto::{Chat, SessionStatus};
 
 pub(super) const ROTATE_AFTER: usize = 1000;
 
@@ -8,7 +8,7 @@ fn current<'a>(chats: &'a [Chat], device: &str) -> Option<&'a Chat> {
     chats
         .iter()
         .filter(|c| {
-            zeron_proto::voice::is_orchestrator_chat(&c.id) && c.device_id == device && !c.archived
+            zeren_proto::voice::is_orchestrator_chat(&c.id) && c.device_id == device && !c.archived
         })
         .max_by_key(|c| c.created_at)
 }
@@ -73,7 +73,7 @@ impl EngineRpc {
         for old in chats.iter().filter(|c| {
             c.id != current.id
                 && c.device_id == current.device_id
-                && zeron_proto::voice::is_orchestrator_chat(&c.id)
+                && zeren_proto::voice::is_orchestrator_chat(&c.id)
                 && c.harness_session_id.as_deref() == Some(thread)
         }) {
             if self.sessions.turn_in_flight(&old.id) {

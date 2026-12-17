@@ -9,7 +9,7 @@ local MESSAGE: { Lightbox.Item } = {
 	{ src = "assets/composer/transcript.png", name = "transcript.png" },
 	{ src = "assets/art/plate-1-night.jpg", name = "night.jpg" },
 }
-local TINY: { Lightbox.Item } = { { src = "assets/favicons/zeron.png", name = "tiny.png" } }
+local TINY: { Lightbox.Item } = { { src = "assets/favicons/zeren.png", name = "tiny.png" } }
 local STALE: { Lightbox.Item } = { { src = "assets/composer/shell.png", name = "stale.png", w = 400, h = 400 } }
 
 local CARGO = ui.state("test_lightbox_cargo", {

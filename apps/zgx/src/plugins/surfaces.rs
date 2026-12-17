@@ -24,7 +24,7 @@ pub fn tab(asked: &Json) -> Result<Json, String> {
         _ => None,
     };
     if session.is_none() && page.is_none() {
-        return Err("open_tab needs the panel's session or page (zeron.need(\"panel\"))".into());
+        return Err("open_tab needs the panel's session or page (zeren.need(\"panel\"))".into());
     }
     let kind = name(&asked["kind"], 40).ok_or("open_tab needs a `kind`: letters, digits, - and _")?;
     let title = title(&asked["title"], 80).ok_or("open_tab needs a `title`")?;
@@ -193,7 +193,7 @@ mod tests {
     fn only_web_links_open() {
         assert!(web_link("https://github.com/zeronsh/zgx/pull/1264"));
         assert!(web_link("http://localhost:3000/"));
-        for bad in ["file:///etc/passwd", "javascript:alert(1)", "zeron://settings", "https://", "https:///x", "https://a b", "ftp://x"] {
+        for bad in ["file:///etc/passwd", "javascript:alert(1)", "zeren://settings", "https://", "https:///x", "https://a b", "ftp://x"] {
             assert!(!web_link(bad), "{bad}");
         }
     }

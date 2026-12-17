@@ -92,7 +92,7 @@ const mcpCall = async (
   return body;
 };
 
-describe("Zeron Pages (MCP + Admin API + isolated pages.zeron.sh)", () => {
+describe("Zeren Pages (MCP + Admin API + isolated pages.zeron.sh)", () => {
   beforeAll(async () => {
     await applySql(env.ERRORS_DB, errorsMigrationSql);
     await applySql(env.ERRORS_DB, pagesMigrationSql);
@@ -112,7 +112,7 @@ describe("Zeron Pages (MCP + Admin API + isolated pages.zeron.sh)", () => {
     expect(isPublicPagesHost(new URL("https://edge.zeron.sh/health"))).toBe(false);
   });
 
-  it("exposes all Zeron Pages tools on /mcp and returns standardized kit in get_pages_guide", async () => {
+  it("exposes all Zeren Pages tools on /mcp and returns standardized kit in get_pages_guide", async () => {
     const customEnv = makeEnv();
     const listRes = await callAdmin(
       "https://admin.zeron.sh/mcp",
@@ -144,11 +144,11 @@ describe("Zeron Pages (MCP + Admin API + isolated pages.zeron.sh)", () => {
     const guide = await mcpCall(customEnv, "get_pages_guide");
     expect(guide.result?.isError).toBeUndefined();
     expect(guide.result?.structuredContent?.kitVersion).toBe("v2");
-    expect(guide.result?.structuredContent?.cssUrl).toBe("https://pages.zeron.sh/kit/v2/zeron-page.css");
-    expect(guide.result?.structuredContent?.jsUrl).toBe("https://pages.zeron.sh/kit/v2/zeron-page.js");
+    expect(guide.result?.structuredContent?.cssUrl).toBe("https://pages.zeron.sh/kit/v2/zeren-page.css");
+    expect(guide.result?.structuredContent?.jsUrl).toBe("https://pages.zeron.sh/kit/v2/zeren-page.js");
     expect(guide.result?.structuredContent?.guideUrl).toBe("https://pages.zeron.sh/kit/v2/guide.md");
-    expect(String(guide.result?.structuredContent?.baseHtml)).toContain("kit/v2/zeron-page.css");
-    expect(String(guide.result?.structuredContent?.baseHtml)).toContain("kit/v2/zeron-page.js");
+    expect(String(guide.result?.structuredContent?.baseHtml)).toContain("kit/v2/zeren-page.css");
+    expect(String(guide.result?.structuredContent?.baseHtml)).toContain("kit/v2/zeren-page.js");
     expect(String(guide.result?.structuredContent?.guide)).toContain("Kit v2");
   });
 
@@ -275,7 +275,7 @@ describe("Zeron Pages (MCP + Admin API + isolated pages.zeron.sh)", () => {
 
   it("enforces strict isolation on pages.zeron.sh (no admin leakage, no existence oracle) and sandbox CSP", async () => {
     const customEnv = makeEnv();
-    const html = `<!doctype html><html><head><link rel="stylesheet" href="https://pages.zeron.sh/kit/v1/zeron-page.css"></head><body><h1>Latency Benchmark</h1><a href="https://example.com">Source</a></body></html>`;
+    const html = `<!doctype html><html><head><link rel="stylesheet" href="https://pages.zeron.sh/kit/v1/zeren-page.css"></head><body><h1>Latency Benchmark</h1><a href="https://example.com">Source</a></body></html>`;
 
     await mcpCall(customEnv, "publish_page", {
       slug: "latency-bench",
@@ -388,7 +388,7 @@ describe("Zeron Pages (MCP + Admin API + isolated pages.zeron.sh)", () => {
     expect(pubCsp).toContain("connect-src 'none'");
 
     // Kit CSS/JS serve on pages.zeron.sh
-    const kitCss = await callPublic("https://pages.zeron.sh/kit/v1/zeron-page.css", { method: "GET" }, customEnv);
+    const kitCss = await callPublic("https://pages.zeron.sh/kit/v1/zeren-page.css", { method: "GET" }, customEnv);
     expect(kitCss.status).toBe(200);
     expect(kitCss.headers.get("content-type")).toContain("text/css");
     expect(await kitCss.text()).toContain("--accent:");
@@ -401,7 +401,7 @@ describe("Zeron Pages (MCP + Admin API + isolated pages.zeron.sh)", () => {
     });
     const assetId = String(upload.result?.structuredContent?.id ?? "");
     const assetUrl = String(upload.result?.structuredContent?.url ?? "");
-    expect(assetUrl).toMatch(/^https:\/\/pages\.zeron\.sh\/a\/as_[a-f0-9]+$/);
+    expect(assetUrl).toMatch(/^https:\/\/pages\.zeren\.sh\/a\/as_[a-f0-9]+$/);
 
     // Unlinked asset returns 404 (no-store) on public host and 401 unauthenticated on admin host
     const unlinkedPublic = await callPublic(assetUrl, { method: "GET" }, customEnv);
@@ -424,7 +424,7 @@ describe("Zeron Pages (MCP + Admin API + isolated pages.zeron.sh)", () => {
     );
     expect(privMediaRaw.status).toBe(200);
     const privMediaHtml = await privMediaRaw.text();
-    const previewMatch = /https:\/\/admin\.zeron\.sh\/api\/pages\/assets\/as_[a-f0-9]+\?token=[^"'\s>]+/.exec(privMediaHtml);
+    const previewMatch = /https:\/\/admin\.zeren\.sh\/api\/pages\/assets\/as_[a-f0-9]+\?token=[^"'\s>]+/.exec(privMediaHtml);
     expect(previewMatch?.[0]).toBeTruthy();
     const previewAssetRes = await callAdmin(previewMatch![0], undefined, customEnv);
     expect(previewAssetRes.status).toBe(200);
@@ -910,7 +910,7 @@ describe("Zeron Pages (MCP + Admin API + isolated pages.zeron.sh)", () => {
       dataBase64: btoa('<svg xmlns="http://www.w3.org/2000/svg"><text>draft-only</text></svg>')
     });
     const stagedAssetUrl = String(stagedUpload.result?.structuredContent?.url ?? "");
-    expect(stagedAssetUrl).toMatch(/^https:\/\/pages\.zeron\.sh\/a\/as_[a-f0-9]+$/);
+    expect(stagedAssetUrl).toMatch(/^https:\/\/pages\.zeren\.sh\/a\/as_[a-f0-9]+$/);
     // Must stay 404 on public host before being published in a version!
     expect((await callPublic(stagedAssetUrl, { method: "GET" }, customEnv)).status).toBe(404);
 
@@ -981,7 +981,7 @@ describe("Zeron Pages (MCP + Admin API + isolated pages.zeron.sh)", () => {
     );
     expect(okPreviewRes.status).toBe(200);
     const okPreviewHtml = await okPreviewRes.text();
-    expect(okPreviewHtml).toContain('"type":"zeron-page-ready"');
+    expect(okPreviewHtml).toContain('"type":"zeren-page-ready"');
     expect(okPreviewHtml).toContain(`"pageId":"${pageId}"`);
     expect(okPreviewHtml).toContain('"version":4');
     expect(okPreviewHtml).toContain(`"nonce":"${nonce}"`);
@@ -992,7 +992,7 @@ describe("Zeron Pages (MCP + Admin API + isolated pages.zeron.sh)", () => {
       customEnv
     );
     expect(missingVerPreview.status).toBe(404);
-    expect(await missingVerPreview.text()).not.toContain("zeron-page-ready");
+    expect(await missingVerPreview.text()).not.toContain("zeren-page-ready");
 
     // [f_8] Rollback MUST reject with 409 visibility_conflict when the page was made public after rollback began!
     let injectedRollbackShare = false;
@@ -1872,22 +1872,22 @@ describe("Zeron Pages (MCP + Admin API + isolated pages.zeron.sh)", () => {
     const customEnv = makeEnv();
 
     // Kit v1 remains frozen and reachable for existing pages
-    const v1Css = await callPublic("https://pages.zeron.sh/kit/v1/zeron-page.css", { method: "GET" }, customEnv);
+    const v1Css = await callPublic("https://pages.zeron.sh/kit/v1/zeren-page.css", { method: "GET" }, customEnv);
     expect(v1Css.status).toBe(200);
-    expect(await v1Css.text()).toContain("Zeron Pages Kit v1");
+    expect(await v1Css.text()).toContain("Zeren Pages Kit v1");
 
     // Kit v2 serves Air x Metal CSS, JS runtime, base HTML, and guide on both hosts
-    const v2Css = await callPublic("https://pages.zeron.sh/kit/v2/zeron-page.css", { method: "GET" }, customEnv);
+    const v2Css = await callPublic("https://pages.zeron.sh/kit/v2/zeren-page.css", { method: "GET" }, customEnv);
     expect(v2Css.status).toBe(200);
-    expect(await v2Css.text()).toContain("Zeron Pages Kit v2");
+    expect(await v2Css.text()).toContain("Zeren Pages Kit v2");
 
-    const v2Js = await callPublic("https://pages.zeron.sh/kit/v2/zeron-page.js", { method: "GET" }, customEnv);
+    const v2Js = await callPublic("https://pages.zeron.sh/kit/v2/zeren-page.js", { method: "GET" }, customEnv);
     expect(v2Js.status).toBe(200);
     const v2JsText = await v2Js.text();
-    expect(v2JsText).toContain("zeron-page-theme");
-    expect(v2JsText).toContain("window.ZeronPage");
+    expect(v2JsText).toContain("zeren-page-theme");
+    expect(v2JsText).toContain("window.ZerenPage");
 
-    const adminV2Css = await callAdmin("https://admin.zeron.sh/pages-kit/v2/zeron-page.css", { method: "GET" }, customEnv);
+    const adminV2Css = await callAdmin("https://admin.zeron.sh/pages-kit/v2/zeren-page.css", { method: "GET" }, customEnv);
     expect(adminV2Css.status).toBe(200);
     expect(await adminV2Css.text()).toContain("--metal-hero-wash");
 
@@ -1908,7 +1908,7 @@ describe("Zeron Pages (MCP + Admin API + isolated pages.zeron.sh)", () => {
     // Noisy legacy page still publishes (non-blocking) and surfaces exact advisory warnings
     const longProse = Array.from({ length: 520 }, () => "word").join(" ");
     const noisyHtml = `<!doctype html><html><head>
-      <link rel="stylesheet" href="https://pages.zeron.sh/kit/v1/zeron-page.css">
+      <link rel="stylesheet" href="https://pages.zeron.sh/kit/v1/zeren-page.css">
       <style>body { font-variant-numeric: tabular-nums; }</style>
     </head><body>
       <h1>Why did latency spike?</h1>

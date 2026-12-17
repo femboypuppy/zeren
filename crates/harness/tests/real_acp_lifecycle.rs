@@ -1,8 +1,8 @@
 use futures::StreamExt;
 use std::time::{Duration, Instant};
 use tokio::sync::{mpsc, oneshot};
-use zeron_harness::{CancellationToken, Harness, RunControls, SteerMessage};
-use zeron_proto::{AgentEvent, DoneStatus, RunRequest, SandboxLevel};
+use zeren_harness::{CancellationToken, Harness, RunControls, SteerMessage};
+use zeren_proto::{AgentEvent, DoneStatus, RunRequest, SandboxLevel};
 
 async fn live_run(cancel: bool) {
     let cwd = tempfile::tempdir().unwrap();
@@ -28,14 +28,14 @@ async fn live_run(cancel: bool) {
         sandbox: SandboxLevel::WorkspaceWrite, auto_approve: true,
         access: Default::default(), plan: false,
  code_mode: false,
- zeron_mcp_only: false,
+ zeren_mcp_only: false,
         attachments: Vec::new(), worktree: None, resume: None,
         env: Default::default(),
         extra_mcp: Vec::new(),
         system_instructions: None,
         disable_native_subagents: false,
     };
-    let mut stream = zeron_harness::PiHarness::new()
+    let mut stream = zeren_harness::PiHarness::new()
         .run(request, controls)
         .await
         .expect("real Pi must start");

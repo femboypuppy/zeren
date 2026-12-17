@@ -96,7 +96,7 @@ impl Gpu {
             .map_err(|e| e.to_string())?;
         let (device, queue) = adapter
             .request_device(&wgpu::DeviceDescriptor {
-                label: Some("zeron visuals"),
+                label: Some("zeren visuals"),
                 required_limits: adapter.limits(),
                 ..Default::default()
             })

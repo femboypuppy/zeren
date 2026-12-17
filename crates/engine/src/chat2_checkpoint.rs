@@ -135,8 +135,8 @@ pub(crate) async fn fetch_chat2_checkpoint_frontier(
     if 4 + len > body.len() {
         return None;
     }
-    let frame = zeron_sync::chat_frames::decode(&body[4..4 + len])?;
-    if frame.kind != zeron_sync::chat_frames::frame_type::STATE || frame.payload.is_empty() {
+    let frame = zeren_sync::chat_frames::decode(&body[4..4 + len])?;
+    if frame.kind != zeren_sync::chat_frames::frame_type::STATE || frame.payload.is_empty() {
         return None;
     }
     Some(frame.payload)
@@ -334,8 +334,8 @@ mod tests {
     #[tokio::test]
     async fn fetch_checkpoint_frontier_decodes_little_endian_rows_framing() {
         let frontier = vec![1u8, 1, 20, 2, 6];
-        let state_frame = zeron_sync::chat_frames::encode(
-            zeron_sync::chat_frames::frame_type::STATE,
+        let state_frame = zeren_sync::chat_frames::encode(
+            zeren_sync::chat_frames::frame_type::STATE,
             &serde_json::json!({
                 "headSeq": 0, "seqFloor": 0, "checkpointSeq": 0,
                 "checkpointSize": 64, "rowCount": 0, "rowBytes": 0

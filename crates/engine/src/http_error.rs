@@ -1,7 +1,7 @@
 use std::error::Error;
 
 pub(crate) fn describe_http_error(error: reqwest::Error) -> String {
-    zeron_sync::budget::shared().observe_error(&error);
+    zeren_sync::budget::shared().observe_error(&error);
     let origin = error.url().map(|url| url.origin().ascii_serialization());
     let error = error.without_url();
     let mut message = match origin {

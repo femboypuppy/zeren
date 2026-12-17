@@ -1,4 +1,4 @@
-local zeron = require("./zeron")("focus")
+local zeren = require("./zeren")("focus")
 local filter = ui.shared("sidebar.filter", nil :: any)
 
 local LIVE = { "working", "input", "approval", "failed", "done" }
@@ -13,11 +13,11 @@ local function toggle()
 		filter:set(nil)
 	else
 		filter:set({ statuses = LIVE, by = "Focus" })
-		zeron.toast("Showing what's working or needs you")
+		zeren.toast("Showing what's working or needs you")
 	end
 end
 
-zeron.place {
+zeren.place {
 	at = "#titlebar-actions",
 	after = function(): Node
 		return ui.button {
@@ -25,7 +25,7 @@ zeron.place {
 			label = "Focus",
 			role = "switch",
 			checked = on,
-			h = "$zeron.island.control",
+			h = "$zeren.island.control",
 			px = "$space.2",
 			rounded = "$radius.full",
 			cursor = "pointer",

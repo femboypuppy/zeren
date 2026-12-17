@@ -1,4 +1,4 @@
-uniffi::setup_scaffolding!("zeron_core");
+uniffi::setup_scaffolding!("zeren_core");
 
 mod client_ffi;
 pub mod layout;

@@ -39,12 +39,12 @@ local function utf8_ceil(s: string, k: number): number
 	return k
 end
 local function row_h(): number
-	return (ui.theme.get("zeron.menu.row") :: number?) or 28
+	return (ui.theme.get("zeren.menu.row") :: number?) or 28
 end
 
 function M.width(): number
-	local own = (ui.theme.get("zeron.menu.launcher.width") :: number?) or 440
-	local least = (ui.theme.get("zeron.menu.launcher.min_width") :: number?) or 320
+	local own = (ui.theme.get("zeren.menu.launcher.width") :: number?) or 440
+	local least = (ui.theme.get("zeren.menu.launcher.min_width") :: number?) or 320
 	local margin = (ui.theme.get("space.4") :: number?) or 16
 	local window = (ui :: any).window
 	local state = if type(window) == "table" or type(window) == "userdata" then window.size else nil
@@ -203,13 +203,13 @@ local function tile(item: any): Node
 		lead = Icon { name = item.icon or "paperclip", size = 14 }
 	end
 	return ui.div {
-		w = "$zeron.menu.glyph.box",
-		h = "$zeron.menu.glyph.box",
+		w = "$zeren.menu.glyph.box",
+		h = "$zeren.menu.glyph.box",
 		shrink = 0,
 		items = "center",
 		justify = "center",
 		rounded = "$radius.md",
-		bg = "$zeron.chip.well",
+		bg = "$zeren.chip.well",
 		color = "$text.secondary",
 		lead,
 	}
@@ -231,13 +231,13 @@ function M.Panel(props: Props): Node
 		return ui.column { w_full = true, shrink = 0, p = "$space.1", child }
 	end
 	local head = band(ui.row {
-		h = "$zeron.menu.row",
+		h = "$zeren.menu.row",
 		w_full = true,
 		px = "$space.2",
 		gap = "$space.2",
 		items = "center",
 		ui.row {
-			w = "$zeron.menu.glyph.box",
+			w = "$zeren.menu.glyph.box",
 			shrink = 0,
 			justify = "center",
 			ui.text { trigger, literal = true, text_size = "$font.size.md", line_height = "$font.line.md", color = "$text.tertiary" },
@@ -289,7 +289,7 @@ function M.Panel(props: Props): Node
 	end
 	local scopes: { [any]: any } = {
 		w_full = true,
-		gap = "$zeron.space.hair",
+		gap = "$zeren.space.hair",
 		items = "center",
 		role = "tablist",
 	}
@@ -303,13 +303,13 @@ function M.Panel(props: Props): Node
 				role = "tab",
 				selected = chosen,
 				label = s.label,
-				h = "$zeron.menu.launcher.tab",
+				h = "$zeren.menu.launcher.tab",
 				px = "$space.2",
-				gap = "$zeron.space.tight",
+				gap = "$zeren.space.tight",
 				items = "center",
 				rounded = Menu.row_radius(),
 				bg = function(): string
-					return if chosen() then "$zeron.menu.selected" else "#00000000"
+					return if chosen() then "$zeren.menu.selected" else "#00000000"
 				end,
 				hover = { bg = "$hover" },
 				focus = { outline = 0, border = 0 },
@@ -319,7 +319,7 @@ function M.Panel(props: Props): Node
 					props.active:set(1)
 				end,
 				ui.row {
-					gap = "$zeron.space.tight",
+					gap = "$zeren.space.tight",
 					items = "center",
 					ui.text {
 						s.label,
@@ -358,8 +358,8 @@ function M.Panel(props: Props): Node
 		end
 		local line = ui.ref()
 		local function key_room(): number
-			local key = (ui.theme.get("zeron.menu.launcher.key") :: number?) or 18
-			local gap = (ui.theme.get("zeron.space.tight") :: number?) or 6
+			local key = (ui.theme.get("zeren.menu.launcher.key") :: number?) or 18
+			local gap = (ui.theme.get("zeren.space.tight") :: number?) or 6
 			return key + gap
 		end
 		local function full(): number?
@@ -380,7 +380,7 @@ function M.Panel(props: Props): Node
 		end
 		if item.side then
 			table.insert(meta, ui.row {
-				w = "$zeron.menu.launcher.time",
+				w = "$zeren.menu.launcher.time",
 				shrink = 0,
 				justify = "end",
 				ui.text { item.side, literal = true, tabular = true, text_size = "$font.size.sm", color = "$text.tertiary" },
@@ -391,7 +391,7 @@ function M.Panel(props: Props): Node
 			role = "option",
 			selected = lit,
 			label = item.label,
-			h = "$zeron.menu.row",
+			h = "$zeren.menu.row",
 			w_full = true,
 			px = "$space.2",
 			gap = "$space.2",
@@ -464,14 +464,14 @@ function M.Panel(props: Props): Node
 		key = function(entry: any): string
 			return if entry.heading then `h:{entry.heading}:{entry.first}` else `r:{entry.i}:{entry.item.section or ""}:{entry.item.value}`
 		end,
-		gap = "$zeron.list.gap",
+		gap = "$zeren.list.gap",
 	})
 	local function list_cap(): number
 		return Menu.list_height(shape(placed:get() or EMPTY_LIST), ROWS, row_h())
 	end
 	local function legend(keys: Node, what: string): Node
 		return ui.row {
-			gap = "$zeron.space.tight",
+			gap = "$zeren.space.tight",
 			items = "center",
 			shrink = 0,
 			keys,
@@ -479,19 +479,19 @@ function M.Panel(props: Props): Node
 		}
 	end
 	local foot = band(ui.row {
-		h = "$zeron.menu.row",
+		h = "$zeren.menu.row",
 		w_full = true,
 		px = "$space.2",
 		gap = "$space.4",
 		items = "center",
-		legend(ui.row { gap = "$zeron.space.hair", Kbd { keys = "up" }, Kbd { keys = "down" } }, locale.s("ds.mention_launcher.navigate")),
+		legend(ui.row { gap = "$zeren.space.hair", Kbd { keys = "up" }, Kbd { keys = "down" } }, locale.s("ds.mention_launcher.navigate")),
 		legend(Kbd { keys = "enter" }, locale.s("ds.mention_launcher.insert")),
 		legend(Kbd { keys = "tab" }, locale.s("ds.mention_launcher.switch_tab")),
 	})
 	local function note(words: any, id: string?): Node
 		return ui.row {
 			id = id,
-			h = "$zeron.menu.row",
+			h = "$zeren.menu.row",
 			w_full = true,
 			px = "$space.2",
 			items = "center",

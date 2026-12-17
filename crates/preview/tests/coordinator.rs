@@ -4,7 +4,7 @@ use tokio::{
     net::{TcpListener, TcpStream},
 };
 use tokio_util::sync::CancellationToken;
-use zeron_preview::{
+use zeren_preview::{
     catalog::Catalog,
     discovery::Listener,
     mux::{self, BoxIo, Connector},
@@ -33,8 +33,8 @@ impl Connector for Backend {
 #[tokio::test]
 #[ignore = "requires a local Worker in AUTH_MODE=dev"]
 async fn authenticated_coordinator_pairs_devices_for_large_http_preview() {
-    let edge = std::env::var("ZERON_PREVIEW_TEST_EDGE")
-        .expect("set ZERON_PREVIEW_TEST_EDGE to the local dev Worker");
+    let edge = std::env::var("ZEREN_PREVIEW_TEST_EDGE")
+        .expect("set ZEREN_PREVIEW_TEST_EDGE to the local dev Worker");
     tokio::time::timeout(Duration::from_secs(60), async {
         let temp = tempfile::tempdir().unwrap(); let stop = CancellationToken::new();
         let host = Catalog::open(temp.path().join("host.json"),"host".into(),"MacBook".into()).unwrap();
@@ -48,7 +48,7 @@ async fn authenticated_coordinator_pairs_devices_for_large_http_preview() {
             for _ in 0..512 { socket.write_all(&[42;8192]).await.unwrap(); }
             socket.shutdown().await.unwrap();
         });
-        host.replace_local(vec![("/work/project".into(),Listener { pid:std::process::id(),parent:1,cwd:"/work/project".into(),args:vec!["node".into(),"vite".into()],started_at:1,address,zeron_owned:true,origin:Some("chat:chat".into()),chat_id:Some("chat".into()),signing_in:false,test_run:false })]).unwrap();
+        host.replace_local(vec![("/work/project".into(),Listener { pid:std::process::id(),parent:1,cwd:"/work/project".into(),args:vec!["node".into(),"vite".into()],started_at:1,address,zeren_owned:true,origin:Some("chat:chat".into()),chat_id:Some("chat".into()),signing_in:false,test_run:false })]).unwrap();
         let host_backend = Arc::new(Backend(host.clone())); let viewer_backend = Arc::new(Backend(viewer.clone()));
         let (host_peers, host_output) = Peers::new("host".into(),host_backend,stop.child_token());
         let (viewer_peers, viewer_output) = Peers::new("viewer".into(),viewer_backend.clone(),stop.child_token());

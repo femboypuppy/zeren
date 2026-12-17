@@ -16,10 +16,10 @@ pub fn install(cx: &mut WindowContext) {
     if INSTALLED.with(|i| i.replace(true)) {
         return;
     }
-    if std::env::var("ZERON_ZGX_HEAP_COLLECT").is_ok_and(|v| v == "0") {
+    if std::env::var("ZEREN_ZGX_HEAP_COLLECT").is_ok_and(|v| v == "0") {
         return;
     }
-    let stats = std::env::var("ZERON_ZGX_HEAP_STATS").is_ok_and(|v| v == "1");
+    let stats = std::env::var("ZEREN_ZGX_HEAP_STATS").is_ok_and(|v| v == "1");
     cx.tasks.spawn(async move {
         let mut waited = Duration::ZERO;
         for at in AFTER {
@@ -32,12 +32,12 @@ pub fn install(cx: &mut WindowContext) {
 
 fn collect(stats: bool) {
     if stats {
-        eprintln!("zeron-zgx: heap: before collect");
+        eprintln!("zeren-zgx: heap: before collect");
         unsafe { mi_stats_print(std::ptr::null_mut()) };
     }
     unsafe { mi_collect(true) };
     if stats {
-        eprintln!("zeron-zgx: heap: after collect");
+        eprintln!("zeren-zgx: heap: after collect");
         unsafe { mi_stats_print(std::ptr::null_mut()) };
     }
 }

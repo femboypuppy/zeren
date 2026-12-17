@@ -509,7 +509,7 @@ const FOLDED_AT_ONCE: usize = 64;
 fn folding(entries: Vec<(usize, String, Json)>, context: &RowContext) -> Folding {
     let (sender, results) = std::sync::mpsc::channel();
     let (doc, device, model) = (context.doc.clone(), context.device.clone(), context.model.clone());
-    let spawned = std::thread::Builder::new().name("zeron-fold".into()).spawn(move || {
+    let spawned = std::thread::Builder::new().name("zeren-fold".into()).spawn(move || {
         let mut batch = Vec::with_capacity(FOLDED_AT_ONCE);
         for (at, id, entry) in entries {
             batch.push(fold_off(at, id, &entry, &doc, device.as_deref(), model.as_deref()));
@@ -523,7 +523,7 @@ fn folding(entries: Vec<(usize, String, Json)>, context: &RowContext) -> Folding
         let _ = sender.send(batch);
     });
     if let Err(error) = spawned {
-        eprintln!("zeron-zgx: a chat's rows: no worker ({error})");
+        eprintln!("zeren-zgx: a chat's rows: no worker ({error})");
     }
     Folding { results }
 }
@@ -564,7 +564,7 @@ fn room_to_keep() -> bool {
 
 fn keeping_chats() -> bool {
     thread_local! {
-        static ON: bool = std::env::var("ZERON_ZGX_KEEP_CHATS").map_or(true, |v| v != "0");
+        static ON: bool = std::env::var("ZEREN_ZGX_KEEP_CHATS").map_or(true, |v| v != "0");
     }
     ON.with(|on| *on)
 }
@@ -620,7 +620,7 @@ fn keep_known(known: &mut HashMap<String, Remote>, remote: Remote) {
 }
 
 fn known_key(device: &str) -> &str {
-    if device == CLOUD || zeron_proto::is_cloud_device(device, "") { CLOUD } else { device }
+    if device == CLOUD || zeren_proto::is_cloud_device(device, "") { CLOUD } else { device }
 }
 
 const CLOUD: &str = "cloud";
@@ -1474,7 +1474,7 @@ impl Chats {
         kept.push(LetGo { at: std::time::Instant::now(), bytes, id, entries, older_todo, built, built_model, context, context_usage });
         prune_let_go(&mut kept);
         eprintln!(
-            "zeron-zgx: chat: kept chats let go of: {}, {:.1} MB",
+            "zeren-zgx: chat: kept chats let go of: {}, {:.1} MB",
             kept.len(),
             kept.iter().map(|held| held.bytes).sum::<usize>() as f64 / 1e6
         );
@@ -1486,7 +1486,7 @@ impl Chats {
             zgx::timer::sleep(LET_GO_SETTLE).await;
             if me.let_go_turn.get() == turn && !room_to_keep() && !me.let_go.borrow().is_empty() {
                 me.let_go.borrow_mut().clear();
-                eprintln!("zeron-zgx: chat: kept chats let go of: none (the app's footprint at rest is past its mark)");
+                eprintln!("zeren-zgx: chat: kept chats let go of: none (the app's footprint at rest is past its mark)");
             }
         });
     }
@@ -1666,7 +1666,7 @@ impl Chats {
             return;
         }
         self.catalog_state.set(CatalogState::Loading);
-        let mock = std::env::var("ZERON_ZGX_MOCK").is_ok_and(|v| v == "1");
+        let mock = std::env::var("ZEREN_ZGX_MOCK").is_ok_and(|v| v == "1");
         let list = match fetch_with_retry(
             || {
                 let rpc = rpc.clone();
@@ -1756,7 +1756,7 @@ impl Chats {
                     return;
                 }
                 if me.apply_catalog_probe_models(&id, rev, fetched, force) == Some(false) {
-                    eprintln!("zeron-zgx: chat: {id}'s models didn't list after retries");
+                    eprintln!("zeren-zgx: chat: {id}'s models didn't list after retries");
                     if me.needs_missing_recovery(&id, rev) {
                         me.schedule_missing_retry(rpc, turn, vec![(id, rev)]);
                     }
@@ -1805,7 +1805,7 @@ impl Chats {
         if self.catalog_turn.get() != turn || rpc.is_closed() {
             return;
         }
-        let mock = std::env::var("ZERON_ZGX_MOCK").is_ok_and(|v| v == "1");
+        let mock = std::env::var("ZEREN_ZGX_MOCK").is_ok_and(|v| v == "1");
         let list = match fetch_with_retry(
             || {
                 let rpc = rpc.clone();
@@ -1899,7 +1899,7 @@ impl Chats {
                     return;
                 }
                 if me.apply_catalog_probe_models(&id, rev, fetched, false) == Some(false) {
-                    eprintln!("zeron-zgx: chat: {id}'s models didn't list after retries");
+                    eprintln!("zeren-zgx: chat: {id}'s models didn't list after retries");
                     if me.needs_missing_recovery(&id, rev) {
                         me.schedule_missing_retry(rpc, turn, vec![(id, rev)]);
                     }
@@ -1963,7 +1963,7 @@ impl Chats {
                             }
                         }
                         Err(error) => {
-                            eprintln!("zeron-zgx: chat: {id}'s models still didn't list: {error}");
+                            eprintln!("zeren-zgx: chat: {id}'s models still didn't list: {error}");
                             if me.catalog_probe_current(&id, rev) {
                                 next_failed.push((id, rev));
                             }
@@ -2081,7 +2081,7 @@ impl Chats {
                 match me.apply_account_refresh_models(&id, rev, fetched) {
                     Some(true) => me.publish_catalog(),
                     Some(false) => {
-                        eprintln!("zeron-zgx: chat: {id}'s models didn't list again");
+                        eprintln!("zeren-zgx: chat: {id}'s models didn't list again");
                         if me.needs_missing_recovery(&id, rev) {
                             let turn = me.catalog_turn.get();
                             me.schedule_missing_retry(rpc, turn, vec![(id, rev)]);
@@ -2285,7 +2285,7 @@ impl Chats {
             match list {
                 Ok(list) => break list,
                 Err(error) => {
-                    eprintln!("zeron-zgx: chat: {device}'s agents didn't list: {error}");
+                    eprintln!("zeren-zgx: chat: {device}'s agents didn't list: {error}");
                     self.settle_remote(&device, turn);
                     zgx::timer::sleep(RETRY_AFTER[tries.min(RETRY_AFTER.len() - 1)]).await;
                     tries += 1;
@@ -2369,7 +2369,7 @@ impl Chats {
                     match list {
                         Ok(list) => break Some(list),
                         Err(error) => {
-                            eprintln!("zeron-zgx: chat: {id}'s models on {device} didn't list: {error}");
+                            eprintln!("zeren-zgx: chat: {id}'s models on {device} didn't list: {error}");
                             if tries == MODEL_RETRIES {
                                 break None;
                             }
@@ -2564,7 +2564,7 @@ impl Chats {
                         Ok(list) => break Some(list),
                         Err(error) => {
                             eprintln!(
-                                "zeron-zgx: chat: {id}'s models on {device} didn't list: {error}"
+                                "zeren-zgx: chat: {id}'s models on {device} didn't list: {error}"
                             );
                             if tries == MODEL_RETRIES {
                                 break None;
@@ -2847,7 +2847,7 @@ where
         match reply {
             Ok(value) => return FetchOutcome::Ok(value),
             Err(error) => {
-                eprintln!("zeron-zgx: chat: the agents didn't list: {error}");
+                eprintln!("zeren-zgx: chat: the agents didn't list: {error}");
                 if tries == retries {
                     return FetchOutcome::Exhausted;
                 }
@@ -3940,7 +3940,7 @@ impl View {
                 .map_err(|e| engine::outcome(&e));
         }
         if fresh && config["harness"].is_null() {
-            eprintln!("zeron-zgx: chat: {id}: no agent to send with (the chat isn't known here yet)");
+            eprintln!("zeren-zgx: chat: {id}: no agent to send with (the chat isn't known here yet)");
             self.mark_failed(&id, &message_id, None);
             return Err("missing");
         }
@@ -3965,7 +3965,7 @@ impl View {
                 match first_send(switching, engine.call("Mutate", params), command_with(&id, run.clone(), &transfers)).await {
                     Ok(sent) => sent,
                     Err(e) => {
-                        eprintln!("zeron-zgx: chat: {id}: a new chat's agent wasn't set: {e}");
+                        eprintln!("zeren-zgx: chat: {id}: a new chat's agent wasn't set: {e}");
                         chats.starting.borrow_mut().remove(&id);
                         chats.publish_views();
                         self.mark_failed(&id, &message_id, None);
@@ -3992,7 +3992,7 @@ impl View {
                 .call("Mutate", json!({ "op": "setChatConfig", "chatId": id, "config": config }))
                 .await
             {
-                eprintln!("zeron-zgx: chat: a sent pick didn't reach the chat's config: {e}");
+                eprintln!("zeren-zgx: chat: a sent pick didn't reach the chat's config: {e}");
             }
         }
         self.publish_messages();
@@ -4525,7 +4525,7 @@ fn run_request(config: &Json, cwd: &str) -> Json {
 }
 
 async fn warm(args: Value) -> Result<Value, Outcome> {
-    if std::env::var("ZERON_WARM_START").is_ok_and(|v| v == "0") {
+    if std::env::var("ZEREN_WARM_START").is_ok_and(|v| v == "0") {
         return Ok(Value::Nil);
     }
     let id = args.field("id").map(text).filter(|id| plain_id(id)).ok_or("missing")?;
@@ -4601,7 +4601,7 @@ where
     }
     let (configured, sent) = both(configure, send).await;
     if let Err(e) = configured {
-        eprintln!("zeron-zgx: chat: a new chat's config wasn't set: {e}");
+        eprintln!("zeren-zgx: chat: a new chat's config wasn't set: {e}");
     }
     Ok(sent)
 }
@@ -4639,7 +4639,7 @@ async fn command_with(chat: &str, command: Json, transfers: &[Json]) -> Result<(
         .await
         .map(|_| ())
         .map_err(|e| {
-            eprintln!("zeron-zgx: chat: {} for {chat} wasn't taken: {e}", command["kind"]);
+            eprintln!("zeren-zgx: chat: {} for {chat} wasn't taken: {e}", command["kind"]);
             engine::outcome(&e)
         })
 }
@@ -4709,14 +4709,14 @@ async fn off_thread<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static
 const ATTACHMENT_STORE_V1: &str = "attachment-store-v1";
 
 fn store_takes_files(target: Option<&str>, capabilities: &Json) -> bool {
-    target.is_some_and(|device| zeron_proto::is_cloud_device(device, ""))
+    target.is_some_and(|device| zeren_proto::is_cloud_device(device, ""))
         && capabilities
             .as_array()
             .is_some_and(|list| list.iter().any(|c| c.as_str() == Some(ATTACHMENT_STORE_V1)))
 }
 
 async fn goes_through_store(target: Option<&str>) -> bool {
-    if !target.is_some_and(|device| zeron_proto::is_cloud_device(device, "")) {
+    if !target.is_some_and(|device| zeren_proto::is_cloud_device(device, "")) {
         return false;
     }
     match engine::get().call("EngineInfo", json!({})).await {
@@ -5105,7 +5105,7 @@ fn quote_chip(place: &str, body: &str) -> Value {
     ])
 }
 
-const ANNOTATION_SCHEME: &str = "](zeron-annotation:";
+const ANNOTATION_SCHEME: &str = "](zeren-annotation:";
 
 struct Pick {
     index: u32,
@@ -5212,7 +5212,7 @@ fn split_chats(words: &str) -> (String, Vec<(String, String)>) {
     }
     let mut chats = Vec::new();
     for bullet in &bullets {
-        let links = zeron_proto::chat_mentions::chat_mention_links(bullet);
+        let links = zeren_proto::chat_mentions::chat_mention_links(bullet);
         match links.as_slice() {
             [link] if link.range == (0..bullet.len()) => chats.push((link.title.clone(), link.chat_id.clone())),
             _ => return (words.to_owned(), Vec::new()),
@@ -6022,10 +6022,10 @@ pub(crate) fn message(entry: &Json, model: Option<&str>) -> Option<Value> {
             if image_note_only(entry) {
                 return None;
             }
-            if zeron_proto::delegation::wake_notice(&text).is_some() {
+            if zeren_proto::delegation::wake_notice(&text).is_some() {
                 return Some(wake_row(id));
             }
-            let sender = zeron_proto::agent_messages::agent_message_sender(&text);
+            let sender = zeren_proto::agent_messages::agent_message_sender(&text);
             let body = sender.as_ref().map_or(text.as_str(), |(_, body)| *body);
             let sender = sender.as_ref().map_or(Value::Nil, |(from, _)| {
                 Value::record([("chat", Value::from(from.chat_id.as_str())), ("title", Value::from(from.title.as_str()))])
@@ -6158,18 +6158,18 @@ fn blocks(entry: &Json) -> Value {
     blocks_of(&parts, entry["status"].as_str() == Some("streaming"))
 }
 
-fn delegating_part(part: &Json) -> Option<(zeron_proto::delegation::DelegatingKind, Vec<zeron_proto::delegation::Delegating>)> {
+fn delegating_part(part: &Json) -> Option<(zeren_proto::delegation::DelegatingKind, Vec<zeren_proto::delegation::Delegating>)> {
     use serde::Deserialize;
     let call = &part["call"];
     let name = call["tool"].as_str().or(call["name"].as_str())?;
     if part["kind"].as_str() != Some("tool") || !(name.contains("create_chat") || name.contains("send_message")) {
         return None;
     }
-    zeron_proto::delegation::delegating(&zeron_proto::ToolCall::deserialize(call).ok()?)
+    zeren_proto::delegation::delegating(&zeren_proto::ToolCall::deserialize(call).ok()?)
 }
 
 fn delegated_block(parts: &mut Vec<&Json>) -> Option<Value> {
-    use zeron_proto::delegation::DelegatingKind;
+    use zeren_proto::delegation::DelegatingKind;
     let first = parts.first()?;
     let (kind, _) = delegating_part(first)?;
     let id = format!("d:{}", first["id"].as_str().unwrap_or_default());
@@ -6808,7 +6808,7 @@ fn cloud_setup_step(part: &Json) -> Option<&str> {
     if call["kind"].as_str() != Some("unknown") {
         return None;
     }
-    call["input"][zeron_proto::CLOUD_SETUP_KEY].as_str()
+    call["input"][zeren_proto::CLOUD_SETUP_KEY].as_str()
 }
 
 fn tool_row(part: &Json, live: bool) -> Option<Value> {
@@ -6998,7 +6998,7 @@ fn call_text(part: &Json) -> Option<String> {
 
 fn is_redacted_placeholder(command: &str) -> bool {
     let trimmed = command.trim();
-    trimmed == "zeron [redacted]" || trimmed.ends_with(" [redacted]")
+    trimmed == "zeren [redacted]" || trimmed.ends_with(" [redacted]")
 }
 
 fn base(path: &str) -> String {
@@ -7285,12 +7285,12 @@ fn todos(open: &Open) -> Value {
 const SEND_GRACE_SECONDS: f64 = 60.;
 
 fn on_cloud(chat: &Json) -> bool {
-    chat["cloud"].as_bool() == Some(true) || chat["deviceId"].as_str().is_some_and(|d| zeron_proto::is_cloud_device(d, ""))
+    chat["cloud"].as_bool() == Some(true) || chat["deviceId"].as_str().is_some_and(|d| zeren_proto::is_cloud_device(d, ""))
 }
 
 fn from_its_send(row: Value, id: &str, prompt: Option<&(String, f64)>) -> Value {
     let Some((prompt, sent)) = prompt else { return row };
-    if zeron_proto::cloud_setup_message_id(id) != Some(prompt.as_str()) || *sent <= 0. {
+    if zeren_proto::cloud_setup_message_id(id) != Some(prompt.as_str()) || *sent <= 0. {
         return row;
     }
     let started = match row.field("started") {
@@ -8326,10 +8326,10 @@ mod tests {
         let reply = |id: &str, started: f64| Value::record([("id", Value::from(id)), ("started", Value::Num(started))]);
         let prompt = ("m1".to_owned(), 100.);
         let turn_from = |row: Value| row.field("turn_from").and_then(|v| if let Value::Num(n) = v { Some(*n) } else { None });
-        let setup = zeron_proto::cloud_setup_entry_id("m1");
+        let setup = zeren_proto::cloud_setup_entry_id("m1");
         assert_eq!(turn_from(from_its_send(reply(&setup, 160.), &setup, Some(&prompt))), Some(100.));
         assert_eq!(turn_from(from_its_send(reply("r2", 160.), "r2", Some(&prompt))), None, "an ordinary reply");
-        let other = zeron_proto::cloud_setup_entry_id("m0");
+        let other = zeren_proto::cloud_setup_entry_id("m0");
         assert_eq!(turn_from(from_its_send(reply(&other, 160.), &other, Some(&prompt))), None, "another message's setup");
         assert_eq!(turn_from(from_its_send(reply(&setup, 90.), &setup, Some(&prompt))), None, "never later than the reply");
         assert_eq!(turn_from(from_its_send(reply(&setup, 160.), &setup, None)), None);
@@ -9332,14 +9332,14 @@ mod tests {
     fn a_message_from_another_chat_says_who_over_its_words() {
         let id = "cd27c5c2-0000-4000-8000-000000000000";
         let said = |text: String| json!({ "id": "u", "role": "user", "parts": [{ "kind": "text", "id": "t", "text": text }] });
-        let m = message(&said(zeron_proto::agent_messages::agent_message("Layout pass (cd27c5c2)", id, "All done.")), None).unwrap();
+        let m = message(&said(zeren_proto::agent_messages::agent_message("Layout pass (cd27c5c2)", id, "All done.")), None).unwrap();
         let sender = m.field("sender").unwrap();
         let is = |v: Option<&Value>, want: &str| matches!(v, Some(Value::Str(s)) if s.as_ref() == want);
         assert!(is(sender.field("chat"), id));
         assert!(is(sender.field("title"), "Layout pass"));
         assert!(is(m.field("text"), "All done."));
         assert!(is(m.field("copy"), "All done."));
-        let typed = "[Message from Zeron chat x]\n\nhi";
+        let typed = "[Message from Zeren chat x]\n\nhi";
         let m = message(&said(typed.to_owned()), None).unwrap();
         assert!(m.field("sender").is_none_or(|s| matches!(s, Value::Nil)));
         assert!(is(m.field("text"), typed));
@@ -9347,7 +9347,7 @@ mod tests {
 
     #[test]
     fn attached_chats_are_cards_and_mentioned_ones_stay_in_the_words() {
-        let block = format!("{CHATS_HEADER}\n- [Fix the build](zeron-chat:c1)\n- [Write \\[docs\\]](zeron-chat:c2)");
+        let block = format!("{CHATS_HEADER}\n- [Fix the build](zeren-chat:c1)\n- [Write \\[docs\\]](zeren-chat:c2)");
         let (words, chats) = split_chats(&format!("look at these\n\n{block}"));
         assert_eq!(words, "look at these");
         assert_eq!(
@@ -9356,10 +9356,10 @@ mod tests {
         );
         let (words, chats) = split_chats(&block);
         assert_eq!((words.as_str(), chats.len()), ("", 2));
-        let mention = "ask [Fix the build](zeron-chat:c1) about it";
+        let mention = "ask [Fix the build](zeren-chat:c1) about it";
         assert_eq!(split_chats(mention), (mention.to_owned(), Vec::new()));
         for odd in [
-            format!("hi\n\n{CHATS_HEADER}\n- see [Fix](zeron-chat:c1)"),
+            format!("hi\n\n{CHATS_HEADER}\n- see [Fix](zeren-chat:c1)"),
             format!("hi\n\n{CHATS_HEADER}\n- [site](https://example.com)"),
         ] {
             assert_eq!(split_chats(&odd), (odd.clone(), Vec::new()), "{odd}");
@@ -9649,7 +9649,7 @@ mod tests {
 
     #[test]
     fn local_chats_pass_large_and_non_image_paths_directly_but_upload_remote_and_ephemeral() {
-        let root = std::env::temp_dir().join(format!("zeron-zgx-local-att-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("zeren-zgx-local-att-{}", std::process::id()));
         let workspace = root.join("repo");
         let outside = root.join("downloads");
         std::fs::create_dir_all(&workspace).unwrap();
@@ -9712,7 +9712,7 @@ mod tests {
 
     #[test]
     fn streaming_upload_reader_chunks_without_intermediate_padding_and_enforces_cap() {
-        let root = std::env::temp_dir().join(format!("zeron-zgx-chunk-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("zeren-zgx-chunk-{}", std::process::id()));
         std::fs::create_dir_all(&root).unwrap();
 
         let payload: Vec<u8> = (0..25).map(|i| i as u8).collect();
@@ -9811,7 +9811,7 @@ mod tests {
     #[test]
     fn a_row_plainly_there_is_one_building_it_makes() {
         let tool = |id: &str| json!({ "kind": "tool", "id": id, "resolved": true, "call": { "kind": "exec", "command": "ls" } });
-        let show = json!({ "kind": "tool", "id": "s", "resolved": true, "call": { "kind": "mcp", "server": "zeron", "tool": "show_visual", "input": {} } });
+        let show = json!({ "kind": "tool", "id": "s", "resolved": true, "call": { "kind": "mcp", "server": "zeren", "tool": "show_visual", "input": {} } });
         let thought = |text: &str| json!({ "kind": "reasoning", "id": "r", "text": text });
         let reply = |parts: Vec<Json>| json!({ "id": "a", "role": "assistant", "status": "done", "parts": parts });
         let cases = [
@@ -9854,7 +9854,7 @@ mod tests {
     fn display_tools_are_their_output_alone() {
         let mcp = |id: &str, tool: &str, resolved: bool, error: bool| {
             json!({ "kind": "tool", "id": id, "resolved": resolved, "isError": error, "output": "no such file: chart.png",
-                    "call": { "kind": "mcp", "server": "zeron", "tool": tool, "input": {} } })
+                    "call": { "kind": "mcp", "server": "zeren", "tool": tool, "input": {} } })
         };
         let exec = |id: &str| json!({ "kind": "tool", "id": id, "resolved": true, "isError": false, "call": { "kind": "exec", "command": "ls" } });
         let reply = |parts: Vec<Json>| json!({ "id": "a1", "role": "assistant", "status": "complete", "parts": parts });
@@ -9863,7 +9863,7 @@ mod tests {
         assert_eq!(shown.list().len(), 1, "one group round it");
         assert_eq!(shown.list()[0].field("summary"), Some(&Value::from("Ran 2 commands")));
         assert_eq!(shown.list()[0].field("tools").unwrap().list().len(), 2);
-        let running = reply(vec![mcp("s1", "mcp__zeron__show_image", false, false)]);
+        let running = reply(vec![mcp("s1", "mcp__zeren__show_image", false, false)]);
         assert!(blocks(&running).list().is_empty());
         let message = message(&entry, None).unwrap();
         assert_eq!(message.field("tools").unwrap().list().len(), 2, "the message's tools leave it out");
@@ -9884,7 +9884,7 @@ mod tests {
     fn pictures_an_agent_shows_sit_in_the_reply_in_place() {
         let mcp = |id: &str, error: bool| {
             json!({ "kind": "tool", "id": id, "resolved": true, "isError": error, "output": "visual:2: attempt to index nil",
-                    "call": { "kind": "mcp", "server": "zeron", "tool": "mcp__zeron__show_image", "input": {} } })
+                    "call": { "kind": "mcp", "server": "zeren", "tool": "mcp__zeren__show_image", "input": {} } })
         };
         let image = |id: &str, name: &str| json!({ "kind": "image", "id": id, "path": format!("/u/{name}"), "name": name, "mimeType": "image/png" });
         let exec = |id: &str| json!({ "kind": "tool", "id": id, "resolved": true, "isError": false, "call": { "kind": "exec", "command": "ls" } });
@@ -9999,7 +9999,7 @@ mod tests {
         use std::cell::{Cell, RefCell};
         use std::rc::Rc;
         use zgx_script::{ScriptHost, Value, testing::TestApp};
-        let Ok(path) = std::env::var("ZERON_RESET_FRAME") else { return };
+        let Ok(path) = std::env::var("ZEREN_RESET_FRAME") else { return };
         let bytes = std::fs::read(&path).unwrap();
         let start = std::time::Instant::now();
         let whole: serde_json::Value = serde_json::from_slice(&bytes).unwrap();

@@ -246,7 +246,7 @@ fn the_sidebars_headers_keep_their_height_through_a_toggle() {
     assert!(faults.is_empty(), "{}", faults.join("\n"));
 }
 
-fn zerons(from: f32, to: f32, ms: f32) -> f32 {
+fn zerens(from: f32, to: f32, ms: f32) -> f32 {
     let duration = 180. * ((to - from).abs() / 256.).sqrt().clamp(1., 240. / 180.);
     let t = (ms / duration).clamp(0., 1.);
     let (x1, y1, x2, y2) = (0.25_f32, 0.1_f32, 0.25_f32, 1.0_f32);
@@ -272,7 +272,7 @@ fn panels(from: f32, to: f32, ms: f32) -> f32 {
 }
 
 #[test]
-fn the_columns_move_as_zerons_do() {
+fn the_columns_move_as_zerens_do() {
     let mut app = mount();
     app.click("#shell-sidebar >> role:button \"Fix the build\"");
     app.frames(30);
@@ -301,8 +301,8 @@ fn the_columns_move_as_zerons_do() {
         }
         app.frames(30);
     };
-    check(&mut app, "the sidebar folding", "shell.toggle_sidebar", "#shell-sidebar", zerons);
-    check(&mut app, "the sidebar coming back", "shell.toggle_sidebar", "#shell-sidebar", zerons);
+    check(&mut app, "the sidebar folding", "shell.toggle_sidebar", "#shell-sidebar", zerens);
+    check(&mut app, "the sidebar coming back", "shell.toggle_sidebar", "#shell-sidebar", zerens);
     check(&mut app, "the panel opening", "shell.toggle_files", "#shell-files", panels);
     check(&mut app, "the panel closing", "shell.toggle_files", "#shell-files", panels);
     assert!(faults.is_empty(), "{}", faults.join("\n"));

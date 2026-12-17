@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use zeron_proto::{HarnessCompatibility, HarnessCompatibilityStatus, HarnessId};
+use zeren_proto::{HarnessCompatibility, HarnessCompatibilityStatus, HarnessId};
 
 const BUILT_IN: &str = include_str!("compatibility.json");
 
@@ -13,7 +13,7 @@ pub(super) struct Feed {
 pub(super) struct Policy {
     pub harness: HarnessId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub zeron: Option<String>,
+    pub zeren: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub recommended: Option<String>,
     #[serde(default)]
@@ -36,8 +36,8 @@ impl Feed {
     pub(super) fn parse(json: &str) -> Result<Self, String> {
         let feed: Feed = serde_json::from_str(json).map_err(|error| error.to_string())?;
         for policy in &feed.policies {
-            if let Some(zeron) = &policy.zeron {
-                requirement(zeron)?;
+            if let Some(zeren) = &policy.zeren {
+                requirement(zeren)?;
             }
             for range in &policy.ranges {
                 requirement(&range.range)?;
@@ -58,15 +58,15 @@ impl Feed {
         &self,
         harness: HarnessId,
         version: &str,
-        zeron: &str,
+        zeren: &str,
     ) -> Option<HarnessCompatibility> {
-        let zeron = lenient(zeron)?;
+        let zeren = lenient(zeren)?;
         let policy = self.policies.iter().find(|policy| {
             policy.harness == harness
                 && policy
-                    .zeron
+                    .zeren
                     .as_deref()
-                    .is_none_or(|range| matches(range, &zeron))
+                    .is_none_or(|range| matches(range, &zeren))
         })?;
         let parsed = lenient(version)?;
         let range = policy
@@ -77,8 +77,8 @@ impl Feed {
             return None;
         }
         let what = match range.status {
-            HarnessCompatibilityStatus::Broken => "doesn't work with this version of Zeron",
-            _ => "isn't supported by this version of Zeron",
+            HarnessCompatibilityStatus::Broken => "doesn't work with this version of Zeren",
+            _ => "isn't supported by this version of Zeren",
         };
         let mut message = format!("{version} {what}");
         if let Some(reason) = &range.reason {
@@ -130,7 +130,7 @@ mod tests {
     fn feed() -> Feed {
         Feed::parse(
             r#"{ "policies": [
-                { "harness": "claude-code", "zeron": "<0.3.0", "recommended": "2.1.309",
+                { "harness": "claude-code", "zeren": "<0.3.0", "recommended": "2.1.309",
                   "ranges": [
                     { "range": ">=2.1.310, <2.1.312", "status": "broken",
                       "reason": "results lost their session id" },
@@ -152,7 +152,7 @@ mod tests {
         assert_eq!(broken.recommended_version.as_deref(), Some("2.1.309"));
         assert_eq!(
             broken.message,
-            "2.1.311 doesn't work with this version of Zeron (results lost their session id). \
+            "2.1.311 doesn't work with this version of Zeren (results lost their session id). \
              Use 2.1.309"
         );
         assert_eq!(

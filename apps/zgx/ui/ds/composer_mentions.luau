@@ -405,7 +405,7 @@ function M.use(opts: Use)
 			key = function(entry: { item: Item, i: number }): string
 				return tostring(entry.i)
 			end,
-			gap = "$zeron.list.gap",
+			gap = "$zeren.list.gap",
 		})
 		local skeleton: { Node } = {}
 		for _ = 1, 3 do
@@ -461,7 +461,7 @@ function M.use(opts: Use)
 					id = "mention-list",
 					before = {
 						Menu.Heading { title, first = true },
-						ui.show(loading, ui.column { gap = "$zeron.list.gap", table.unpack(skeleton) }),
+						ui.show(loading, ui.column { gap = "$zeren.list.gap", table.unpack(skeleton) }),
 						ui.show(function()
 							return not loading() and #(shown:get() or EMPTY_ITEMS) == 0
 						end, ui.row {

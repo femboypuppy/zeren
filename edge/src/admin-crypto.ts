@@ -6,7 +6,7 @@
 import { b64urlDecode, b64urlEncode, signingSecret } from "./admin-auth";
 import type { Env } from "./env";
 
-const DOMAIN_SEP = "zeron-admin-connections-aes256gcm-v1:";
+const DOMAIN_SEP = "zeren-admin-connections-aes256gcm-v1:";
 const IV_BYTES = 12;
 
 const deriveAesKey = async (env: Env): Promise<CryptoKey> => {

@@ -35,7 +35,7 @@ for _, scheme in { "light", "dark" } do
 		menu = "Fixture",
 		run = function()
 			ui.theme.follow_system(false)
-			ui.theme.current:set(`zeron-{scheme}`)
+			ui.theme.current:set(`zeren-{scheme}`)
 		end,
 	}
 end
@@ -67,7 +67,7 @@ local function publish()
 			}
 			else { { id = "p1", name = "comet-native", device = "d", path = "/Users/me/comet-native", git = true } },
 		chats = {
-			{ id = "chat-1", title = "Parent", project = "p1", device = "d", branch = "zeron/panel-home", cwd = "/proj", status = "idle", updated = NOW, created = NOW - 3600, side_chats = #children },
+			{ id = "chat-1", title = "Parent", project = "p1", device = "d", branch = "zeren/panel-home", cwd = "/proj", status = "idle", updated = NOW, created = NOW - 3600, side_chats = #children },
 			{ id = "chat-2", title = "On the devbox", device = "box", branch = "main", cwd = "/srv", updated = NOW, created = NOW - 3600 },
 		},
 		archived = {},
@@ -125,7 +125,7 @@ local snapshot = {
 home_api.actions = function(space: string, device: string?): any
 	note(`actions:{space}:{device or ""}`)
 	if actions_fail then
-		return settled(false, { message = "The engine couldn't read zeron.json" })
+		return settled(false, { message = "The engine couldn't read zeren.json" })
 	end
 	return settled(true, table.clone(snapshot))
 end
@@ -313,7 +313,7 @@ local generation = ui.state("test_home_generation", 1)
 return ui.column {
 	w_full = true,
 	h_full = true,
-	bg = "$zeron.window",
+	bg = "$zeren.window",
 	on_focus = function()
 		Panel.focus_moved()
 	end,

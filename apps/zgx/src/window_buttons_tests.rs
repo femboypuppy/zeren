@@ -86,7 +86,7 @@ fn on_line(app: &mut TestApp, line: f32, when: &str) {
 }
 
 #[test]
-fn beside_windows_caption_buttons_zerons_controls_start_at_the_left_on_their_line() {
+fn beside_windows_caption_buttons_zerens_controls_start_at_the_left_on_their_line() {
     let mut app = mount(windows(W));
     let caption = W - 138.;
     let toggle = app.bounds(TOGGLE);
@@ -268,19 +268,19 @@ fn every_menu_item_is_in_the_command_palette() {
     let own = ["shell.new_chat", "shell.new_project", "shell.archive", "shell.toggle_sidebar", "shell.settings", "shell.reload", "shell.reload_interface"];
     for item in &items {
         let (id, title) = (text(item, "id"), text(item, "title"));
-        let app_s = id.starts_with("shell.") || id.starts_with("panel.") || id.starts_with("zeron.") || id.contains('/');
+        let app_s = id.starts_with("shell.") || id.starts_with("panel.") || id.starts_with("zeren.") || id.contains('/');
         if !app_s || id == "shell.palette" {
             continue;
         }
         assert!(app.host.run_command("shell.palette"), "the palette didn't open");
         app.wait_until(|app| app.find(field).is_some());
         app.frames(20);
-        let label = if id == crate::plugins::USE_ZERON_TEMPLATE { "Use Zeron v3".to_owned() } else { title.clone() };
+        let label = if id == crate::plugins::USE_ZEREN_TEMPLATE { "Use Zeren v3".to_owned() } else { title.clone() };
         app.type_text(field, &label);
         app.frames(20);
         let row = format!("role:option \"{label}\"");
         assert!(app.find(&row).is_some(), "{id} (\"{title}\") isn't in the palette: {}", app.texts().join("|"));
-        if !own.contains(&id.as_str()) && (id == "shell.pin" || id == crate::plugins::USE_ZERON_TEMPLATE) {
+        if !own.contains(&id.as_str()) && (id == "shell.pin" || id == crate::plugins::USE_ZEREN_TEMPLATE) {
             ran.borrow_mut().clear();
             app.click(&row);
             app.frames(20);
@@ -296,7 +296,7 @@ fn every_menu_item_is_in_the_command_palette() {
         }
     }
     let ids: Vec<String> = items.iter().map(|i| text(i, "id")).collect();
-    assert!(ids.iter().any(|i| i == crate::plugins::USE_ZERON_TEMPLATE), "the way back to the default interface: {ids:?}");
+    assert!(ids.iter().any(|i| i == crate::plugins::USE_ZEREN_TEMPLATE), "the way back to the default interface: {ids:?}");
     assert!(!ids.iter().any(|i| i == crate::plugins::KEEP_TEMPLATE), "Keep is the preview toast's alone");
 }
 

@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use common::*;
 use unicode_segmentation::UnicodeSegmentation;
-use zeron_text::*;
+use zeren_text::*;
 
 fn shaped(text: &str, size: f32) -> f32 {
     let data = font_bytes("Geist.ttf");

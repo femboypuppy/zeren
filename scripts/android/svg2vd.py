@@ -8,11 +8,11 @@ import xml.etree.ElementTree as ET
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SOURCES = [
     ("", os.path.join(ROOT, "assets/icons/*.svg")),
-    ("", os.path.join(ROOT, "apps/ios/Zeron/Assets.xcassets/TabIcons/*/*.svg")),
-    ("", os.path.join(ROOT, "apps/ios/Zeron/Assets.xcassets/ToolIcons/*/*.svg")),
+    ("", os.path.join(ROOT, "apps/ios/Zeren/Assets.xcassets/TabIcons/*/*.svg")),
+    ("", os.path.join(ROOT, "apps/ios/Zeren/Assets.xcassets/ToolIcons/*/*.svg")),
     ("", os.path.join(ROOT, "apps/android/icons/*.svg")),
 ]
-SKIP = re.compile(r"-mark$|^zeron-logo$")
+SKIP = re.compile(r"-mark$|^zeren-logo$")
 INHERITED = ("fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin",
              "fill-rule", "fill-opacity", "stroke-opacity", "opacity")
 

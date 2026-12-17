@@ -75,7 +75,7 @@ export function buildChildEnv(configEnv, sourceEnv = process.env, platform = pro
 
 export function loadPrivateConfig(configPath, unlinkFn = unlinkSync) {
   if (!configPath) {
-    throw new Error("Zeron MCP bridge has no private configuration file");
+    throw new Error("Zeren MCP bridge has no private configuration file");
   }
   let raw;
   let readErr = null;
@@ -97,7 +97,7 @@ export function loadPrivateConfig(configPath, unlinkFn = unlinkSync) {
   }
   if (unlinkErr) {
     throw new Error(
-      `Zeron MCP bridge failed to unlink private configuration file: ${unlinkErr.message || unlinkErr}`
+      `Zeren MCP bridge failed to unlink private configuration file: ${unlinkErr.message || unlinkErr}`
     );
   }
   return JSON.parse(raw);
@@ -108,7 +108,7 @@ const privateConfig = CONFIG_FILE ? loadPrivateConfig(CONFIG_FILE) : null;
 export function createExtension(config) {
   return function (pi) {
     if (!config) {
-      throw new Error("Zeron MCP bridge has no configuration");
+      throw new Error("Zeren MCP bridge has no configuration");
     }
     let child, lines, nextId = 0;
   const pending = new Map();
@@ -116,7 +116,7 @@ export function createExtension(config) {
     for (const request of [...pending.values()]) request.reject(error);
   }
   function close() {
-    fail(new Error("Zeron MCP connection closed"));
+    fail(new Error("Zeren MCP connection closed"));
     lines?.close();
     child?.kill();
     child = undefined;
@@ -125,11 +125,11 @@ export function createExtension(config) {
     if (!child?.stdin.writable) {
       return Promise.reject(
         new Error(
-          "Zeron MCP is not connected — use the `zeron` CLI in your shell instead (`zeron tool list`, `zeron tool call <name> --stdin`, `zeron mcp call <server> <tool> --stdin`)."
+          "Zeren MCP is not connected — use the `zeren` CLI in your shell instead (`zeren tool list`, `zeren tool call <name> --stdin`, `zeren mcp call <server> <tool> --stdin`)."
         )
       );
     }
-    if (signal?.aborted) return Promise.reject(new Error("Zeron MCP request cancelled"));
+    if (signal?.aborted) return Promise.reject(new Error("Zeren MCP request cancelled"));
     return new Promise((resolve, reject) => {
       const id = ++nextId;
       const cleanup = () => {
@@ -140,11 +140,11 @@ export function createExtension(config) {
       const abort = () => {
         child?.stdin.write(JSON.stringify({jsonrpc: "2.0", method: "notifications/cancelled", params: {requestId: id}}) + "\n");
         cleanup();
-        reject(new Error("Zeron MCP request cancelled"));
+        reject(new Error("Zeren MCP request cancelled"));
       };
       const timer = setTimeout(() => {
         cleanup();
-        reject(new Error(`Zeron MCP ${method} timed out`));
+        reject(new Error(`Zeren MCP ${method} timed out`));
       }, method === "tools/call" ? 660_000 : 30_000);
       pending.set(id, {
         resolve: value => { cleanup(); resolve(value); },
@@ -176,13 +176,13 @@ export function createExtension(config) {
         break;
       }
       if (seenCursors.has(next)) {
-        throw new Error("Zeron MCP tools/list returned a repeated pagination cursor");
+        throw new Error("Zeren MCP tools/list returned a repeated pagination cursor");
       }
       seenCursors.add(next);
       cursor = next;
     }
     if (cursor) {
-      throw new Error("Zeron MCP tools/list exceeded 50 pagination pages");
+      throw new Error("Zeren MCP tools/list exceeded 50 pagination pages");
     }
     return tools;
   }
@@ -196,15 +196,15 @@ export function createExtension(config) {
       nextNames.add(fullName);
       nextCatalog.set(fullName, tool.name);
       pi.registerTool({
-        name: fullName, label: `${config.name === "zeron" ? "Zeron" : config.name}: ${tool.name}`,
+        name: fullName, label: `${config.name === "zeren" ? "Zeren" : config.name}: ${tool.name}`,
         description: tool.description, parameters: tool.inputSchema,
         loadMode: "essential",
         async execute(_id, args, signal) {
           if (!activeCatalog.has(fullName)) {
-            throw new Error(`Zeron tool "${tool.name}" is no longer available`);
+            throw new Error(`Zeren tool "${tool.name}" is no longer available`);
           }
           const result = await rpc("tools/call", {name: tool.name, arguments: args}, signal);
-          if (result.isError) throw new Error(result.content?.filter(c => c.type === "text").map(c => c.text).join("\n") || "Zeron tool failed");
+          if (result.isError) throw new Error(result.content?.filter(c => c.type === "text").map(c => c.text).join("\n") || "Zeren tool failed");
           return {content: result.content, details: result.structuredContent ?? {}};
         },
       });
@@ -276,7 +276,7 @@ export function createExtension(config) {
     const owned = child;
     const failed = error => { if (child === owned) fail(error); };
     child.on("error", failed);
-    child.on("exit", () => failed(new Error("Zeron MCP server exited")));
+    child.on("exit", () => failed(new Error("Zeren MCP server exited")));
     child.stdin.on("error", failed);
     lines = createInterface({input: child.stdout});
     lines.on("line", line => {
@@ -285,7 +285,7 @@ export function createExtension(config) {
       if (message.method === "notifications/tools/list_changed" && message.id === undefined) {
         syncRevision++;
         syncTools().catch(err => {
-          console.error(`[zeron-pi-mcp] tools refresh failed: ${err?.message || err}`);
+          console.error(`[zeren-pi-mcp] tools refresh failed: ${err?.message || err}`);
         });
         return;
       }
@@ -295,7 +295,7 @@ export function createExtension(config) {
       else request.resolve(message.result);
     });
     try {
-      await rpc("initialize", {protocolVersion: "2024-11-05", capabilities: {}, clientInfo: {name: "zeron-pi", version: "1"}});
+      await rpc("initialize", {protocolVersion: "2024-11-05", capabilities: {}, clientInfo: {name: "zeren-pi", version: "1"}});
       child.stdin.write(JSON.stringify({jsonrpc: "2.0", method: "notifications/initialized"}) + "\n");
       await syncTools();
     } catch (error) {

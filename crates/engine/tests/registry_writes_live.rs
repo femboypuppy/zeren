@@ -9,15 +9,15 @@ use serde_json::{Value, json};
 use tokio::sync::mpsc;
 use tokio_tungstenite::tungstenite::Message as WsMessage;
 
-use zeron_doc::{CommandBasedOn, SessionCommandEntry, SessionCommandPayload, SessionCommandStatus};
-use zeron_engine::doc_host::EdgeConfig;
-use zeron_engine::{EngineCore, HarnessRegistry};
-use zeron_harness::{Harness, HarnessError, RunControls};
-use zeron_proto::{
+use zeren_doc::{CommandBasedOn, SessionCommandEntry, SessionCommandPayload, SessionCommandStatus};
+use zeren_engine::doc_host::EdgeConfig;
+use zeren_engine::{EngineCore, HarnessRegistry};
+use zeren_harness::{Harness, HarnessError, RunControls};
+use zeren_proto::{
     AgentEvent, DoneStatus, HarnessId, Model, ReasoningLevel, RunRequest, SandboxLevel,
     SessionStatus, SteeringMode,
 };
-use zeron_rpc::methods;
+use zeren_rpc::methods;
 
 const HOST: &str = "reg-host";
 const VIEWER: &str = "reg-viewer";
@@ -101,7 +101,7 @@ fn run_request() -> RunRequest {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         attachments: Vec::new(),
         worktree: None,
         resume: None,
@@ -222,9 +222,9 @@ fn report(phase: &str, seconds: u64, from: u64, to: u64, before: &Tally, after: 
 }
 
 #[tokio::test(flavor = "multi_thread")]
-#[ignore = "requires a live edge: set ZERON_EDGE_WS (e.g. ws://127.0.0.1:27640)"]
+#[ignore = "requires a live edge: set ZEREN_EDGE_WS (e.g. ws://127.0.0.1:27640)"]
 async fn registry_writes_per_turn_and_parked_minute() {
-    let base = std::env::var("ZERON_EDGE_WS").expect("set ZERON_EDGE_WS");
+    let base = std::env::var("ZEREN_EDGE_WS").expect("set ZEREN_EDGE_WS");
     let http = base.replacen("ws", "http", 1);
     let org = format!("org-{}", uuid::Uuid::new_v4().simple());
     let token = format!("alice@{org}");
@@ -259,7 +259,7 @@ async fn registry_writes_per_turn_and_parked_minute() {
         )
         .await;
     }
-    let rpc = zeron_rpc::memory_client(host.rpc_service());
+    let rpc = zeren_rpc::memory_client(host.rpc_service());
     rpc.call(
         methods::MUTATE,
         json!({"op": "createSpace", "spaceId": "space-w", "deviceId": HOST, "path": "/tmp"}),

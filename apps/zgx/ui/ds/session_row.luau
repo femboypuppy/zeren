@@ -122,7 +122,7 @@ function M.state(kind: status.Kind): Node
 		h = 16,
 		items = "center",
 		justify = "center",
-		color = `$zeron.status.{kind}`,
+		color = `$zeren.status.{kind}`,
 		tooltip = k.long,
 		label = k.long,
 		if k.glyph then status.StatusIcon { kind = kind, size = 14 } else status.StatusDot { kind = kind, size = 6 },
@@ -216,7 +216,7 @@ end
 
 function M.pr_badge(pr: { number: number, state: string?, title: string? }): Node
 	local state = pr.state or "open"
-	local hue = `$zeron.pr.{state}`
+	local hue = `$zeren.pr.{state}`
 	local known = state == "open" or state == "merged" or state == "closed" or state == "draft"
 	local named = locale.s(`ds.sidebar.pr.{if known then state else "open"}`)
 	return ui.row {
@@ -224,7 +224,7 @@ function M.pr_badge(pr: { number: number, state: string?, title: string? }): Nod
 		relative = true,
 		h = 16,
 		px = "$space.1",
-		gap = "$zeron.space.hair",
+		gap = "$zeren.space.hair",
 		items = "center",
 		rounded = "$radius.sm",
 		tooltip = if pr.title
@@ -257,7 +257,7 @@ function M.subagents(n: () -> number): Node
 			label = function(): string
 				return locale.s("ds.sidebar.subagents_running", { n = n() })
 			end,
-			ui.div { absolute = true, left = 0, right = 0, top = 0, bottom = 0, rounded = "$radius.full", bg = "$zeron.status.working", opacity = 0.1 },
+			ui.div { absolute = true, left = 0, right = 0, top = 0, bottom = 0, rounded = "$radius.full", bg = "$zeren.status.working", opacity = 0.1 },
 			status.StatusDot { kind = "working", size = 5 },
 			ui.text {
 				function(): string
@@ -266,7 +266,7 @@ function M.subagents(n: () -> number): Node
 				end,
 				text_size = "$font.size.xs",
 				weight = "$font.weight.medium",
-				color = "$zeron.status.working",
+				color = "$zeren.status.working",
 				tabular = true,
 			},
 		}
@@ -318,7 +318,7 @@ function M.on_tree(body: Node, now_tree: () -> Tree?, lead_at: () -> number, gap
 			pointer_events = "none",
 			draw = function(c, _, h)
 				for _, tx in (t.through :: () -> { number })() do
-					c:fill(tree_line.trunk(tx, h), "$zeron.tree")
+					c:fill(tree_line.trunk(tx, h), "$zeren.tree")
 				end
 				local x = t.trunk()
 				c:fill(tree_line.branch {
@@ -328,7 +328,7 @@ function M.on_tree(body: Node, now_tree: () -> Tree?, lead_at: () -> number, gap
 					h = h,
 					bend = M.BEND,
 					on = not t.last(),
-				}, "$zeron.tree")
+				}, "$zeren.tree")
 			end,
 		},
 	}
@@ -688,7 +688,7 @@ function M.Row(props: RowProps): Node
 		title = ui.row {
 			grow = 1,
 			min_w = 0,
-			gap = "$zeron.space.tight",
+			gap = "$zeren.space.tight",
 			items = "center",
 			ui.show(props.title_lead_shown or function(): boolean
 				return true
@@ -717,7 +717,7 @@ function M.Row(props: RowProps): Node
 			else nil,
 		words = ui.column {
 			w_full = true,
-			gap = "$zeron.space.hair",
+			gap = "$zeren.space.hair",
 			M.line(
 				ui.row {
 					class = "session-title",

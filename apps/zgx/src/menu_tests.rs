@@ -35,7 +35,7 @@ impl Geometry {
         for &gap in &self.gaps {
             if gap < 1.5 {
                 out.push(format!(
-                    "{what}: adjacent rows touch (gap {gap:.1}, need at least 2 from $zeron.list.gap)"
+                    "{what}: adjacent rows touch (gap {gap:.1}, need at least 2 from $zeren.list.gap)"
                 ));
             }
         }
@@ -269,7 +269,7 @@ fn every_menu_is_concentric_and_evenly_inset() {
         }
         for &gap in &g.gaps {
             if gap < 1.5 {
-                faults.push(format!("{what}: adjacent rows touch (gap {gap:.1}, need at least 2 from $zeron.list.gap)"));
+                faults.push(format!("{what}: adjacent rows touch (gap {gap:.1}, need at least 2 from $zeren.list.gap)"));
             }
         }
         app.key(zgx::input::Key::Escape);

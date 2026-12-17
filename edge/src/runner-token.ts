@@ -1,7 +1,7 @@
 import { SignJWT, decodeJwt, importJWK, jwtVerify, type JWK } from "jose";
 import type { Env } from "./env";
 
-export const RUNNER_ISSUER = "zeron-edge";
+export const RUNNER_ISSUER = "zeren-edge";
 export const RUNNER_TOKEN_TTL_MS = 60 * 60 * 1000;
 
 export interface RunnerIdentity {

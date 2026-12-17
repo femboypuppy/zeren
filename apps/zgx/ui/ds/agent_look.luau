@@ -11,7 +11,7 @@ local M = {}
 
 M.FALLBACK = "assets/icons/acp-registry.svg"
 M.INK = "$text.primary"
-M.TILE = "$zeron.secondary.bg"
+M.TILE = "$zeren.secondary.bg"
 
 local MAX = 256 * 1024
 local function drawable(svg: string?): boolean

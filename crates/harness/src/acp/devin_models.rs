@@ -6,7 +6,7 @@ use tokio::io::AsyncReadExt;
 use tokio::sync::Mutex;
 use tokio::time::Instant;
 
-use zeron_proto::{Model, ModelOption, ModelOptionChoice, ReasoningLevel};
+use zeren_proto::{Model, ModelOption, ModelOptionChoice, ReasoningLevel};
 
 use crate::HarnessError;
 use crate::jsonrpc::{Incoming, RpcClient};
@@ -19,7 +19,7 @@ pub(super) async fn wait_for_model(
     response: &mut serde_json::Value,
     model: &str,
     members: &[String],
-    access: zeron_proto::AccessMode,
+    access: zeren_proto::AccessMode,
 ) -> Result<String, HarnessError> {
     let wait = async {
         loop {

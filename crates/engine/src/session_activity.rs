@@ -1,5 +1,5 @@
 use super::*;
-use zeron_proto::TerminalActivity;
+use zeren_proto::TerminalActivity;
 
 impl SessionsEngine {
     pub(crate) fn track_terminal_activity(
@@ -26,7 +26,7 @@ impl SessionsEngine {
         }
         let inner = Arc::downgrade(&self.inner);
         let task = tokio::spawn(async move {
-            let mut tick = zeron_sync::wake::beat_interval(super::HEARTBEAT_CHECK);
+            let mut tick = zeren_sync::wake::beat_interval(super::HEARTBEAT_CHECK);
             let mut previous = Vec::<Session>::new();
             loop {
                 let Some(inner) = inner.upgrade() else { break };
@@ -50,7 +50,7 @@ impl SessionsEngine {
                             .as_ref()
                             .is_some_and(|a| a.report.state.active())
                         && (now - old.updated_at).num_milliseconds()
-                            < zeron_proto::view::SESSION_HEARTBEAT_MS
+                            < zeren_proto::view::SESSION_HEARTBEAT_MS
                     {
                         let native_at = native
                             .borrow()
@@ -188,7 +188,7 @@ fn project(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use zeron_proto::{ProgramInputKind, ProgramState, ProgramStatus};
+    use zeren_proto::{ProgramInputKind, ProgramState, ProgramStatus};
 
     #[tokio::test]
     async fn status_for_a_chat_whose_row_arrives_later_is_published_then() {
@@ -196,7 +196,7 @@ mod tests {
         let core = crate::EngineCore::assemble(
             dir.path(),
             Arc::new(crate::HarnessRegistry::new()),
-            zeron_proto::HarnessId::Mock,
+            zeren_proto::HarnessId::Mock,
             None,
         )
         .unwrap();

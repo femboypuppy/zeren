@@ -1,5 +1,5 @@
 use std::collections::BTreeMap;
-use zeron_harness::muse::account;
+use zeren_harness::muse::account;
 
 fn live() -> Option<(
     std::path::PathBuf,
@@ -43,10 +43,10 @@ async fn a_fresh_root_is_signed_out_and_a_device_login_hands_back_its_code() {
 #[ignore]
 async fn an_approved_device_login_runs_real_turns_and_signs_out() {
     use futures::StreamExt;
-    use zeron_harness::{
+    use zeren_harness::{
         CancellationToken, Harness, MuseHarness, RunControls, SteerMessage, TurnControl,
     };
-    use zeron_proto::{AgentEvent, RunRequest, SandboxLevel};
+    use zeren_proto::{AgentEvent, RunRequest, SandboxLevel};
     let Some((bin, root, env)) = live() else {
         return;
     };
@@ -77,7 +77,7 @@ async fn an_approved_device_login_runs_real_turns_and_signs_out() {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         resume: None,
         attachments: vec![],
         worktree: None,
@@ -153,8 +153,8 @@ async fn an_approved_device_login_runs_real_turns_and_signs_out() {
 #[ignore]
 async fn a_real_turn_reports_the_subscriptions_usage() {
     use futures::StreamExt;
-    use zeron_harness::{CancellationToken, Harness, MuseHarness, RunControls, TurnControl};
-    use zeron_proto::{AgentEvent, RunRequest, SandboxLevel};
+    use zeren_harness::{CancellationToken, Harness, MuseHarness, RunControls, TurnControl};
+    use zeren_proto::{AgentEvent, RunRequest, SandboxLevel};
     let (Some(bin), Some(root)) = (
         std::env::var_os("MUSE_LIVE_BIN"),
         std::env::var_os("MUSE_LIVE_ROOT"),
@@ -194,7 +194,7 @@ async fn a_real_turn_reports_the_subscriptions_usage() {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         resume: None,
         attachments: vec![],
         worktree: None,

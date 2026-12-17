@@ -1,13 +1,13 @@
 [package]
-name = "zeron-cli"
+name = "zeren-cli"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
 
 [dependencies]
-zeron-launch.workspace = true
-zeron-update.workspace = true
+zeren-launch.workspace = true
+zeren-update.workspace = true
 anyhow.workspace = true
 clap.workspace = true
 libc.workspace = true

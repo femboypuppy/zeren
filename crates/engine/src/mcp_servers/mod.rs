@@ -15,13 +15,13 @@ use futures::stream::BoxStream;
 use serde_json::Value;
 use tokio::sync::watch;
 
-use zeron_proto::{
+use zeren_proto::{
     CancelMcpAuthRequest, DeleteMcpServerRequest, DisconnectMcpAuthRequest, McpAuthKind, McpHttp,
     McpPreset, McpServer, McpServerStatus, McpServerView, McpServersSnapshot, McpStorage,
     McpTransport, PollMcpAuthRequest, SetMcpServerEnabledRequest, StartMcpAuthRequest,
     UpsertMcpServerRequest, WorkspaceScope,
 };
-use zeron_rpc::{RpcError, RpcReply, TokenSource, methods, parse_params};
+use zeren_rpc::{RpcError, RpcReply, TokenSource, methods, parse_params};
 
 use crate::auth::Auth;
 use crate::doc_host::EdgeConfig;
@@ -36,7 +36,7 @@ use self::vault_client::{
 };
 
 const HTTP_TIMEOUT: Duration = Duration::from_secs(30);
-const RESERVED_SERVER_ID: &str = "zeron";
+const RESERVED_SERVER_ID: &str = "zeren";
 const MAX_SERVER_ID_LEN: usize = 64;
 const MAX_ACCOUNT_LABEL_LEN: usize = 40;
 const MAX_AGENT_NAME_LEN: usize = 32;
@@ -140,7 +140,7 @@ pub struct McpServers {
     vault_prefetch_backoff: Mutex<Option<Instant>>,
     vault_prefetch_failures: std::sync::atomic::AtomicU32,
     vault_grant_backoff: Mutex<HashMap<String, (u32, Instant)>>,
-    requests: Mutex<Vec<zeron_proto::McpRequestView>>,
+    requests: Mutex<Vec<zeren_proto::McpRequestView>>,
     answering: Mutex<std::collections::HashSet<String>>,
     windows: Arc<std::sync::atomic::AtomicUsize>,
     pool: std::sync::OnceLock<Arc<pool::McpClientPool>>,
@@ -311,7 +311,7 @@ impl McpServers {
         }
     }
 
-    pub fn gateway(self: &Arc<Self>) -> Arc<dyn zeron_mcp::http::ExternalMcpProxy> {
+    pub fn gateway(self: &Arc<Self>) -> Arc<dyn zeren_mcp::http::ExternalMcpProxy> {
         Arc::new(McpGateway::new(self.clone()))
     }
 
@@ -321,7 +321,7 @@ impl McpServers {
             .clone()
     }
 
-    pub fn external_pool(self: &Arc<Self>) -> Arc<dyn zeron_mcp::ExternalMcpPool> {
+    pub fn external_pool(self: &Arc<Self>) -> Arc<dyn zeren_mcp::ExternalMcpPool> {
         self.pool()
     }
 
@@ -926,25 +926,25 @@ impl McpServers {
 
     pub fn extra_mcp_servers(
         &self,
-        endpoint: Option<&zeron_mcp::http::McpHttpServer>,
-        origin: Option<&zeron_mcp::Origin>,
-    ) -> (Vec<McpServer>, Vec<zeron_mcp::http::Grant>) {
+        endpoint: Option<&zeren_mcp::http::McpHttpServer>,
+        origin: Option<&zeren_mcp::Origin>,
+    ) -> (Vec<McpServer>, Vec<zeren_mcp::http::Grant>) {
         self.build_extra_mcp_servers(endpoint, origin, true)
     }
 
     pub fn extra_mcp_server_descriptors(
         &self,
-        endpoint: Option<&zeron_mcp::http::McpHttpServer>,
+        endpoint: Option<&zeren_mcp::http::McpHttpServer>,
     ) -> Vec<McpServer> {
         self.build_extra_mcp_servers(endpoint, None, false).0
     }
 
     fn build_extra_mcp_servers(
         &self,
-        endpoint: Option<&zeron_mcp::http::McpHttpServer>,
-        origin: Option<&zeron_mcp::Origin>,
+        endpoint: Option<&zeren_mcp::http::McpHttpServer>,
+        origin: Option<&zeren_mcp::Origin>,
         mint_grants: bool,
-    ) -> (Vec<McpServer>, Vec<zeron_mcp::http::Grant>) {
+    ) -> (Vec<McpServer>, Vec<zeren_mcp::http::Grant>) {
         let mut out = Vec::new();
         let mut grants = Vec::new();
         let mut seen = HashSet::new();
@@ -968,7 +968,7 @@ impl McpServers {
         };
 
         let make_gateway_server =
-            |id: &str| -> Option<(McpServer, Option<zeron_mcp::http::Grant>)> {
+            |id: &str| -> Option<(McpServer, Option<zeren_mcp::http::Grant>)> {
                 let ep = endpoint?;
                 if mint_grants {
                     let orig = origin?;
@@ -1084,13 +1084,13 @@ impl McpServers {
         params: Value,
     ) -> Result<RpcReply, RpcError> {
         match method {
-            methods::WATCH_MCP_SERVERS => Ok(RpcReply::Stream(self.watch_stream(zeron_rpc::caller()))),
+            methods::WATCH_MCP_SERVERS => Ok(RpcReply::Stream(self.watch_stream(zeren_rpc::caller()))),
             methods::LIST_MCP_SERVERS => {
-                let caller = zeron_rpc::caller();
+                let caller = zeren_rpc::caller();
                 to_unary(&shown_to(&caller, self.snapshot()))
             }
             methods::REFRESH_MCP_SERVERS => {
-                let caller = zeron_rpc::caller();
+                let caller = zeren_rpc::caller();
                 let snap = self.refresh().await;
                 to_unary(&shown_to(&caller, snap))
             }
@@ -1119,17 +1119,17 @@ impl McpServers {
                 to_unary(&snap)
             }
             methods::REQUEST_MCP_CHANGE => {
-                let req: zeron_proto::RequestMcpChangeParams = parse_params(params)?;
+                let req: zeren_proto::RequestMcpChangeParams = parse_params(params)?;
                 let view = self.request_change(req).await.map_err(RpcError::Failed)?;
                 to_unary(&view)
             }
             methods::GET_MCP_REQUEST => {
-                let req: zeron_proto::McpRequestParams = parse_params(params)?;
+                let req: zeren_proto::McpRequestParams = parse_params(params)?;
                 let view = self.get_request(&req.id).map_err(RpcError::Failed)?;
                 to_unary(&view)
             }
             methods::RESOLVE_MCP_REQUEST => {
-                let req: zeron_proto::McpRequestParams = parse_params(params)?;
+                let req: zeren_proto::McpRequestParams = parse_params(params)?;
                 let view = self
                     .resolve_request(&req.id, req.approve)
                     .await
@@ -1172,7 +1172,7 @@ impl McpServers {
         }
     }
 
-    fn watch_stream(&self, caller: zeron_rpc::Caller) -> BoxStream<'static, Value> {
+    fn watch_stream(&self, caller: zeren_rpc::Caller) -> BoxStream<'static, Value> {
         let rx = self.snapshot_tx.subscribe();
         let window = caller.is_local().then(|| Window::open(&self.windows));
         Box::pin(futures::stream::unfold(
@@ -1647,7 +1647,7 @@ impl McpServers {
     pub async fn start_auth(
         self: &Arc<Self>,
         req: StartMcpAuthRequest,
-    ) -> Result<zeron_proto::StartMcpAuthResponse, String> {
+    ) -> Result<zeren_proto::StartMcpAuthResponse, String> {
         let id = strip_mcp_prefix(req.id.trim()).to_owned();
         let (is_vault, server_name, server_url, stored_client_id, stored_client_secret, stored_scopes) =
             if let Some(local) = self.local_store.get(&id) {
@@ -1824,7 +1824,7 @@ impl Drop for Window {
     }
 }
 
-fn shown_to(caller: &zeron_rpc::Caller, mut snapshot: McpServersSnapshot) -> McpServersSnapshot {
+fn shown_to(caller: &zeren_rpc::Caller, mut snapshot: McpServersSnapshot) -> McpServersSnapshot {
     if caller.is_local() {
         return snapshot;
     }
@@ -1832,7 +1832,7 @@ fn shown_to(caller: &zeron_rpc::Caller, mut snapshot: McpServersSnapshot) -> Mcp
         server.url = server.url.as_deref().and_then(gateway::url_origin);
         server.args.clear();
     }
-    if matches!(caller, zeron_rpc::Caller::Peer { .. }) {
+    if matches!(caller, zeren_rpc::Caller::Peer { .. }) {
         snapshot.requests.clear();
     }
     snapshot
@@ -1841,7 +1841,7 @@ fn shown_to(caller: &zeron_rpc::Caller, mut snapshot: McpServersSnapshot) -> Mcp
 fn build_http_client() -> reqwest::Client {
     reqwest::Client::builder()
         .timeout(HTTP_TIMEOUT)
-        .user_agent(concat!("zeron/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("zeren/", env!("CARGO_PKG_VERSION")))
         .build()
         .unwrap_or_else(|_| reqwest::Client::new())
 }
@@ -1870,7 +1870,7 @@ fn same_string_set(a: &[String], b: &[String]) -> bool {
 fn build_gateway_mcp_server(
     agent_name: &str,
     server_id: &str,
-    endpoint: &zeron_mcp::http::McpHttpServer,
+    endpoint: &zeren_mcp::http::McpHttpServer,
     grant_token: &str,
     proxy_cmd: &str,
 ) -> McpServer {
@@ -1939,7 +1939,7 @@ fn validate_server_id(id: &str) -> Result<(), String> {
         ));
     }
     if id == RESERVED_SERVER_ID {
-        return Err("MCP server id 'zeron' is reserved".into());
+        return Err("MCP server id 'zeren' is reserved".into());
     }
     let bytes = id.as_bytes();
     if !(bytes[0].is_ascii_lowercase() || bytes[0].is_ascii_digit()) {
@@ -2086,7 +2086,7 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
     use tokio::net::TcpListener;
-    use zeron_mcp::http::{ExternalProxyRequest, McpHttpServer, ToolsFactory};
+    use zeren_mcp::http::{ExternalProxyRequest, McpHttpServer, ToolsFactory};
 
     fn local_manager() -> (tempfile::TempDir, Arc<McpServers>) {
         let dir = tempfile::tempdir().unwrap();
@@ -2188,8 +2188,8 @@ mod tests {
             .handle_rpc(
                 methods::UPSERT_MCP_SERVER,
                 serde_json::json!({
-                    "id": "zeron",
-                    "name": "Zeron",
+                    "id": "zeren",
+                    "name": "Zeren",
                     "transport": "http",
                     "url": "https://example.com/mcp",
                     "authKind": "none"
@@ -2250,15 +2250,15 @@ mod tests {
         .unwrap();
 
         let factory: ToolsFactory = Arc::new(|origin| {
-            let client = zeron_rpc::memory_client(Arc::new(NoopRpc));
-            Arc::new(zeron_mcp::Tools::new(Arc::new(
-                zeron_mcp::Zeron::with_client(client, origin.clone()),
+            let client = zeren_rpc::memory_client(Arc::new(NoopRpc));
+            Arc::new(zeren_mcp::Tools::new(Arc::new(
+                zeren_mcp::Zeren::with_client(client, origin.clone()),
             )))
         });
         let ep = McpHttpServer::bind_with_external(factory, Some(mgr.gateway()))
             .await
             .unwrap();
-        let run_grant = ep.grant(zeron_mcp::Origin::default()).unwrap();
+        let run_grant = ep.grant(zeren_mcp::Origin::default()).unwrap();
 
         let (extra, extra_grants) = mgr.extra_mcp_servers(Some(&ep), Some(run_grant.origin()));
         assert_eq!(extra.len(), 2);
@@ -2383,7 +2383,7 @@ mod tests {
         mgr.upsert_server(upsert(format!("{base}/away"), key)).await.unwrap();
         let send = || async {
             mgr.gateway()
-                .forward(zeron_mcp::http::ExternalProxyRequest {
+                .forward(zeren_mcp::http::ExternalProxyRequest {
                     server_id: "keyed".into(),
                     method: hyper::Method::POST,
                     headers: Default::default(),
@@ -2553,17 +2553,17 @@ mod tests {
         assert_eq!(mcp_calls.load(Ordering::SeqCst), 3);
 
         let factory: ToolsFactory = Arc::new(|origin| {
-            let client = zeron_rpc::memory_client(Arc::new(NoopRpc));
-            Arc::new(zeron_mcp::Tools::new(Arc::new(
-                zeron_mcp::Zeron::with_client(client, origin.clone()),
+            let client = zeren_rpc::memory_client(Arc::new(NoopRpc));
+            Arc::new(zeren_mcp::Tools::new(Arc::new(
+                zeren_mcp::Zeren::with_client(client, origin.clone()),
             )))
         });
         let ep = McpHttpServer::bind_with_external(factory, Some(mgr.gateway()))
             .await
             .unwrap();
-        let run_grant = ep.grant(zeron_mcp::Origin::default()).unwrap();
+        let run_grant = ep.grant(zeren_mcp::Origin::default()).unwrap();
         let scoped_grant = ep
-            .grant_external_server(zeron_mcp::Origin::default(), "mock-oauth")
+            .grant_external_server(zeren_mcp::Origin::default(), "mock-oauth")
             .unwrap();
         let client = reqwest::Client::new();
 
@@ -2790,7 +2790,7 @@ mod tests {
             &base,
             "org-1",
             "user-1",
-            Arc::new(zeron_rpc::StaticToken("user-bearer".into())),
+            Arc::new(zeren_rpc::StaticToken("user-bearer".into())),
             signer,
             build_http_client(),
         ));
@@ -2886,15 +2886,15 @@ mod tests {
     }
 
     #[test]
-    fn agent_names_are_never_zeron_alike_or_long() {
+    fn agent_names_are_never_zeren_alike_or_long() {
         let mut servers = [
-            view("zeron-1", "Zeron", None, None),
+            view("zeren-1", "Zeren", None, None),
             view("a", "Sentry", Some("sentry"), Some("Work")),
             view("b", "Sentry", Some("sentry"), Some("work")),
             view("c", "Sentry", Some("sentry"), Some("an account name far longer than any tool name allows")),
         ];
         let names = named(&mut servers);
-        assert_eq!(names[0].1, "zeron_mcp");
+        assert_eq!(names[0].1, "zeren_mcp");
         assert_eq!(names[1].1, "sentry_work");
         assert_eq!(names[2].1, "sentry_work_2");
         assert!(names[3].1.starts_with("sentry_an_account"));
@@ -2944,13 +2944,13 @@ mod tests {
         assert!(mgr.upsert_server(linear(Some("linear-2"), Some(&"x".repeat(41)))).await.is_err());
 
         let factory: ToolsFactory = Arc::new(|origin| {
-            let client = zeron_rpc::memory_client(Arc::new(NoopRpc));
-            Arc::new(zeron_mcp::Tools::new(Arc::new(
-                zeron_mcp::Zeron::with_client(client, origin.clone()),
+            let client = zeren_rpc::memory_client(Arc::new(NoopRpc));
+            Arc::new(zeren_mcp::Tools::new(Arc::new(
+                zeren_mcp::Zeren::with_client(client, origin.clone()),
             )))
         });
         let ep = McpHttpServer::bind_with_external(factory, Some(mgr.gateway())).await.unwrap();
-        let origin = zeron_mcp::Origin::default();
+        let origin = zeren_mcp::Origin::default();
         mgr.upsert_server(linear(Some("linear-2"), Some("Personal"))).await.unwrap();
         let (extra, _grants) = mgr.extra_mcp_servers(Some(&ep), Some(&origin));
         let route = |name: &str| {
@@ -3009,7 +3009,7 @@ mod tests {
             &base,
             "org-1",
             "user-1",
-            Arc::new(zeron_rpc::StaticToken("user-bearer".into())),
+            Arc::new(zeren_rpc::StaticToken("user-bearer".into())),
             signer,
             build_http_client(),
         ));
@@ -3098,7 +3098,7 @@ mod tests {
             &base,
             "org-1",
             "user-1",
-            Arc::new(zeron_rpc::StaticToken("user-bearer".into())),
+            Arc::new(zeren_rpc::StaticToken("user-bearer".into())),
             signer,
             build_http_client(),
         ));
@@ -3200,7 +3200,7 @@ mod tests {
             &base,
             "org-1",
             "user-1",
-            Arc::new(zeron_rpc::StaticToken("user-bearer".into())),
+            Arc::new(zeren_rpc::StaticToken("user-bearer".into())),
             signer,
             build_http_client(),
         ));
@@ -3322,7 +3322,7 @@ mod tests {
 
         let gw = mgr.gateway();
         let fwd = tokio::spawn(async move {
-            gw.forward(zeron_mcp::http::ExternalProxyRequest {
+            gw.forward(zeren_mcp::http::ExternalProxyRequest {
                 server_id: "svc".into(),
                 method: hyper::Method::POST,
                 headers: Default::default(),
@@ -3453,7 +3453,7 @@ mod tests {
             &base,
             "org-1",
             "user-1",
-            Arc::new(zeron_rpc::StaticToken("user-bearer".into())),
+            Arc::new(zeren_rpc::StaticToken("user-bearer".into())),
             signer,
             build_http_client(),
         ));
@@ -3477,7 +3477,7 @@ mod tests {
 
     #[tokio::test]
     async fn vault_config_revision_blocks_same_url_account_replacement_and_preserves_oauth_refresh() {
-        use zeron_mcp::http::{ExternalMcpProxy as _, ExternalProxyRequest};
+        use zeren_mcp::http::{ExternalMcpProxy as _, ExternalProxyRequest};
 
         let upstream_calls = Arc::new(AtomicUsize::new(0));
         let upstream_listener = TcpListener::bind(("127.0.0.1", 0)).await.unwrap();
@@ -3605,7 +3605,7 @@ mod tests {
             &vault_base,
             "org-1",
             "user-1",
-            Arc::new(zeron_rpc::StaticToken("user-bearer".into())),
+            Arc::new(zeren_rpc::StaticToken("user-bearer".into())),
             signer,
             build_http_client(),
         ));
@@ -3743,7 +3743,7 @@ mod tests {
             &base,
             "org-1",
             "user-1",
-            Arc::new(zeron_rpc::StaticToken("user-bearer".into())),
+            Arc::new(zeren_rpc::StaticToken("user-bearer".into())),
             signer,
             build_http_client(),
         ));
@@ -3894,7 +3894,7 @@ mod tests {
             &base,
             "org-1",
             "user-1",
-            Arc::new(zeron_rpc::StaticToken("user-bearer".into())),
+            Arc::new(zeren_rpc::StaticToken("user-bearer".into())),
             signer,
             build_http_client(),
         ));
@@ -3931,7 +3931,7 @@ mod tests {
 
     struct NoopRpc;
     #[async_trait::async_trait]
-    impl zeron_rpc::RpcService for NoopRpc {
+    impl zeren_rpc::RpcService for NoopRpc {
         async fn handle(&self, method: &str, _params: Value) -> Result<RpcReply, RpcError> {
             Err(RpcError::UnknownMethod(method.to_owned()))
         }

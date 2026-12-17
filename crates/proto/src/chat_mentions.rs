@@ -2,7 +2,7 @@ use std::ops::Range;
 
 use crate::file_mentions::escape_mention_label;
 
-pub const CHAT_MENTION_SCHEME: &str = "zeron-chat:";
+pub const CHAT_MENTION_SCHEME: &str = "zeren-chat:";
 
 pub struct ChatMentionLink {
     pub range: Range<usize>,
@@ -90,7 +90,7 @@ pub fn chat_mention_prompt(text: &str) -> String {
     for link in chat_mention_links(text) {
         out.push_str(&text[at..link.range.start]);
         out.push_str(&format!(
-            "the Zeron chat \"{}\" (chat id {}; read it with the Zeron read_chat tool)",
+            "the Zeren chat \"{}\" (chat id {}; read it with the Zeren read_chat tool)",
             link.title, link.chat_id
         ));
         at = link.range.end;
@@ -106,7 +106,7 @@ mod tests {
     #[test]
     fn chips_round_trip_and_reach_the_agent_as_a_readable_reference() {
         let link = chat_mention_link("0fd51606-ab", "Brief  Hello\nInteraction").unwrap();
-        assert_eq!(link, "[Brief Hello Interaction](zeron-chat:0fd51606-ab)");
+        assert_eq!(link, "[Brief Hello Interaction](zeren-chat:0fd51606-ab)");
         let text = format!("Compare {link} with this one");
         let links = chat_mention_links(&text);
         assert_eq!(links.len(), 1);
@@ -115,8 +115,8 @@ mod tests {
         assert_eq!(&text[links[0].range.clone()], link);
         assert_eq!(
             chat_mention_prompt(&text),
-            "Compare the Zeron chat \"Brief Hello Interaction\" (chat id 0fd51606-ab; \
-             read it with the Zeron read_chat tool) with this one"
+            "Compare the Zeren chat \"Brief Hello Interaction\" (chat id 0fd51606-ab; \
+             read it with the Zeren read_chat tool) with this one"
         );
         let marked = chat_mention_link("a1", "[x](y) `z`").unwrap();
         assert_eq!(chat_mention_links(&marked)[0].title, "[x](y) `z`");
@@ -131,12 +131,12 @@ mod tests {
             format!("`{link}`"),
             format!("```\n{link}\n```"),
             format!("\\{link}"),
-            "[x](zeron-chat:a b)".to_owned(),
-            "[x](zeron-chat:a/b)".to_owned(),
+            "[x](zeren-chat:a b)".to_owned(),
+            "[x](zeren-chat:a/b)".to_owned(),
         ] {
             assert!(chat_mention_links(&literal).is_empty(), "{literal}");
             assert_eq!(chat_mention_prompt(&literal), literal);
         }
-        assert_eq!(chat_mention_links("[](zeron-chat:a1)").len(), 0);
+        assert_eq!(chat_mention_links("[](zeren-chat:a1)").len(), 0);
     }
 }

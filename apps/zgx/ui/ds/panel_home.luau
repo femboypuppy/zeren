@@ -789,7 +789,7 @@ function M.Lanes(props: LanesProps): Node
 				if not (el and at) then
 					return
 				end
-				local menu_w = (ui.theme.get("zeron.menu.width") :: number?) or 232
+				local menu_w = (ui.theme.get("zeren.menu.width") :: number?) or 232
 				local x, y, w, h = el.x or 0, el.y or 0, el.width or 0, el.height or 0
 				at(x + w - menu_w, y + h + 4)
 			end,
@@ -799,7 +799,7 @@ function M.Lanes(props: LanesProps): Node
 		id = props.id,
 		class = "panel-home-fold",
 		w_full = true,
-		gap = "$zeron.list.gap",
+		gap = "$zeren.list.gap",
 		SessionRow.Section {
 			title = props.label :: any,
 			open = props.open,

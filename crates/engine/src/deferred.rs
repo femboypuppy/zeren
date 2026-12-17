@@ -3,8 +3,8 @@ use std::sync::Arc;
 use async_trait::async_trait;
 use tokio::sync::{Mutex, OnceCell, watch};
 use tokio::task::JoinHandle;
-use zeron_proto::{EngineInfo, WorkspaceScope};
-use zeron_rpc::{RpcError, RpcReply, RpcService, methods};
+use zeren_proto::{EngineInfo, WorkspaceScope};
+use zeren_rpc::{RpcError, RpcReply, RpcService, methods};
 
 use crate::rpc::AuthRpc;
 use crate::{Auth, Engine, EngineConfig, EngineProfile, EngineRuntime, InstanceLock};
@@ -148,7 +148,7 @@ impl DeferredEngine {
         let workspace_scope = self.workspace_scope;
         let runtime_slot = self.runtime.clone();
         let assembled = self.assembled.clone();
-        let ipc_token_file = zeron_rpc::ipc_auth::agent_token_path(&config.data_dir);
+        let ipc_token_file = zeren_rpc::ipc_auth::agent_token_path(&config.data_dir);
         tokio::spawn(async move {
             let profile = match initial_profile {
                 Some(profile) => profile,
@@ -187,7 +187,7 @@ impl DeferredEngine {
                     if let Some(port) = served_ipc_port {
                         runtime.core().sessions.set_ipc_token_file(ipc_token_file);
                         if let Err(err) = runtime.core().sessions.serve_mcp_endpoint(service.clone()).await {
-                            tracing::warn!(error = %err, "agent MCP endpoint not served; agents get `zeron mcp`");
+                            tracing::warn!(error = %err, "agent MCP endpoint not served; agents get `zeren mcp`");
                         }
                         runtime.core().sessions.set_ipc_port(port);
                     } else {

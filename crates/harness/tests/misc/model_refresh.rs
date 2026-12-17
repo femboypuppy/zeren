@@ -1,6 +1,6 @@
 #![cfg(unix)]
 use std::{os::unix::fs::PermissionsExt, path::Path};
-use zeron_harness::{AcpHarness, Harness};
+use zeren_harness::{AcpHarness, Harness};
 
 fn fixture(dir: &Path) -> std::path::PathBuf {
     let script = dir.join("agent.py");

@@ -442,13 +442,13 @@ export interface VaultRpc {
 
   // ── Admin-only GitHub App helpers (used by admin.zeron.sh over the internal service binding) ──
 
-  /** Zeron Bot GitHub App configuration & installations + repositories. */
+  /** Zeren Bot GitHub App configuration & installations + repositories. */
   adminGithubAppInfo(): Promise<VaultResult<AdminGithubAppInfo>>;
-  /** Mint a 1-hour Zeron Bot installation token for syncing PRs or checking out a repo in a VM. */
+  /** Mint a 1-hour Zeren Bot installation token for syncing PRs or checking out a repo in a VM. */
   adminGithubBotToken(request: AdminGithubBotTokenRequest): Promise<VaultResult<AdminGithubBotToken>>;
-  /** Start a GitHub OAuth device flow using the Zeron GitHub App client ID (for admin personal GH login). */
+  /** Start a GitHub OAuth device flow using the Zeren GitHub App client ID (for admin personal GH login). */
   adminGithubDeviceStart(): Promise<VaultResult<AdminGithubDeviceStart>>;
-  /** Poll a GitHub OAuth device flow once using the Zeron GitHub App client ID. */
+  /** Poll a GitHub OAuth device flow once using the Zeren GitHub App client ID. */
   adminGithubDevicePoll(
     deviceCode: string,
     intervalSecs: number

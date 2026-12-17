@@ -337,7 +337,7 @@ pub fn connect(port: u16, token: Option<String>) -> impl Future<Output = Result<
     #[cfg(not(unix))]
     let ready = true;
     let spawned = ready.then(|| {
-        std::thread::Builder::new().name("zeron-ipc".into()).spawn(move || {
+        std::thread::Builder::new().name("zeren-ipc".into()).spawn(move || {
             let socket = match dial(port, token.as_deref()) {
                 Ok(socket) => socket,
                 Err(error) => {

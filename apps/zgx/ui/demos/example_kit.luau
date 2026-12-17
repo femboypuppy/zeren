@@ -65,7 +65,7 @@ function M.stage(props: Stage): Node
 			rounded = "$radius.xl",
 			border = 1,
 			border_color = "$border.subtle",
-			bg = "$zeron.window",
+			bg = "$zeren.window",
 			overflow = "hidden",
 			table.unpack(screen),
 			lights(),

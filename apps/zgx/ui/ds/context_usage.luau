@@ -75,7 +75,7 @@ function M.Card(props: { usage: () -> Usage? }): Node
 		p = "$space.1",
 		gap = 0,
 		ui.row {
-			h = "$zeron.menu.heading",
+			h = "$zeren.menu.heading",
 			px = "$space.2",
 			gap = "$space.2",
 			items = "center",
@@ -113,7 +113,7 @@ function M.Card(props: { usage: () -> Usage? }): Node
 				end,
 			}),
 			ui.column {
-				gap = "$zeron.space.hair",
+				gap = "$zeren.space.hair",
 				ui.text {
 					function(): string
 						return (M.lines(usage()))

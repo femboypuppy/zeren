@@ -94,7 +94,7 @@ local CHIP_RADIUS = 5
 
 function M.style_of(data: ChipData): { [string]: any }
 	local is_action = data.kind == "command" or data.kind == "skill"
-	local color = if is_action then "$zeron.composer.token.action" else "$text.primary"
+	local color = if is_action then "$zeren.composer.token.action" else "$text.primary"
 	local icon: { [string]: any }
 	if data.file_icon or data.kind == "file" then
 		local fname = data.file_icon or data.label
@@ -102,7 +102,7 @@ function M.style_of(data: ChipData): { [string]: any }
 			src = `assets/icons/files/{icon_set()}/{FileIcon.of(fname, data.dir == true)}.svg`,
 			size = 13,
 			gap = 2,
-			bg = "$zeron.chip.well",
+			bg = "$zeren.chip.well",
 			radius = 3,
 			pad = 2,
 		}
@@ -111,14 +111,14 @@ function M.style_of(data: ChipData): { [string]: any }
 			src = `assets/icons/ui/{ui_glyph_of(data)}.svg`,
 			size = 13,
 			gap = 2,
-			bg = "$zeron.chip.well",
+			bg = "$zeren.chip.well",
 			radius = 3,
 			pad = 2,
-			tint = if is_action then "currentColor" else "$zeron.chip.glyph",
+			tint = if is_action then "currentColor" else "$zeren.chip.glyph",
 		}
 	end
 	return {
-		bg = "$zeron.chip.bg",
+		bg = "$zeren.chip.bg",
 		color = color,
 		padding = CHIP_PADDING,
 		radius = CHIP_RADIUS,
@@ -145,7 +145,7 @@ end
 function M.chip_preview(data: ChipData?): Node
 	local d: ChipData = data or { kind = "attachment", label = "Item" }
 	local is_action = d.kind == "command" or d.kind == "skill"
-	local ink = if is_action then "$zeron.composer.token.action" else "$text.primary"
+	local ink = if is_action then "$zeren.composer.token.action" else "$text.primary"
 	local lead: Node
 	if d.file_icon or d.kind == "file" then
 		lead = FileIcon { name = d.file_icon or d.label, dir = d.dir == true, size = 13 }
@@ -153,7 +153,7 @@ function M.chip_preview(data: ChipData?): Node
 		lead = Icon {
 			name = ui_glyph_of(d) :: any,
 			size = 13,
-			color = if is_action then "$zeron.composer.token.action" else "$zeron.chip.glyph",
+			color = if is_action then "$zeren.composer.token.action" else "$zeren.chip.glyph",
 		}
 	end
 	return ui.row {
@@ -163,10 +163,10 @@ function M.chip_preview(data: ChipData?): Node
 		gap = ui.raw(2, "inline chip drag preview icon gap"),
 		items = "center",
 		rounded = ui.raw(5, "inline chip drag preview corner"),
-		bg = "$zeron.chip.bg",
+		bg = "$zeren.chip.bg",
 		border = 1,
-		border_color = "$zeron.composer.edge",
-		shadow = "$zeron.composer.shadow",
+		border_color = "$zeren.composer.edge",
+		shadow = "$zeren.composer.shadow",
 		opacity = 0.94,
 		pointer_events = "none",
 		ui.div {
@@ -176,21 +176,21 @@ function M.chip_preview(data: ChipData?): Node
 			items = "center",
 			justify = "center",
 			rounded = ui.raw(3, "inline chip drag preview icon well corner"),
-			bg = "$zeron.chip.well",
+			bg = "$zeren.chip.well",
 			lead,
 		},
 		ui.text {
 			d.label,
 			literal = true,
-			text_size = "$zeron.composer.text",
-			line_height = "$zeron.composer.line",
+			text_size = "$zeren.composer.text",
+			line_height = "$zeren.composer.line",
 			color = ink,
 		},
 	}
 end
 
 function M.from_mention(item: any, trigger: string, token: string): ChipSpec?
-	if type(item) ~= "table" or item.zeron or item.consume then
+	if type(item) ~= "table" or item.zeren or item.consume then
 		return nil
 	end
 	local data: ChipData

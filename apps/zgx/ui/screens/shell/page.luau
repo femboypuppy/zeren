@@ -39,7 +39,7 @@ local EXPAND = 24
 local TITLE_RIGHT = 64
 local TITLE_ROW_PAD = 10
 local FILES_MIN, FILES_W = fit.RIGHT_PANE_MIN, 660
-local INSET = (ui.theme.get("zeron.inset.gap") :: number?) or 4
+local INSET = (ui.theme.get("zeren.inset.gap") :: number?) or 4
 local CLOSE = 22
 local COMPOSER_ROOM = 130
 fit.page_holds(function(): number
@@ -127,7 +127,7 @@ return function(props: Props): Node
 	splits.place(pane, function(): any
 		return if grouped() then box_of(splits.focused:get()) else splits.WHOLE
 	end)
-	pane.rounded = "$zeron.inset.radius"
+	pane.rounded = "$zeren.inset.radius"
 	pane.border = 1
 	pane.border_color = "#00000000"
 	local card_shown = motion.tween(ui.computed(function(): number
@@ -141,10 +141,10 @@ return function(props: Props): Node
 		top = 0,
 		bottom = 0,
 		pointer_events = "none",
-		bg = "$zeron.inset.bg",
+		bg = "$zeren.inset.bg",
 		border = 1,
-		border_color = "$zeron.inset.edge",
-		rounded = "$zeron.inset.radius",
+		border_color = "$zeren.inset.edge",
+		rounded = "$zeren.inset.radius",
 		opacity = card_shown,
 	}
 	pane.pointer_events = function(): any
@@ -312,7 +312,7 @@ return function(props: Props): Node
 			color = "$text.secondary",
 			rounded = "$radius.md",
 			bg = function(): string
-				return if ds.material.see_through() then "$zeron.composer.tint" else "$zeron.composer.solid"
+				return if ds.material.see_through() then "$zeren.composer.tint" else "$zeren.composer.solid"
 			end,
 			backdrop_blur = function(): number
 				return if ds.material.see_through() then 16 else 0
@@ -342,7 +342,7 @@ return function(props: Props): Node
 				held:set(false)
 				splits.dragging:set(false)
 			end,
-			ds.Icon { name = "grip-horizontal", size = (ui.theme.get("zeron.menu.glyph.size") :: number?) or 16 },
+			ds.Icon { name = "grip-horizontal", size = (ui.theme.get("zeren.menu.glyph.size") :: number?) or 16 },
 		}
 		return ui.row {
 			absolute = true,
@@ -417,7 +417,7 @@ return function(props: Props): Node
 					end
 					return ui.raw(TITLE_RIGHT - TITLE_ROW_PAD + ds.TitleBar.actions_right(), "the title bar's controls at the right, and their room")
 				end,
-				gap = "$zeron.space.tight",
+				gap = "$zeren.space.tight",
 				items = "center",
 				pointer_events = "none",
 				ui.row {
@@ -1104,12 +1104,12 @@ return function(props: Props): Node
 			end,
 			overflow = "hidden",
 			bg = function(): string
-				return if focused() then "$zeron.inset.active" else "$zeron.inset.inactive"
+				return if focused() then "$zeren.inset.active" else "$zeren.inset.inactive"
 			end,
-			rounded = "$zeron.inset.radius",
+			rounded = "$zeren.inset.radius",
 			border = 1,
 			border_color = function(): string
-				return if focused() then "$zeron.inset.focus_edge" else "$zeron.inset.edge"
+				return if focused() then "$zeren.inset.focus_edge" else "$zeren.inset.edge"
 			end,
 			on_hover = function(inside: boolean)
 				hovered:set(inside)
@@ -1216,7 +1216,7 @@ return function(props: Props): Node
 					if focused() then
 						return "#00000000"
 					end
-					return if hovered:get() then "$zeron.inset.dim_hover" else "$zeron.inset.dim"
+					return if hovered:get() then "$zeren.inset.dim_hover" else "$zeren.inset.dim"
 				end,
 			},
 			DropOverlay {
@@ -1238,7 +1238,7 @@ return function(props: Props): Node
 			class = "split-pane",
 			provide = { session = id },
 			pointer_events = "none",
-			rounded = "$zeron.inset.radius",
+			rounded = "$zeren.inset.radius",
 			overflow = function(): string
 				return if splits.opening_size(id) then "hidden" else "visible"
 			end,
@@ -1272,10 +1272,10 @@ return function(props: Props): Node
 				return (HALF[held()] or HALF.left).bottom
 			end,
 			pointer_events = "none",
-			bg = "$zeron.inset.drop",
+			bg = "$zeren.inset.drop",
 			border = 2,
-			border_color = "$zeron.inset.drop_edge",
-			rounded = "$zeron.inset.radius",
+			border_color = "$zeren.inset.drop_edge",
+			rounded = "$zeren.inset.radius",
 		})
 		local item: { [any]: any } = {
 			pointer_events = "none",
@@ -1428,7 +1428,7 @@ return function(props: Props): Node
 		overflow = function(): string
 			return if page_hold:get() then "hidden" else "visible"
 		end,
-		rounded = "$zeron.inset.radius",
+		rounded = "$zeren.inset.radius",
 		ui.div {
 			id = "shell-page-room",
 			absolute = true,
@@ -1544,7 +1544,7 @@ return function(props: Props): Node
 				if sidebar_settled() <= 0 then
 					return past
 				end
-				local button = (ui.theme.get("zeron.icon_button.md") :: number?) or 24
+				local button = (ui.theme.get("zeren.icon_button.md") :: number?) or 24
 				return past + button + 8
 			end,
 			right = function(): number

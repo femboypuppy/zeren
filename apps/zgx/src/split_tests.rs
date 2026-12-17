@@ -12,7 +12,7 @@ const W: f32 = 1400.;
 const H: f32 = 860.;
 
 fn ui() -> PathBuf {
-    std::env::var_os("ZERON_ZGX_TEST_UI")
+    std::env::var_os("ZEREN_ZGX_TEST_UI")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui"))
 }
@@ -414,18 +414,18 @@ fn compose(t: &Path, id: &str) -> PathBuf {
 }
 
 #[test]
-fn zeron_v2_is_installed_as_zeron_s_and_runs_one_page() {
+fn zeren_v2_is_installed_as_zeren_s_and_runs_one_page() {
     let root = scratch("v2");
     let t = root.join("templates");
-    live::sync_zeron(&ui(), &t).unwrap();
+    live::sync_zeren(&ui(), &t).unwrap();
     let listed = live::installed(&t);
     let ids: Vec<&str> = listed.iter().map(|i| i.id.as_str()).collect();
-    assert_eq!(&ids[..2], [live::BUILTIN, "zeron-v2"]);
-    assert_eq!((listed[0].name.as_str(), listed[1].name.as_str()), ("Zeron v3", "Zeron v2"));
-    assert_eq!(listed[1].description, "The single-page layout from before Zeron v3.");
+    assert_eq!(&ids[..2], [live::BUILTIN, "zeren-v2"]);
+    assert_eq!((listed[0].name.as_str(), listed[1].name.as_str()), ("Zeren v3", "Zeren v2"));
+    assert_eq!(listed[1].description, "The single-page layout from before Zeren v3.");
     assert!(listed[1].official.is_some() && !listed[1].out_of_date);
-    assert!(preview::trusted_at(&t, "zeron-v2", &root.join("approvals.json")), "no consent asked of Zeron's own");
-    assert!(official::verified(&t.join("zeron-v2")).is_some());
+    assert!(preview::trusted_at(&t, "zeren-v2", &root.join("approvals.json")), "no consent asked of Zeren's own");
+    assert!(official::verified(&t.join("zeren-v2")).is_some());
 
     let live_dir = compose(&t, live::BUILTIN);
     let storage = root.join("state");
@@ -434,7 +434,7 @@ fn zeron_v2_is_installed_as_zeron_s_and_runs_one_page() {
     let v3 = app.bounds("shell-page");
     assert!(near(v3.y, 42.), "v3's page is a card under the top bar: {v3:?}");
 
-    compose(&t, "zeron-v2");
+    compose(&t, "zeren-v2");
     app.host.reload().expect("v2 didn't load");
     app.frames(30);
     let v2 = app.bounds("shell-page");
@@ -1057,12 +1057,12 @@ fn toggle_cost(app: &mut TestApp) -> (u64, f64, f64) {
 }
 
 #[test]
-#[ignore = "a measurement: cargo test --bin zeron-zgx panel_toggle_over_visuals -- --ignored --nocapture"]
+#[ignore = "a measurement: cargo test --bin zeren-zgx panel_toggle_over_visuals -- --ignored --nocapture"]
 fn panel_toggle_over_visuals_measured() {
     let root = scratch("toggle-v2");
     let t = root.join("templates");
-    live::sync_zeron(&ui(), &t).unwrap();
-    let v2 = compose(&t, "zeron-v2").join("shell_fixture.luau");
+    live::sync_zeren(&ui(), &t).unwrap();
+    let v2 = compose(&t, "zeren-v2").join("shell_fixture.luau");
     for (label, fixture) in [("v3", ui().join("shell_fixture.luau")), ("v2", v2)] {
         for (chat, visuals) in [("a1", false), ("a1", true)] {
             for w in [1100., 1500.] {
@@ -1229,13 +1229,13 @@ fn costs(fixture: &Path, count: usize) -> String {
 }
 
 #[test]
-#[ignore = "a measurement: cargo test --release --bin zeron-zgx costs_of_v2_inset_and_v3 -- --ignored --nocapture"]
+#[ignore = "a measurement: cargo test --release --bin zeren-zgx costs_of_v2_inset_and_v3 -- --ignored --nocapture"]
 fn costs_of_v2_inset_and_v3_measured() {
     let root = scratch("costs");
     let t = root.join("templates");
     let from = std::env::var("COSTS_UI").map(PathBuf::from).unwrap_or_else(|_| ui());
     let only = std::env::var("COSTS_ONLY").ok();
-    live::sync_zeron(&from, &t).unwrap();
+    live::sync_zeren(&from, &t).unwrap();
     let pkg = std::env::var("INSET_PKG").expect("INSET_PKG: the decoded Inset package");
     for (rel, path) in live::files(Path::new(&pkg), |rel| rel.ends_with(".luau") && rel != "screens/shell/init.luau") {
         let to = t.join("inset").join(&rel);
@@ -1244,7 +1244,7 @@ fn costs_of_v2_inset_and_v3_measured() {
     }
     std::fs::write(t.join("inset/zeron-template.json"), r#"{"id":"inset","name":"Inset"}"#).unwrap();
     let mut rows = Vec::new();
-    for (label, id, panes) in [("v2", "zeron-v2", vec![1]), ("Inset", "inset", vec![1, 2, 4, 6]), ("v3", live::BUILTIN, vec![1, 2, 4, 6])] {
+    for (label, id, panes) in [("v2", "zeren-v2", vec![1]), ("Inset", "inset", vec![1, 2, 4, 6]), ("v3", live::BUILTIN, vec![1, 2, 4, 6])] {
         if only.as_deref().is_some_and(|o| o != label) {
             continue;
         }
@@ -1415,8 +1415,8 @@ fn a_dragged_sidebar_edge_builds_no_list() {
 #[test]
 fn v2_s_dragged_sidebar_edge_builds_no_list() {
     let t = scratch("v2-drag").join("templates");
-    live::sync_zeron(&ui(), &t).unwrap();
-    let calls = drag_script_of(&compose(&t, "zeron-v2").join("shell_fixture.luau"), 1);
+    live::sync_zeren(&ui(), &t).unwrap();
+    let calls = drag_script_of(&compose(&t, "zeren-v2").join("shell_fixture.luau"), 1);
     assert!(calls <= 170, "{calls} script calls a frame");
 }
 
@@ -1515,8 +1515,8 @@ fn depth_of(app: &mut TestApp, id: &str) -> usize {
 #[test]
 fn the_page_stands_about_as_deep_as_v2_s() {
     let t = scratch("depth").join("templates");
-    live::sync_zeron(&ui(), &t).unwrap();
-    let mut v2 = mount_at(&compose(&t, "zeron-v2").join("shell_fixture.luau"), &scratch("depth-v2"));
+    live::sync_zeren(&ui(), &t).unwrap();
+    let mut v2 = mount_at(&compose(&t, "zeren-v2").join("shell_fixture.luau"), &scratch("depth-v2"));
     let mut v3 = mount(&scratch("depth-v3"));
     let (two, three) = (depth_of(&mut v2, "#shell-page"), depth_of(&mut v3, "#shell-page"));
     assert!(three <= two + 1, "#shell-page under {three} boxes, v2's under {two}");
@@ -1525,8 +1525,8 @@ fn the_page_stands_about_as_deep_as_v2_s() {
 #[test]
 fn v2_s_title_bar_island_shows_over_art_with_the_sidebar_closed() {
     let t = scratch("island").join("templates");
-    live::sync_zeron(&ui(), &t).unwrap();
-    let mut v2 = mount_at(&compose(&t, "zeron-v2").join("shell_fixture.luau"), &scratch("island-v2"));
+    live::sync_zeren(&ui(), &t).unwrap();
+    let mut v2 = mount_at(&compose(&t, "zeren-v2").join("shell_fixture.luau"), &scratch("island-v2"));
     let mut v3 = mount(&scratch("island-v3"));
     for app in [&mut v2, &mut v3] {
         assert!(app.host.run_command("fixture.wallpaper"));
@@ -1540,16 +1540,16 @@ fn v2_s_title_bar_island_shows_over_art_with_the_sidebar_closed() {
 }
 
 #[test]
-fn zeron_v2_closed_sidebar_has_no_sliver_on_new_chat() {
+fn zeren_v2_closed_sidebar_has_no_sliver_on_new_chat() {
     let root = scratch("v2-sliver");
     let t = root.join("templates");
-    live::sync_zeron(&ui(), &t).unwrap();
+    live::sync_zeren(&ui(), &t).unwrap();
     let live_dir = compose(&t, live::BUILTIN);
     let storage = root.join("state");
     let mut app = mount_at(&live_dir.join("shell_fixture.luau"), &storage);
     assert!(app.bounds("#shell-sidebar").width > 200.);
 
-    compose(&t, "zeron-v2");
+    compose(&t, "zeren-v2");
     app.host.reload().expect("v2 didn't load");
     app.frames(30);
     assert!(app.host.run_command("fixture.wallpaper"));
@@ -1643,15 +1643,15 @@ fn split_of(app: &mut TestApp, ids: &[&str]) {
 }
 
 #[test]
-#[ignore = "a measurement: ZGX_PROFILE=1 cargo test --release --bin zeron-zgx live_reflow_measured -- --ignored --nocapture"]
+#[ignore = "a measurement: ZGX_PROFILE=1 cargo test --release --bin zeren-zgx live_reflow_measured -- --ignored --nocapture"]
 fn live_reflow_measured() {
     const IDS: [&str; 6] = ["a1", "a2", "a3", "b1", "b2", "m1"];
     let root = scratch("reflow");
     let t = root.join("templates");
     let from = std::env::var("COSTS_UI").map(PathBuf::from).unwrap_or_else(|_| ui());
     let only = std::env::var("REFLOW_ONLY").ok();
-    live::sync_zeron(&from, &t).unwrap();
-    for (label, id) in [("v2", "zeron-v2"), ("v3", live::BUILTIN)] {
+    live::sync_zeren(&from, &t).unwrap();
+    for (label, id) in [("v2", "zeren-v2"), ("v3", live::BUILTIN)] {
         if only.as_deref().is_some_and(|o| o != label) {
             continue;
         }
@@ -1699,8 +1699,8 @@ fn live_reflow_traced() {
     let case = std::env::var("REFLOW_CASE").unwrap_or_else(|_| "panes6".into());
     let fixture = if std::env::var_os("REFLOW_V2").is_some() {
         let t = scratch("trace-v2").join("templates");
-        live::sync_zeron(&ui(), &t).unwrap();
-        compose(&t, "zeron-v2").join("shell_fixture.luau")
+        live::sync_zeren(&ui(), &t).unwrap();
+        compose(&t, "zeren-v2").join("shell_fixture.luau")
     } else {
         ui().join("shell_fixture.luau")
     };
@@ -1820,7 +1820,7 @@ fn live_reflow_traced() {
 }
 
 #[test]
-#[ignore = "a diagnosis: cargo test --release --bin zeron-zgx measures_per_width_change -- --ignored --nocapture"]
+#[ignore = "a diagnosis: cargo test --release --bin zeren-zgx measures_per_width_change -- --ignored --nocapture"]
 fn measures_per_width_change() {
     let dir = scratch("measures");
     let para = "A paragraph long enough to wrap over a few lines at any of these widths, so its text lays out as a real reply's does, with more after it.";

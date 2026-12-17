@@ -447,7 +447,7 @@ impl State {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Author {
     You,
-    Zeron,
+    Zeren,
     Verified {
         #[serde(skip_serializing_if = "Option::is_none")]
         username: Option<String>,
@@ -580,7 +580,7 @@ pub fn decide(facts: &Facts<'_>, decision: Option<&Decision>) -> Verdict {
     }
 
     match facts.author {
-        Author::Zeron => verdict(
+        Author::Zeren => verdict(
             if decision.is_some_and(|d| d.off) { Status::Off } else { Status::On },
             all(),
             Vec::new(),

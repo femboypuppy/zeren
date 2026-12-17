@@ -10,8 +10,8 @@ use base64::engine::general_purpose::URL_SAFE_NO_PAD as B64URL;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use zeron_proto::providers::{CloudDelivery, cloud_credentials};
-use zeron_proto::{GithubRepo, HarnessId, RunRequest, VaultProvider};
+use zeren_proto::providers::{CloudDelivery, cloud_credentials};
+use zeren_proto::{GithubRepo, HarnessId, RunRequest, VaultProvider};
 
 use crate::http_error::describe_http_error;
 use crate::runner::{EdgeErrorBody, RunnerIdentity, write_private_atomic};
@@ -64,7 +64,7 @@ fn refresh_ahead(provider: VaultProvider) -> Duration {
 }
 const GITHUB_MAX_PAGES: usize = 10;
 const HOSTS_MARKER: &str =
-    "# Managed by Zeron Cloud (GitHub grant) — delete this line to manage gh yourself.";
+    "# Managed by Zeren Cloud (GitHub grant) — delete this line to manage gh yourself.";
 
 pub fn managed_codex_home(data_dir: &Path) -> PathBuf {
     data_dir.join("cloud").join("codex-home")
@@ -208,7 +208,7 @@ impl AgentPaths {
             grok_home: env("GROK_HOME").unwrap_or(defaults.grok_home),
             pi_agent_dir: env("PI_CODING_AGENT_DIR").unwrap_or(defaults.pi_agent_dir),
             devin_dir: data.join("devin"),
-            antigravity_home: zeron_harness::acp::antigravity_home().ok(),
+            antigravity_home: zeren_harness::acp::antigravity_home().ok(),
             opencode_dir: data.join("opencode"),
             hermes_home: env("HERMES_HOME").unwrap_or(defaults.hermes_home),
             muse_auth_file: env("MUSE_AUTH_PATH")
@@ -261,7 +261,7 @@ impl BrokerConfig {
             codex_env_login: ["OPENAI_API_KEY", "CODEX_API_KEY"]
                 .iter()
                 .any(|name| env(name).is_some()),
-            github_api: env("ZERON_GITHUB_API_URL")
+            github_api: env("ZEREN_GITHUB_API_URL")
                 .unwrap_or_else(|| "https://api.github.com".into()),
             github_repo: crate::runner::session()
                 .and_then(crate::runner::CloudSession::github_repo),
@@ -307,7 +307,7 @@ fn antigravity_slot_is_current(
 struct Inner {
     config: BrokerConfig,
     identity: Arc<RunnerIdentity>,
-    tokens: Arc<dyn zeron_rpc::TokenSource>,
+    tokens: Arc<dyn zeren_rpc::TokenSource>,
     http: reqwest::Client,
     cache: Mutex<HashMap<VaultProvider, Cached>>,
     files: tokio::sync::Mutex<FileState>,
@@ -353,7 +353,7 @@ impl CredentialBroker {
     pub fn new(
         config: BrokerConfig,
         identity: Arc<RunnerIdentity>,
-        tokens: Arc<dyn zeron_rpc::TokenSource>,
+        tokens: Arc<dyn zeren_rpc::TokenSource>,
     ) -> Self {
         Self {
             inner: Arc::new(Inner {
@@ -1007,11 +1007,11 @@ impl CredentialBroker {
                             .env
                             .entry("SSH_CONNECTION".into())
                             .or_insert_with(|| {
-                                zeron_harness::acp::ANTIGRAVITY_SSH_FILE_STORAGE_VALUE.into()
+                                zeren_harness::acp::ANTIGRAVITY_SSH_FILE_STORAGE_VALUE.into()
                             });
-                        if ssh.as_str() == zeron_harness::acp::ANTIGRAVITY_SSH_FILE_STORAGE_VALUE {
+                        if ssh.as_str() == zeren_harness::acp::ANTIGRAVITY_SSH_FILE_STORAGE_VALUE {
                             request.env.insert(
-                                zeron_harness::acp::ANTIGRAVITY_FORCE_FILE_TOKEN_STORAGE_ENV.into(),
+                                zeren_harness::acp::ANTIGRAVITY_FORCE_FILE_TOKEN_STORAGE_ENV.into(),
                                 "1".into(),
                             );
                         }
@@ -1042,7 +1042,7 @@ impl CredentialBroker {
             .any(|c| c.delivery == CloudDelivery::Api)
         {
             request.env.insert(
-                zeron_harness::opencode::CREDENTIALS_ENV.into(),
+                zeren_harness::opencode::CREDENTIALS_ENV.into(),
                 Value::Array(handoffs).to_string(),
             );
         }
@@ -1180,9 +1180,9 @@ impl CredentialBroker {
             CodexCheck::FailedAt(at) if at.elapsed() < CODEX_REPAIR_RETRY => return,
             _ => {}
         }
-        *check = match zeron_harness::codex::npm_repair::repair().await {
-            Ok(zeron_harness::codex::npm_repair::Repair::NotNeeded) => CodexCheck::Passed,
-            Ok(zeron_harness::codex::npm_repair::Repair::Repaired { version }) => {
+        *check = match zeren_harness::codex::npm_repair::repair().await {
+            Ok(zeren_harness::codex::npm_repair::Repair::NotNeeded) => CodexCheck::Passed,
+            Ok(zeren_harness::codex::npm_repair::Repair::Repaired { version }) => {
                 tracing::info!(%version, "reinstalled Codex with its native binary");
                 CodexCheck::Passed
             }
@@ -1642,7 +1642,7 @@ impl CredentialBroker {
 
 #[derive(Default)]
 struct AgentPlan {
-    use_grants: Vec<(zeron_proto::providers::CloudCredential, Grant)>,
+    use_grants: Vec<(zeren_proto::providers::CloudCredential, Grant)>,
     cleared_files: Vec<VaultProvider>,
     native: bool,
     unavailable: bool,
@@ -1670,12 +1670,12 @@ impl CredentialBroker {
             }
             _ => {}
         }
-        let name = zeron_proto::providers::provider_name(harness);
-        if zeron_harness::install::installed(harness) {
+        let name = zeren_proto::providers::provider_name(harness);
+        if zeren_harness::install::installed(harness) {
             *check = InstallCheck::Passed;
             return Ok(());
         }
-        if !zeron_harness::install::can_install(harness) {
+        if !zeren_harness::install::can_install(harness) {
             let why = format!(
                 "{name} isn't installed on this Cloud machine, and it has no installer here."
             );
@@ -1687,9 +1687,9 @@ impl CredentialBroker {
             "credentials: installing a missing agent CLI"
         );
         let started = Instant::now();
-        match zeron_harness::install::install_harness(
+        match zeren_harness::install::install_harness(
             harness,
-            zeron_harness::CancellationToken::new(),
+            zeren_harness::CancellationToken::new(),
         )
         .await
         {
@@ -1856,7 +1856,7 @@ impl CredentialBroker {
 }
 
 pub fn not_signed_in(harness: HarnessId) -> String {
-    use zeron_proto::providers::{cloud_key_providers, cloud_login_options, provider_name};
+    use zeren_proto::providers::{cloud_key_providers, cloud_login_options, provider_name};
     let name = provider_name(harness);
     let logins: Vec<&str> = cloud_login_options(harness)
         .iter()
@@ -2475,7 +2475,7 @@ fn antigravity_token_file(home: &Path) -> PathBuf {
 }
 
 fn antigravity_oauth_token_file(home: &Path) -> PathBuf {
-    zeron_harness::acp::antigravity_oauth_token_file(home)
+    zeren_harness::acp::antigravity_oauth_token_file(home)
 }
 
 fn has_nested_refresh(doc: &Value) -> bool {
@@ -2800,7 +2800,7 @@ impl crate::registry::RunEnvironment for CredentialBroker {
         &self,
         _harness: HarnessId,
         credential: &str,
-        windows: Vec<zeron_proto::AgentUsageWindow>,
+        windows: Vec<zeren_proto::AgentUsageWindow>,
         plan_label: Option<String>,
     ) {
         CredentialBroker::report_usage(self, credential, windows, plan_label).await;
@@ -2816,7 +2816,7 @@ impl CredentialBroker {
     pub async fn report_usage(
         &self,
         credential: &str,
-        windows: Vec<zeron_proto::AgentUsageWindow>,
+        windows: Vec<zeren_proto::AgentUsageWindow>,
         plan_label: Option<String>,
     ) {
         let Some(body) = usage_report(credential, &windows, plan_label.as_deref()) else {
@@ -2847,7 +2847,7 @@ impl CredentialBroker {
 
 fn usage_report(
     credential: &str,
-    windows: &[zeron_proto::AgentUsageWindow],
+    windows: &[zeren_proto::AgentUsageWindow],
     plan_label: Option<&str>,
 ) -> Option<Value> {
     let account = credential_accounts(credential).filter(|a| !a.contains(','))?;
@@ -3442,7 +3442,7 @@ mod tests {
 
     #[test]
     fn a_runs_usage_is_its_one_accounts() {
-        let windows = vec![zeron_proto::AgentUsageWindow { label: "5h".into(), used_fraction: 0.25, resets_at: None }];
+        let windows = vec![zeren_proto::AgentUsageWindow { label: "5h".into(), used_fraction: 0.25, resets_at: None }];
         let body = usage_report("codex@c1:7", &windows, Some("ChatGPT Pro")).unwrap();
         assert_eq!(body["accounts"], "codex@c1");
         assert_eq!(body["windows"][0]["usedFraction"], 0.25);
@@ -3987,8 +3987,8 @@ mod tests {
 
         struct DummyTokens;
         #[async_trait::async_trait]
-        impl zeron_rpc::TokenSource for DummyTokens {
-            async fn token(&self) -> Result<String, zeron_rpc::TokenError> {
+        impl zeren_rpc::TokenSource for DummyTokens {
+            async fn token(&self) -> Result<String, zeren_rpc::TokenError> {
                 Ok("runner-tok".into())
             }
         }

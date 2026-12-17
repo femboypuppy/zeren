@@ -20,8 +20,8 @@ use meter::Meter;
 
 #[cfg(target_os = "macos")]
 unsafe extern "C" {
-    fn zeron_microphone_permission() -> i32;
-    fn zeron_request_microphone_then(
+    fn zeren_microphone_permission() -> i32;
+    fn zeren_request_microphone_then(
         done: extern "C" fn(*mut std::ffi::c_void, i32),
         context: *mut std::ffi::c_void,
     );
@@ -34,11 +34,11 @@ enum Access {
     Refused(String),
 }
 const REFUSED: &str =
-    "Allow Zeron microphone access in System Settings → Privacy & Security → Microphone.";
+    "Allow Zeren microphone access in System Settings → Privacy & Security → Microphone.";
 
 fn access() -> Access {
     #[cfg(target_os = "macos")]
-    match unsafe { zeron_microphone_permission() } {
+    match unsafe { zeren_microphone_permission() } {
         1 => (),
         0 => {
             extern "C" fn answered(context: *mut std::ffi::c_void, granted: i32) {
@@ -47,22 +47,22 @@ fn access() -> Access {
             }
             let (tell, answer) = mpsc::channel();
             let context = Box::into_raw(Box::new(tell)).cast();
-            unsafe { zeron_request_microphone_then(answered, context) };
+            unsafe { zeren_request_microphone_then(answered, context) };
             return Access::Asked(answer);
         }
-        -2 => return Access::Refused("Microphone access requires a packaged Zeron app.".into()),
+        -2 => return Access::Refused("Microphone access requires a packaged Zeren app.".into()),
         _ => return Access::Refused(REFUSED.into()),
     }
     Access::Granted
 }
 
 trait Recording {
-    fn poll(&mut self) -> Option<zeron_voice::Event>;
+    fn poll(&mut self) -> Option<zeren_voice::Event>;
     fn finish(&mut self);
     fn take_level(&self) -> f32;
 }
-impl Recording for zeron_voice::Session {
-    fn poll(&mut self) -> Option<zeron_voice::Event> {
+impl Recording for zeren_voice::Session {
+    fn poll(&mut self) -> Option<zeren_voice::Event> {
         self.poll()
     }
     fn finish(&mut self) {
@@ -110,9 +110,9 @@ impl Service {
             models,
             session: None,
             open: Box::new(
-                |dir, device| match zeron_voice::Session::start(dir, device) {
+                |dir, device| match zeren_voice::Session::start(dir, device) {
                     Ok(session) => Ok(Box::new(session) as Box<dyn Recording>),
-                    Err(_) if zeron_voice::busy() => Err(None),
+                    Err(_) if zeren_voice::busy() => Err(None),
                     Err(e) => Err(Some(e.to_string())),
                 },
             ),
@@ -185,21 +185,21 @@ impl Service {
         let models_dir = self
             .models
             .as_ref()
-            .ok_or("Zeron's data folder isn't known")?;
+            .ok_or("Zeren's data folder isn't known")?;
         let id = match args["model"].as_str().filter(|id| !id.is_empty()) {
             Some(id) => {
-                zeron_voice::models()
+                zeren_voice::models()
                     .into_iter()
                     .find(|m| m.id == id)
                     .ok_or("No such speech model")?
                     .id
             }
-            None => zeron_voice::manifest().id,
+            None => zeren_voice::manifest().id,
         };
         Ok(models_dir.join(id))
     }
     fn idle(&self) -> Result<(), String> {
-        if self.needs_poll() || zeron_voice::busy() || DOWNLOADING.load(Ordering::Acquire) {
+        if self.needs_poll() || zeren_voice::busy() || DOWNLOADING.load(Ordering::Acquire) {
             return Err("Dictation is busy; try again when it finishes".into());
         }
         Ok(())
@@ -208,8 +208,8 @@ impl Service {
         let models = self
             .models
             .as_ref()
-            .ok_or("Zeron's data folder isn't known")?;
-        let list: Vec<Json> = zeron_voice::models()
+            .ok_or("Zeren's data folder isn't known")?;
+        let list: Vec<Json> = zeren_voice::models()
             .into_iter()
             .map(|m| {
                 json!({"id":m.id, "name":m.name, "size":m.size(), "languages":m.languages,
@@ -220,24 +220,24 @@ impl Service {
                     "slow":m.cpu_slow && cfg!(not(target_os = "macos"))})
             })
             .collect();
-        Ok(json!({ "models": list, "supported": zeron_voice::cpu_supported() }))
+        Ok(json!({ "models": list, "supported": zeren_voice::cpu_supported() }))
     }
     fn start(&mut self, args: &Json) -> Result<Json, String> {
         let dir = self.dir(args)?;
-        if !zeron_voice::cpu_supported() {
-            return Err(zeron_voice::CPU_UNSUPPORTED.into());
+        if !zeren_voice::cpu_supported() {
+            return Err(zeren_voice::CPU_UNSUPPORTED.into());
         }
         if self.needs_poll() || DOWNLOADING.load(Ordering::Acquire) {
             return Err("Dictation is busy; try again when it finishes".into());
         }
-        if !zeron_voice::installed(&dir) {
+        if !zeren_voice::installed(&dir) {
             return Err("no_model".into());
         }
         let device = args["device"]
             .as_str()
             .filter(|s| !s.is_empty())
             .map(str::to_owned);
-        self.slow = zeron_voice::model_for(&dir).is_some_and(|m| m.cpu_slow)
+        self.slow = zeren_voice::model_for(&dir).is_some_and(|m| m.cpu_slow)
             && cfg!(not(target_os = "macos"));
         match (self.access)() {
             Access::Granted => self.open(dir, device)?,
@@ -265,10 +265,10 @@ impl Service {
     }
     fn download(&mut self, args: &Json) -> Result<Json, String> {
         let dir = self.dir(args)?;
-        if !zeron_voice::cpu_supported() {
-            return Err(zeron_voice::CPU_UNSUPPORTED.into());
+        if !zeren_voice::cpu_supported() {
+            return Err(zeren_voice::CPU_UNSUPPORTED.into());
         }
-        let total = zeron_voice::model_for(&dir).map_or(0, |m| m.size());
+        let total = zeren_voice::model_for(&dir).map_or(0, |m| m.size());
         self.idle()?;
         if DOWNLOADING.swap(true, Ordering::AcqRel) {
             return Err("Another window is downloading the model".into());
@@ -277,7 +277,7 @@ impl Service {
         let worker_cancel = cancel.clone();
         let (tell, events) = mpsc::channel();
         std::thread::spawn(move || {
-            let result = zeron_voice::download(&dir, &worker_cancel, |n| {
+            let result = zeren_voice::download(&dir, &worker_cancel, |n| {
                 let _ = tell.send(Download::Progress(n));
             })
             .map_err(|e| e.to_string());
@@ -291,7 +291,7 @@ impl Service {
     fn remove(&mut self, args: &Json) -> Result<(), String> {
         let dir = self.dir(args)?;
         self.idle()?;
-        zeron_voice::unload(&dir);
+        zeren_voice::unload(&dir);
         if dir.exists() {
             std::fs::remove_dir_all(dir).map_err(|e| e.to_string())?;
         }
@@ -355,7 +355,7 @@ impl Service {
         if let Some(session) = &mut self.session {
             while let Some(event) = session.poll() {
                 match event {
-                    zeron_voice::Event::Listening => {
+                    zeren_voice::Event::Listening => {
                         if self.deadline.is_none() {
                             self.listening = Some(Instant::now());
                             self.state["phase"] = json!("listening");
@@ -363,18 +363,18 @@ impl Service {
                             session.take_level();
                         }
                     }
-                    zeron_voice::Event::Finalizing if self.state["phase"] != "late" => {
+                    zeren_voice::Event::Finalizing if self.state["phase"] != "late" => {
                         self.state["phase"] = json!("finalizing");
                         self.meter.freeze(Instant::now());
                         due = true;
                     }
-                    zeron_voice::Event::Finalizing => {}
-                    zeron_voice::Event::Final(text) => {
+                    zeren_voice::Event::Finalizing => {}
+                    zeren_voice::Event::Final(text) => {
                         self.state["phase"] = json!("final");
                         self.state["text"] = json!(text);
                         ended = true;
                     }
-                    zeron_voice::Event::Failed(error) => {
+                    zeren_voice::Event::Failed(error) => {
                         self.state["phase"] = json!("failed");
                         self.state["error"] = json!(error);
                         ended = true;
@@ -452,7 +452,7 @@ pub fn install(cx: &mut WindowContext, host: &ScriptHost) {
     static RETIRED: std::sync::Once = std::sync::Once::new();
     if let Some(models) = models.clone() {
         RETIRED.call_once(|| {
-            std::thread::spawn(move || zeron_voice::retire_old_models(&models));
+            std::thread::spawn(move || zeren_voice::retire_old_models(&models));
         });
     }
 
@@ -471,7 +471,7 @@ pub fn install(cx: &mut WindowContext, host: &ScriptHost) {
             let args = value_json(&asked);
             let result = match args["op"].as_str() {
                 Some("inputs") => {
-                    let inputs = off_thread(zeron_voice::input_devices)
+                    let inputs = off_thread(zeren_voice::input_devices)
                         .await
                         .ok_or("Could not list microphones")?;
                     let list: Vec<_> = inputs
@@ -489,12 +489,12 @@ pub fn install(cx: &mut WindowContext, host: &ScriptHost) {
                 }
                 Some("use") => {
                     let dir = me.service.borrow().dir(&args)?;
-                    zeron_voice::use_model(&dir);
+                    zeren_voice::use_model(&dir);
                     Json::Null
                 }
                 Some("keep") => {
                     let seconds = args["seconds"].as_i64().unwrap_or(300);
-                    zeron_voice::keep_ready(u64::try_from(seconds).ok().map(Duration::from_secs));
+                    zeren_voice::keep_ready(u64::try_from(seconds).ok().map(Duration::from_secs));
                     Json::Null
                 }
                 Some("stop") => {
@@ -557,7 +557,7 @@ pub fn install(cx: &mut WindowContext, host: &ScriptHost) {
 mod tests {
     use super::*;
     use std::{cell::Cell, collections::VecDeque};
-    use zeron_voice::Event;
+    use zeren_voice::Event;
     struct Fake {
         events: Rc<RefCell<VecDeque<Event>>>,
         cancelled: Rc<Cell<bool>>,
@@ -719,7 +719,7 @@ mod tests {
     }
     fn downloaded() -> tempfile::TempDir {
         let root = tempfile::tempdir().unwrap();
-        let m = zeron_voice::manifest();
+        let m = zeren_voice::manifest();
         let dir = root.path().join(&m.id);
         std::fs::create_dir_all(&dir).unwrap();
         for f in &m.files {
@@ -849,10 +849,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut s = Service::new(Some(dir.path().to_owned()));
         assert_eq!(s.status().unwrap()["models"][0]["installed"], false);
-        let refused = if zeron_voice::cpu_supported() {
+        let refused = if zeren_voice::cpu_supported() {
             "no_model"
         } else {
-            zeron_voice::CPU_UNSUPPORTED
+            zeren_voice::CPU_UNSUPPORTED
         };
         assert_eq!(s.start(&json!({})).unwrap_err(), refused);
         assert!(s.session.is_none());

@@ -122,7 +122,7 @@ pub const ENV_ALLOWED: &[&str] = &[
     "GH_REPO",
 ];
 
-pub const ENV_OWN_PREFIX: &str = "ZERON_PLUGIN_";
+pub const ENV_OWN_PREFIX: &str = "ZEREN_PLUGIN_";
 
 pub fn env_of(asked: &Json) -> Result<Vec<(String, String)>, String> {
     let Some(env) = asked.get("env").filter(|e| !e.is_null()) else {
@@ -300,15 +300,15 @@ impl GitRun {
 
 pub fn git_args(args: &[String], cwd: Option<&Path>) -> Result<GitRun, String> {
     let mut run = GitRun { dir: cwd.map(Path::to_path_buf), ..GitRun::default() };
-    let refuse = |why: String| Err(format!("Zeron doesn't run git that way: {why}"));
+    let refuse = |why: String| Err(format!("Zeren doesn't run git that way: {why}"));
     let check_dir = |flag: &str, dir: &str| -> Result<(), String> {
         match cwd {
             Some(cwd) if !inside(cwd, dir) => Err(format!(
-                "Zeron doesn't run git that way: {flag} {dir} is outside the run's folder ({})",
+                "Zeren doesn't run git that way: {flag} {dir} is outside the run's folder ({})",
                 cwd.display()
             )),
             None if !Path::new(dir).is_absolute() => {
-                Err(format!("Zeron doesn't run git that way: {flag} {dir} needs a whole path, or the run a cwd"))
+                Err(format!("Zeren doesn't run git that way: {flag} {dir} needs a whole path, or the run a cwd"))
             }
             _ => Ok(()),
         }
@@ -413,8 +413,8 @@ pub fn git_args(args: &[String], cwd: Option<&Path>) -> Result<GitRun, String> {
         words.push(arg);
     }
     match command {
-        "bisect" if words.first() == Some(&"run") => Err("Zeron doesn't run git that way: git bisect run runs a program".into()),
-        "submodule" if words.contains(&"foreach") => Err("Zeron doesn't run git that way: git submodule foreach runs a program".into()),
+        "bisect" if words.first() == Some(&"run") => Err("Zeren doesn't run git that way: git bisect run runs a program".into()),
+        "submodule" if words.contains(&"foreach") => Err("Zeren doesn't run git that way: git submodule foreach runs a program".into()),
         "config" => {
             let all: Vec<&str> = rest.iter().map(String::as_str).collect();
             let reads = all.iter().any(|a| {
@@ -436,7 +436,7 @@ const GH_COMMANDS: &[&str] = &[
 ];
 
 pub fn gh_args(args: &[String]) -> Result<(), String> {
-    let refuse = |why: &str| Err(format!("Zeron doesn't run gh that way: {why}"));
+    let refuse = |why: &str| Err(format!("Zeren doesn't run gh that way: {why}"));
     let words: Vec<&str> = args.iter().map(String::as_str).filter(|a| !a.starts_with('-')).collect();
     let Some(&command) = words.first() else {
         return Ok(());

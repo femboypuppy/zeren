@@ -16,7 +16,7 @@ use tokio::{
     sync::{mpsc, oneshot},
     task::{AbortHandle, JoinSet},
 };
-use zeron_proto::{
+use zeren_proto::{
     AgentEvent, DoneStatus, HarnessId, RunRequest, UserInputAnswer, UserInputQuestion,
 };
 
@@ -448,7 +448,7 @@ impl Runner {
         ids.sort();
         self.turn.set_background_agents(
             ids.into_iter()
-                .map(|id| zeron_proto::WaitingOn::runtime(id.clone(), zeron_proto::WaitingKind::Agent, "Subagent"))
+                .map(|id| zeren_proto::WaitingOn::runtime(id.clone(), zeren_proto::WaitingKind::Agent, "Subagent"))
                 .collect(),
         );
     }
@@ -516,7 +516,7 @@ impl Runner {
                 self.emit(AgentEvent::Error { message }).await?;
             }
             (Pending::Other(method), Err(failure)) => {
-                tracing::warn!(target: "zeron_harness::muse", %method, kind = %failure.kind, "{}", failure.message);
+                tracing::warn!(target: "zeren_harness::muse", %method, kind = %failure.kind, "{}", failure.message);
                 if method == "session/setModel" {
                     self.emit(AgentEvent::Error {
                         message: format!("Muse kept its model: {}", failure.message),
@@ -719,7 +719,7 @@ impl Runner {
             let approval = approval.clone();
             move |choice: Option<Value>| {
                 let Some(choice) = choice else {
-                    tracing::warn!(target: "zeron_harness::muse", "Muse offered no usable approval choice");
+                    tracing::warn!(target: "zeren_harness::muse", "Muse offered no usable approval choice");
                     return Ok(None);
                 };
                 client
@@ -1022,8 +1022,8 @@ mod tests {
 }
 
 fn session_mcp_config(
-    mcp: Option<&zeron_proto::McpServer>,
-    extras: &[zeron_proto::McpServer],
+    mcp: Option<&zeren_proto::McpServer>,
+    extras: &[zeren_proto::McpServer],
     session_mcp: bool,
 ) -> Option<Value> {
     if mcp.is_none() && extras.is_empty() {
@@ -1031,8 +1031,8 @@ fn session_mcp_config(
     }
     if !session_mcp {
         tracing::warn!(
-            target: "zeron_harness::muse",
-            "this Muse Code build cannot take session MCP servers; running without Zeron's"
+            target: "zeren_harness::muse",
+            "this Muse Code build cannot take session MCP servers; running without Zeren's"
         );
         return None;
     }
@@ -1057,15 +1057,15 @@ mod session_mcp_tests {
     use super::*;
 
     #[test]
-    fn session_mcp_config_adds_plugin_servers_beside_zeron() {
-        let zeron = zeron_proto::McpServer {
-            name: "zeron".into(),
-            command: "/opt/zeron/zeron".into(),
+    fn session_mcp_config_adds_plugin_servers_beside_zeren() {
+        let zeren = zeren_proto::McpServer {
+            name: "zeren".into(),
+            command: "/opt/zeren/zeren".into(),
             args: vec!["mcp".into()],
             env: Default::default(),
             http: None,
         };
-        let extra = zeron_proto::McpServer {
+        let extra = zeren_proto::McpServer {
             name: "plugin-focus".into(),
             command: "/data/plugins/.loaded/focus/0123/bin/server".into(),
             args: vec![],
@@ -1074,11 +1074,11 @@ mod session_mcp_tests {
         };
         assert_eq!(session_mcp_config(None, &[], true), None);
         assert_eq!(
-            session_mcp_config(Some(&zeron), std::slice::from_ref(&extra), false),
+            session_mcp_config(Some(&zeren), std::slice::from_ref(&extra), false),
             None
         );
-        let config = session_mcp_config(Some(&zeron), std::slice::from_ref(&extra), true).unwrap();
-        assert_eq!(config["mcpServers"]["zeron"]["command"], "/opt/zeron/zeron");
+        let config = session_mcp_config(Some(&zeren), std::slice::from_ref(&extra), true).unwrap();
+        assert_eq!(config["mcpServers"]["zeren"]["command"], "/opt/zeren/zeren");
         assert_eq!(
             config["mcpServers"]["plugin-focus"],
             json!({

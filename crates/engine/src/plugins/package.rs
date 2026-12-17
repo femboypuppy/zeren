@@ -96,7 +96,7 @@ pub fn hashes(files: &BTreeMap<String, Vec<u8>>) -> FileHashes {
 }
 
 pub fn plain_path(rel: &str) -> bool {
-    zeron_plugin_guard::path::is_safe(rel) && rel.split('/').all(|part| !part.starts_with('.'))
+    zeren_plugin_guard::path::is_safe(rel) && rel.split('/').all(|part| !part.starts_with('.'))
 }
 
 #[cfg(test)]

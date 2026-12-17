@@ -1,5 +1,5 @@
 use super::*;
-use zeron_proto::{
+use zeren_proto::{
     CreateWorkspaceEntryRequest, MoveWorkspaceEntryRequest, WorkspaceMutationOutcome,
     WorkspaceMutationRejection as Reason,
 };
@@ -9,7 +9,7 @@ type MutationResult<T> = Result<T, (Reason, String)>;
 impl WorkspaceFiles {
     pub async fn delete_entry(
         &self,
-        request: zeron_proto::DeleteWorkspaceEntryRequest,
+        request: zeren_proto::DeleteWorkspaceEntryRequest,
     ) -> Result<WorkspaceMutationOutcome, WorkspaceFilesError> {
         let workspace = self.resolve_target(&request.target).await?;
         let gate = self
@@ -295,7 +295,7 @@ fn create_no_replace(root: &Path, relative: &Path, dir: bool) -> std::io::Result
 
 fn delete_blocking(
     workspace: &ResolvedWorkspace,
-    request: &zeron_proto::DeleteWorkspaceEntryRequest,
+    request: &zeren_proto::DeleteWorkspaceEntryRequest,
     cancel: &AtomicBool,
 ) -> MutationResult<()> {
     if request.operation_id.is_empty() || request.operation_id.len() > 128 {
@@ -498,7 +498,7 @@ fn move_entry_no_replace(root: &Path, source: &Path, destination: &Path) -> Muta
                 let temporary = source
                     .parent()
                     .unwrap_or(Path::new(""))
-                    .join(format!(".zeron-save-{}.tmp", uuid::Uuid::new_v4()));
+                    .join(format!(".zeren-save-{}.tmp", uuid::Uuid::new_v4()));
                 move_no_replace(root, source, &temporary).map_err(io_error)?;
                 if let Err(error) = move_no_replace(root, &temporary, destination) {
                     if let Err(rollback) = move_no_replace(root, &temporary, source) {
@@ -798,7 +798,7 @@ mod tests {
             checkout_id: "checkout".into(),
             root: root.into(),
         };
-        let mut req = zeron_proto::DeleteWorkspaceEntryRequest {
+        let mut req = zeren_proto::DeleteWorkspaceEntryRequest {
             target: request(root, "folder", "unused").target,
             operation_id: "delete".into(),
             expected_checkout_id: "checkout".into(),
@@ -831,7 +831,7 @@ mod tests {
             checkout_id: "checkout".into(),
             root: dir.path().into(),
         };
-        let req = zeron_proto::DeleteWorkspaceEntryRequest {
+        let req = zeren_proto::DeleteWorkspaceEntryRequest {
             target: request(dir.path(), "folder", "unused").target,
             operation_id: "delete".into(),
             expected_checkout_id: "checkout".into(),

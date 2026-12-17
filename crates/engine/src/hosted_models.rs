@@ -5,7 +5,7 @@ use std::{
     sync::{Arc, Mutex},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
-use zeron_proto::{HarnessId, Model, ModelOption, ModelOptionChoice, ReasoningLevel};
+use zeren_proto::{HarnessId, Model, ModelOption, ModelOptionChoice, ReasoningLevel};
 
 pub const SCHEMA: u32 = 1;
 pub const PATH: &str = "/models/v1.json";
@@ -340,7 +340,7 @@ pub struct HostedModels {
 
 impl HostedModels {
     pub fn for_engine(data_dir: &Path) -> Arc<Self> {
-        let edge = std::env::var("ZERON_EDGE_URL")
+        let edge = std::env::var("ZEREN_EDGE_URL")
             .ok()
             .filter(|v| !v.trim().is_empty())
             .unwrap_or_else(|| DEFAULT_EDGE.into());
@@ -388,7 +388,7 @@ impl HostedModels {
                 .https_only(!insecure_for_tests)
                 .redirect(reqwest::redirect::Policy::none())
                 .timeout(TIMEOUT)
-                .user_agent(concat!("zeron-engine/", env!("CARGO_PKG_VERSION")))
+                .user_agent(concat!("zeren-engine/", env!("CARGO_PKG_VERSION")))
                 .build()
                 .ok()
         });

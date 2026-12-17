@@ -16,24 +16,24 @@ process.env.CLOUDFLARE_ACCOUNT_ID = ACCOUNT_ID;
 
 const writeToken = process.env.CI_CACHE_WRITE_TOKEN;
 if (!writeToken && !process.argv.includes("--destroy")) {
-  throw new Error("CI_CACHE_WRITE_TOKEN env var is required to deploy zeron-ci-cache");
+  throw new Error("CI_CACHE_WRITE_TOKEN env var is required to deploy zeren-ci-cache");
 }
 
 const stage = process.env.ALCHEMY_STAGE || "prod";
 const isProd = stage === "prod";
 
-const app = await alchemy("zeron-ci-cache", {
+const app = await alchemy("zeren-ci-cache", {
   stage,
-  password: process.env.ALCHEMY_PASSWORD || `zeron-ci-cache-${stage}`,
+  password: process.env.ALCHEMY_PASSWORD || `zeren-ci-cache-${stage}`,
 });
 
 const bucket = await R2Bucket("sccache-bucket", {
-  name: isProd ? "zeron-ci-sccache" : `zeron-ci-sccache-${stage}`,
+  name: isProd ? "zeren-ci-sccache" : `zeren-ci-sccache-${stage}`,
   adopt: isProd,
 });
 
 const worker = await Worker("ci-cache-worker", {
-  name: isProd ? "zeron-ci-cache" : `zeron-ci-cache-${stage}`,
+  name: isProd ? "zeren-ci-cache" : `zeren-ci-cache-${stage}`,
   adopt: isProd,
   entrypoint: "./src/worker.ts",
   compatibilityDate: "2026-07-01",

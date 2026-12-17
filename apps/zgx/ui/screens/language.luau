@@ -10,7 +10,7 @@ M.LANGUAGES = {
 
 M.chosen = ui.persist("settings_language", "system")
 
-local shown = ui.shared("zeron.locale", "en")
+local shown = ui.shared("zeren.locale", "en")
 
 ui.effect(function()
 	local v = M.chosen:get()

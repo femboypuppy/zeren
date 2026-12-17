@@ -4,7 +4,7 @@ use std::time::Duration;
 use futures::StreamExt;
 use futures::stream::{self, BoxStream};
 use serde_json::Value;
-use zeron_proto::AgentEvent;
+use zeren_proto::AgentEvent;
 
 use crate::HarnessError;
 
@@ -161,7 +161,7 @@ mod tests {
 
     #[tokio::test]
     async fn only_a_refused_turn_with_a_readable_token_is_explained() {
-        let done = || Ok(AgentEvent::Done { status: zeron_proto::DoneStatus::Completed, result: None, error: None, session_id: None });
+        let done = || Ok(AgentEvent::Done { status: zeren_proto::DoneStatus::Completed, result: None, error: None, session_id: None });
         let text = |t: &str| Ok(AgentEvent::TextDelta { text: t.into() });
         let collect = |events: Vec<Result<AgentEvent, HarnessError>>, home| async move {
             explain_refusals(stream::iter(events).boxed(), home).collect::<Vec<_>>().await

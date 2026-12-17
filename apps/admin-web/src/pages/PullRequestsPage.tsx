@@ -408,7 +408,7 @@ export function PullRequestsPage(props: PullRequestsPageProps) {
                 {props.loading ? "Loading pull requests…" : "No synced pull requests"}
               </div>
               <p class="empty-state-desc">
-                Sync pull requests from your Zeron Bot repositories to inspect diffs, run Durable
+                Sync pull requests from your Zeren Bot repositories to inspect diffs, run Durable
                 Object AI reviews with on-demand Boat.dev VMs, and comment directly on GitHub.
               </p>
               <Show when={!props.loading}>
@@ -420,7 +420,7 @@ export function PullRequestsPage(props: PullRequestsPageProps) {
                     onClick={() => props.onSync()}
                   >
                     <RefreshIcon size={13} class={props.syncing ? "spin" : undefined} />
-                    <span>{props.syncing ? "Syncing…" : "Sync PRs via Zeron Bot"}</span>
+                    <span>{props.syncing ? "Syncing…" : "Sync PRs via Zeren Bot"}</span>
                   </button>
                   <button
                     type="button"

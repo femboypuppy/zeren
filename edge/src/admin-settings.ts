@@ -495,7 +495,7 @@ export const handleAdminSettingsApi = async (
     return json({
       chatgpt,
       github,
-      zeronBot:
+      zerenBot:
         filteredBotInfo ?? {
           configured: false,
           installations: [],
@@ -546,7 +546,7 @@ export const handleAdminSettingsApi = async (
       return json(
         {
           error: botInfo ? botInfo.error : "upstream",
-          message: botInfo ? botInfo.message : "Failed to load Zeron Bot installations"
+          message: botInfo ? botInfo.message : "Failed to load Zeren Bot installations"
         },
         botInfo ? botInfo.status : 502
       );

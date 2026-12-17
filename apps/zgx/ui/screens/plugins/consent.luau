@@ -41,7 +41,7 @@ local function literal(list: { string }?): Node?
 			wrap = true,
 		})
 	end
-	return ui.column { w_full = true, gap = "$zeron.space.hair", table.unpack(rows) }
+	return ui.column { w_full = true, gap = "$zeren.space.hair", table.unpack(rows) }
 end
 
 local function named(list: { words.Item }?): Node?
@@ -52,7 +52,7 @@ local function named(list: { words.Item }?): Node?
 	for _, t in list do
 		table.insert(rows, ui.column {
 			w_full = true,
-			gap = "$zeron.space.hair",
+			gap = "$zeren.space.hair",
 			ui.text { t.name, literal = true, font = "$font.mono", text_size = "$font.size.sm", line_height = "$font.line.sm", color = "$text.primary", wrap = true },
 			if t.description
 				then ui.text { t.description, literal = true, text_size = "$font.size.sm", line_height = "$font.line.sm", color = "$text.secondary", wrap = true }
@@ -68,21 +68,21 @@ local function line(l: words.Line): Node
 		gap = "$space.3",
 		items = "start",
 		ui.div {
-			pt = "$zeron.space.hair",
-			color = if l.risky then "$zeron.tone.danger.ink" else "$text.secondary",
+			pt = "$zeren.space.hair",
+			color = if l.risky then "$zeren.tone.danger.ink" else "$text.secondary",
 			ds.Icon { name = l.icon :: any, size = 16 },
 		},
 		ui.column {
 			grow = 1,
 			min_w = 0,
-			gap = "$zeron.space.hair",
+			gap = "$zeren.space.hair",
 			ui.text {
 				function(): string
 					return l.title
 				end,
 				text_size = "$font.size.md",
 				line_height = "$font.line.md",
-				color = if l.risky then "$zeron.tone.danger.ink" else "$text.primary",
+				color = if l.risky then "$zeren.tone.danger.ink" else "$text.primary",
 				wrap = true,
 			},
 			if l.detail
@@ -352,7 +352,7 @@ local Sheet = ui.component(function(props: { it: any, elsewhere: string? }): Nod
 									for _, d in details do
 										table.insert(out, ui.column {
 											w_full = true,
-											gap = "$zeron.space.hair",
+											gap = "$zeren.space.hair",
 											ui.text { d.title, literal = true, text_size = "$font.size.sm", color = "$text.secondary" },
 											literal(d.list),
 										})
@@ -403,7 +403,7 @@ local Sheet = ui.component(function(props: { it: any, elsewhere: string? }): Nod
 					return if type(error) == "string" then words.failure(error) else ""
 				end,
 				text_size = "$font.size.sm",
-				color = "$zeron.tone.danger.ink",
+				color = "$zeren.tone.danger.ink",
 				wrap = true,
 			}),
 			ui.switch(function(): string

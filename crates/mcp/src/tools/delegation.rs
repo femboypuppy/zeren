@@ -1,10 +1,10 @@
 use serde::Deserialize;
 use serde_json::{Value, json};
-use zeron_proto::{AccessMode, Chat, ChildKind, DelegatedStatus, DelegatedTask, DelegatedTaskView, DelegationMode};
-use zeron_rpc::methods;
+use zeren_proto::{AccessMode, Chat, ChildKind, DelegatedStatus, DelegatedTask, DelegatedTaskView, DelegationMode};
+use zeren_rpc::methods;
 
 use super::{Delivered, ToolDef, Tools};
-use crate::zeron::{Delegation, short};
+use crate::zeren::{Delegation, short};
 
 pub(super) const TASK_STATUS: &str = "task_status";
 pub(super) const CANCEL_TASK: &str = "cancel_task";
@@ -25,10 +25,10 @@ pub(super) enum Wake {
 }
 
 impl Wake {
-    fn wire(self) -> zeron_proto::CompletionWake {
+    fn wire(self) -> zeren_proto::CompletionWake {
         match self {
-            Wake::Each => zeron_proto::CompletionWake::Always,
-            Wake::All => zeron_proto::CompletionWake::SettledOnly,
+            Wake::Each => zeren_proto::CompletionWake::Always,
+            Wake::All => zeren_proto::CompletionWake::SettledOnly,
         }
     }
 }
@@ -72,7 +72,7 @@ pub(super) fn inherited_access(ceiling: AccessMode, modes: &[AccessMode]) -> Acc
         .unwrap_or(ceiling)
 }
 
-const CREATE_CHAT: &str = "Delegate work to a child of your chat (kind subagent, the default): any connected provider (see list_harnesses), whichever you run on, on this device or another of the person's. Put the whole task in `prompt`. It runs in the background: this returns a taskId at once, you carry on or end your turn, your chat then reads as waiting, and Zeron wakes you with the result. Don't wait or poll. `mode: \"wait\"` blocks instead: only for something short you can't go on without. For several at once use create_chats. Delegation is one level deep: a chat that has a parent cannot create chats. kind side is a side conversation for the person; kind chat is a standalone session with no parent, on any device: only when the person asks for one, or the work has to live outside this chat. With cloud, the chat runs on a Cloud machine of its own (any built-in agent), from a Cloud chat or a project with a GitHub repository. Without a project, device or cwd it works in your own folder; name a project and/or device to put it elsewhere (catalogs are validated on that host).";
+const CREATE_CHAT: &str = "Delegate work to a child of your chat (kind subagent, the default): any connected provider (see list_harnesses), whichever you run on, on this device or another of the person's. Put the whole task in `prompt`. It runs in the background: this returns a taskId at once, you carry on or end your turn, your chat then reads as waiting, and Zeren wakes you with the result. Don't wait or poll. `mode: \"wait\"` blocks instead: only for something short you can't go on without. For several at once use create_chats. Delegation is one level deep: a chat that has a parent cannot create chats. kind side is a side conversation for the person; kind chat is a standalone session with no parent, on any device: only when the person asks for one, or the work has to live outside this chat. With cloud, the chat runs on a Cloud machine of its own (any built-in agent), from a Cloud chat or a project with a GitHub repository. Without a project, device or cwd it works in your own folder; name a project and/or device to put it elsewhere (catalogs are validated on that host).";
 const CREATE_CHATS: &str = "Delegate to several children at once (create_chat's arguments per request, each with its prompt). All run together in the background and wake you as they settle (`wake: \"all\"` on each: once, when every one has). End your turn when you have nothing else to do. Results preserve request order and include per-request errors; successful requests are not rolled back.";
 const SEND_MESSAGE: &str = "Send one of your child chats more work or a correction. Messages are attributed to your chat. A child that's idle starts a turn, one that's working reads it at its next step, and either way its result wakes you (mode async, the default: returns at once). mode 'wait' blocks for the reply instead; 'queue' holds it until the child's turn ends. Any other chat needs peer: true.";
 const SEND_MESSAGES: &str = "Send messages to several of your child chats at once (send_message's arguments per request). Results preserve request order and include per-request errors; successful sends are not rolled back. Do not include dependent messages to the same chat.";
@@ -138,7 +138,7 @@ pub(super) fn adapt(tools: &mut Vec<ToolDef>, delegation: Delegation) {
 
 impl Tools {
     fn origin_chat(&self) -> Option<&str> {
-        self.zeron.origin().chat_id.as_deref()
+        self.zeren.origin().chat_id.as_deref()
     }
 
     pub(super) fn is_delegate(&self, chat: &Chat) -> bool {
@@ -160,7 +160,7 @@ impl Tools {
         }
         if self.delegation() == Delegation::Child
             && self
-                .zeron
+                .zeren
                 .resolve_chat(origin)
                 .await
                 .ok()
@@ -189,7 +189,7 @@ impl Tools {
             return Ok(None);
         }
         let task: DelegatedTask = serde_json::from_value(
-            self.zeron
+            self.zeren
                 .call(
                     methods::REGISTER_DELEGATED_TASK,
                     json!({
@@ -209,7 +209,7 @@ impl Tools {
     pub(super) async fn note_handed(&self, index: usize, chat: &str, title: Option<&str>, message: bool) {
         let Some(origin) = self.origin_chat() else { return };
         if let Err(error) = self
-            .zeron
+            .zeren
             .call(
                 methods::NOTE_HANDED,
                 json!({
@@ -225,7 +225,7 @@ impl Tools {
 
     async fn update_task(&self, task_id: &str, action: &str, status: Option<DelegatedStatus>) -> anyhow::Result<bool> {
         let reply = self
-            .zeron
+            .zeren
             .call(
                 methods::UPDATE_DELEGATED_TASK,
                 json!({ "chatId": self.origin_chat(), "taskId": task_id, "action": action, "status": status }),
@@ -278,7 +278,7 @@ impl Tools {
 
     async fn delegated(&self) -> anyhow::Result<Vec<DelegatedTaskView>> {
         Ok(serde_json::from_value(
-            self.zeron
+            self.zeren
                 .call(methods::LIST_DELEGATED_TASKS, json!({ "chatId": self.origin_chat() }))
                 .await?,
         )?)
@@ -302,7 +302,7 @@ impl Tools {
                 "status": t.task.status,
                 "mode": t.task.mode,
                 "delivery": t.task.delivery_state,
-                "stopped": t.cohort == zeron_proto::CohortDisposition::Stopped,
+                "stopped": t.cohort == zeren_proto::CohortDisposition::Stopped,
                 "unreachable": t.unreachable,
                 "startedAt": t.task.created_at,
                 "settledAt": t.task.settled_at,

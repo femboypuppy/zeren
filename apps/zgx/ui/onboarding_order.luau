@@ -210,7 +210,7 @@ test("the dots count every step and never move", function()
 	expect(last).to_be(3)
 end)
 
-test("someone who already had Zeron is welcomed with only their username and card", function()
+test("someone who already had Zeren is welcomed with only their username and card", function()
 	state.welcome = true
 	expect(run { path = "signed_in", passed = { "appearance", "org", "invite", "github", "providers" } }).to_be("username")
 	expect(forward("username")).to_equal({ "username", "card", "done" })

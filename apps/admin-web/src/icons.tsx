@@ -25,13 +25,13 @@ function Svg(props: IconProps & { children: JSX.Element; viewBox?: string }) {
   );
 }
 
-const ZERON_MARK_CELLS: readonly [number, number][] = [
+const ZEREN_MARK_CELLS: readonly [number, number][] = [
   [0, 0], [1, 0], [2, 0], [4, 0],
   [0, 1], [1, 1], [3, 1], [4, 1],
   [0, 2], [2, 2], [3, 2], [4, 2],
 ];
 
-export function ZeronMark(props: { height?: number; class?: string }) {
+export function ZerenMark(props: { height?: number; class?: string }) {
   const h = () => props.height ?? 13;
   const w = () => Math.round((h() * 49) / 29 * 10) / 10;
   return (
@@ -44,7 +44,7 @@ export function ZeronMark(props: { height?: number; class?: string }) {
       class={props.class}
       style={{ flex: "none", display: "block" }}
     >
-      {ZERON_MARK_CELLS.map(([x, y]) => (
+      {ZEREN_MARK_CELLS.map(([x, y]) => (
         <rect x={x * 10} y={y * 10} width="9" height="9" rx="2.7" />
       ))}
     </svg>

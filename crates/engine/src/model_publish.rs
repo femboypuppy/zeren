@@ -2,8 +2,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 use std::time::{Duration, Instant};
 
-use zeron_proto::providers::{CloudDelivery, cloud_credentials, runs_on_cloud};
-use zeron_proto::{HarnessId, Model};
+use zeren_proto::providers::{CloudDelivery, cloud_credentials, runs_on_cloud};
+use zeren_proto::{HarnessId, Model};
 
 use crate::registry::{CatalogPublisher, HarnessRegistry};
 
@@ -21,12 +21,12 @@ pub trait CatalogSink: Send + Sync {
 
 pub struct EdgeSink {
     url: String,
-    tokens: Arc<dyn zeron_rpc::TokenSource>,
+    tokens: Arc<dyn zeren_rpc::TokenSource>,
     http: reqwest::Client,
 }
 
 impl EdgeSink {
-    pub fn new(edge_url: &str, tokens: Arc<dyn zeron_rpc::TokenSource>) -> Self {
+    pub fn new(edge_url: &str, tokens: Arc<dyn zeren_rpc::TokenSource>) -> Self {
         Self {
             url: format!("{}/runner/models", edge_url.trim_end_matches('/')),
             tokens,
@@ -95,7 +95,7 @@ pub fn credential_env(
         .iter()
         .filter_map(|c| match c.delivery {
             CloudDelivery::Env(names) => Some(names.to_vec()),
-            CloudDelivery::Api => Some(vec![zeron_harness::opencode::CREDENTIALS_ENV]),
+            CloudDelivery::Api => Some(vec![zeren_harness::opencode::CREDENTIALS_ENV]),
             CloudDelivery::File => None,
         })
         .flatten()
@@ -105,7 +105,7 @@ pub fn credential_env(
         names.insert("AGY_ACP_CCPA_BASE_URL");
         names.insert("CLOUD_CODE_URL");
         names.insert("SSH_CONNECTION");
-        names.insert(zeron_harness::acp::ANTIGRAVITY_FORCE_FILE_TOKEN_STORAGE_ENV);
+        names.insert(zeren_harness::acp::ANTIGRAVITY_FORCE_FILE_TOKEN_STORAGE_ENV);
     }
     env.iter()
         .filter(|(key, _)| names.contains(key.as_str()))
@@ -118,7 +118,7 @@ fn usable_with(harness: HarnessId, models: Vec<Model>, env: &BTreeMap<String, St
         return models;
     }
     let chatgpt = env
-        .get(zeron_harness::opencode::CREDENTIALS_ENV)
+        .get(zeren_harness::opencode::CREDENTIALS_ENV)
         .and_then(|raw| serde_json::from_str::<serde_json::Value>(raw).ok())
         .and_then(|list| list.as_array().cloned())
         .is_some_and(|list| list.iter().any(|c| c["integrationID"] == "openai"));
@@ -181,7 +181,7 @@ impl ModelPublisher {
         }
         let models = match discovered {
             Ok(catalog) if catalog.source == "live" && !catalog.models.is_empty() => {
-                usable_with(harness, catalog.models, &zeron_harness::catalog_env::get(harness))
+                usable_with(harness, catalog.models, &zeren_harness::catalog_env::get(harness))
             }
             Ok(catalog) => {
                 tracing::info!(harness = harness.as_str(), source = catalog.source,
@@ -214,7 +214,7 @@ impl ModelPublisher {
 const PRIME_AFTER: Duration = Duration::from_secs(20);
 
 fn discoverable_here(harness: HarnessId) -> bool {
-    harness == HarnessId::Cursor || zeron_harness::install::installed(harness)
+    harness == HarnessId::Cursor || zeren_harness::install::installed(harness)
 }
 
 impl ModelPublisher {
@@ -235,7 +235,7 @@ impl ModelPublisher {
                 if !discoverable(harness) {
                     continue;
                 }
-                let mut request = zeron_proto::RunRequest {
+                let mut request = zeren_proto::RunRequest {
                     mcp: None,
                     prompt: String::new(),
                     harness: Some(harness),
@@ -243,12 +243,12 @@ impl ModelPublisher {
                     reasoning: None,
                     model_options: serde_json::Map::new(),
                     cwd: std::env::temp_dir().to_string_lossy().into_owned(),
-                    sandbox: zeron_proto::SandboxLevel::ReadOnly,
+                    sandbox: zeren_proto::SandboxLevel::ReadOnly,
                     auto_approve: false,
                     access: Default::default(),
                     plan: false,
                     code_mode: false,
-                    zeron_mcp_only: false,
+                    zeren_mcp_only: false,
                     attachments: Vec::new(),
                     resume: None,
                     worktree: None,
@@ -279,7 +279,7 @@ impl CatalogPublisher for ModelPublisher {
         if !publishes(harness) {
             return;
         }
-        zeron_harness::catalog_env::set(harness, credential_env(harness, env));
+        zeren_harness::catalog_env::set(harness, credential_env(harness, env));
         if tokio::runtime::Handle::try_current().is_err() {
             return;
         }
@@ -295,8 +295,8 @@ mod tests {
     use super::*;
     use crate::registry::RunEnvironment;
     use futures::stream::BoxStream;
-    use zeron_harness::{Harness, HarnessError, RunControls};
-    use zeron_proto::{AgentEvent, ReasoningLevel, RunRequest, SteeringMode};
+    use zeren_harness::{Harness, HarnessError, RunControls};
+    use zeren_proto::{AgentEvent, ReasoningLevel, RunRequest, SteeringMode};
 
     static CATALOG_ENV: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
@@ -320,7 +320,7 @@ mod tests {
             &[]
         }
         async fn models(&self) -> Result<Vec<Model>, HarnessError> {
-            let key = zeron_harness::catalog_env::get(HarnessId::Muse)
+            let key = zeren_harness::catalog_env::get(HarnessId::Muse)
                 .remove("META_API_KEY")
                 .unwrap_or_default();
             Ok(vec![Model {
@@ -354,7 +354,7 @@ mod tests {
         ) -> Result<(), String> {
             let key = lock(&self.0).clone();
             request.env.insert("META_API_KEY".into(), key);
-            request.env.insert(zeron_proto::ORIGIN_ENV.into(), "chat".into());
+            request.env.insert(zeren_proto::ORIGIN_ENV.into(), "chat".into());
             Ok(())
         }
         async fn credential(&self, _harness: HarnessId, _chat_id: Option<&str>) -> Option<String> {
@@ -409,7 +409,7 @@ mod tests {
         let discovery = credential_env(HarnessId::Muse, &run.env);
         assert_eq!(discovery.keys().collect::<Vec<_>>(), ["META_API_KEY"]);
         publisher.prepared(HarnessId::Muse, &run.env);
-        assert_eq!(zeron_harness::catalog_env::get(HarnessId::Muse), discovery);
+        assert_eq!(zeren_harness::catalog_env::get(HarnessId::Muse), discovery);
         for _ in 0..200 {
             if !lock(&sink.0).is_empty() {
                 break;
@@ -428,13 +428,13 @@ mod tests {
             .prepare_run(HarnessId::Muse, None, &mut run)
             .await
             .unwrap();
-        zeron_harness::catalog_env::set(HarnessId::Muse, credential_env(HarnessId::Muse, &run.env));
+        zeren_harness::catalog_env::set(HarnessId::Muse, credential_env(HarnessId::Muse, &run.env));
         assert!(publisher.refresh(HarnessId::Muse).await);
         assert_eq!(
             lock(&sink.0).last().cloned(),
             Some((HarnessId::Muse, vec!["model-for-k2".to_string()], "meta-key:k2".to_string()))
         );
-        zeron_harness::catalog_env::set(HarnessId::Muse, BTreeMap::new());
+        zeren_harness::catalog_env::set(HarnessId::Muse, BTreeMap::new());
     }
 
     #[tokio::test]
@@ -453,7 +453,7 @@ mod tests {
             lock(&sink.0).clone(),
             vec![(HarnessId::Muse, vec!["model-for-boot".to_string()], "meta-key:boot".to_string())]
         );
-        zeron_harness::catalog_env::set(HarnessId::Muse, BTreeMap::new());
+        zeren_harness::catalog_env::set(HarnessId::Muse, BTreeMap::new());
     }
 
     #[test]
@@ -477,7 +477,7 @@ mod tests {
         };
         let ids = |models: Vec<Model>| models.into_iter().map(|m| m.id).collect::<Vec<_>>();
         let signed_in = BTreeMap::from([(
-            zeron_harness::opencode::CREDENTIALS_ENV.to_string(),
+            zeren_harness::opencode::CREDENTIALS_ENV.to_string(),
             r#"[{"integrationID":"openai","value":{"type":"oauth"}}]"#.to_string(),
         )]);
         assert_eq!(
@@ -531,16 +531,16 @@ mod tests {
         );
         let mut env = env;
         env.insert(
-            zeron_harness::opencode::CREDENTIALS_ENV.to_string(),
+            zeren_harness::opencode::CREDENTIALS_ENV.to_string(),
             "[]".to_string(),
         );
         assert!(
             credential_env(HarnessId::Opencode, &env)
-                .contains_key(zeron_harness::opencode::CREDENTIALS_ENV)
+                .contains_key(zeren_harness::opencode::CREDENTIALS_ENV)
         );
         assert!(
             !credential_env(HarnessId::Pi, &env)
-                .contains_key(zeron_harness::opencode::CREDENTIALS_ENV)
+                .contains_key(zeren_harness::opencode::CREDENTIALS_ENV)
         );
     }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zeron's words (ui/locales): keep the catalog whole while it grows.
+"""Zeren's words (ui/locales): keep the catalog whole while it grows.
 
   tools/i18n.py merge <fragment.json>   add a fragment's keys to en.json (a
                                         lock held: several editors at once);
@@ -43,7 +43,7 @@ SOURCE = os.path.join(LOCALES, "en.json")
 PSEUDO = "en-XA"
 
 SAME_OK = re.compile(
-    r"^(Zeron|Appshots|GitHub|Cloud|Claude|Codex|Claude Code|Gemini|Grok|Cursor|OpenCode|Amp|"
+    r"^(Zeren|Appshots|GitHub|Cloud|Claude|Codex|Claude Code|Gemini|Grok|Cursor|OpenCode|Amp|"
     r"Git|Slack|Linear|macOS|Mac|iOS|Android|Linux|Windows|Geist|English|简体中文|"
     r"OK|URL|API|PR|SSH|MCP|JSON|PNG|PDF)$"
 )
@@ -270,7 +270,7 @@ def scripts():
                 yield os.path.join(dirpath, n)
 
 
-T_CALL = re.compile(r"""(?:ui\.t|locale\.[ts]|zeron\.[ts])\(\s*(["'`])([^"'`]+)\1""")
+T_CALL = re.compile(r"""(?:ui\.t|locale\.[ts]|zeren\.[ts])\(\s*(["'`])([^"'`]+)\1""")
 
 
 def used_keys():
@@ -278,9 +278,9 @@ def used_keys():
     for path in scripts():
         with open(path, encoding="utf-8") as f:
             for i, line in enumerate(f, 1):
-                line = re.sub(r"--.*$", "", line) if "--" in line and re.search(r"(ui\.t|locale\.[ts]|zeron\.[ts])\(", line.split("--", 1)[1]) else line
+                line = re.sub(r"--.*$", "", line) if "--" in line and re.search(r"(ui\.t|locale\.[ts]|zeren\.[ts])\(", line.split("--", 1)[1]) else line
                 for m in T_CALL.finditer(line):
-                    if SCRIPTS != UI and not m.group(0).startswith("zeron."):
+                    if SCRIPTS != UI and not m.group(0).startswith("zeren."):
                         continue
                     keys.setdefault(m.group(2), f"{os.path.relpath(path, ROOT)}:{i}")
     return keys

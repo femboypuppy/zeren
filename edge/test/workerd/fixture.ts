@@ -257,7 +257,7 @@ export class VaultStub extends WorkerEntrypoint {
         return {
           ok: false,
           error: "not_found",
-          message: `Zeron GitHub App is not installed on "${owner}"`,
+          message: `Zeren GitHub App is not installed on "${owner}"`,
           status: 404
         };
       }
@@ -266,7 +266,7 @@ export class VaultStub extends WorkerEntrypoint {
           return {
             ok: false,
             error: "not_found",
-            message: `Zeron GitHub App is not installed on "${owner}"`,
+            message: `Zeren GitHub App is not installed on "${owner}"`,
             status: 404
           };
         }
@@ -292,7 +292,7 @@ export class VaultStub extends WorkerEntrypoint {
       return {
         ok: false,
         error: "forbidden",
-        message: `Zeron Admin bot access is restricted to first-party Zeron organizations (blocked '${owner}').`,
+        message: `Zeren Admin bot access is restricted to first-party Zeren organizations (blocked '${owner}').`,
         status: 403
       };
     }

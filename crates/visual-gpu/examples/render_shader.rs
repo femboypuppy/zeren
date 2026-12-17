@@ -1,5 +1,5 @@
-use zeron_visual::shader::{Blend, ShaderUniforms};
-use zeron_visual_gpu::{ShaderSpec, render_shader};
+use zeren_visual::shader::{Blend, ShaderUniforms};
+use zeren_visual_gpu::{ShaderSpec, render_shader};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();

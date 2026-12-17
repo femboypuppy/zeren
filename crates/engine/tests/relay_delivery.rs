@@ -14,14 +14,14 @@ use tokio_tungstenite::tungstenite::handshake::server::{
     Request as WsRequest, Response as WsResponse,
 };
 
-use zeron_doc::{MessageRole, MessageStatus, SessionCommandPayload};
-use zeron_engine::{EngineCore, HarnessRegistry};
-use zeron_harness::{Harness, HarnessError, RunControls};
-use zeron_proto::{
+use zeren_doc::{MessageRole, MessageStatus, SessionCommandPayload};
+use zeren_engine::{EngineCore, HarnessRegistry};
+use zeren_harness::{Harness, HarnessError, RunControls};
+use zeren_proto::{
     AgentEvent, Device, DoneStatus, HarnessId, Model, ReasoningLevel, RunRequest, SandboxLevel,
     SteeringMode,
 };
-use zeron_rpc::{
+use zeren_rpc::{
     DeviceFrameHeader, LinkCache, LinkCacheConfig, StaticToken, decode_device_frame,
     encode_device_frame, methods,
 };
@@ -207,9 +207,9 @@ async fn rows_dark_command_delivers_over_the_peer_relay_exactly_once() {
         created_at: None,
         version: Some("0.2.12".into()),
         cursor_sdk_version: None,
-        capabilities: zeron_proto::capabilities::current(),
+        capabilities: zeren_proto::capabilities::current(),
     });
-    let client_a = zeron_rpc::memory_client(core_a.rpc_service());
+    let client_a = zeren_rpc::memory_client(core_a.rpc_service());
     client_a
         .call(
             methods::MUTATE,
@@ -236,7 +236,7 @@ async fn rows_dark_command_delivers_over_the_peer_relay_exactly_once() {
             access: Default::default(),
             plan: false,
             code_mode: false,
-            zeron_mcp_only: false,
+            zeren_mcp_only: false,
             attachments: Vec::new(),
             worktree: None,
             resume: None,

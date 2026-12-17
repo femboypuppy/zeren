@@ -1,7 +1,7 @@
 use crate::HarnessError;
 use serde_json::Value;
 use std::{path::Path, time::Duration};
-use zeron_proto::{
+use zeren_proto::{
     Model, ModelOption, ModelOptionChoice, ModelProvider, ReasoningLevel, SlashCommand,
 };
 
@@ -22,7 +22,7 @@ pub(super) async fn models(
     }
     crate::apply_run_env(
         &mut cmd,
-        &crate::catalog_env::get(zeron_proto::HarnessId::Omp),
+        &crate::catalog_env::get(zeren_proto::HarnessId::Omp),
     );
     cmd.args(["models", "--json"])
         .stdin(crate::process::Stdio::null())

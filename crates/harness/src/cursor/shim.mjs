@@ -64,7 +64,7 @@ try {
 const { Agent, Cursor, FileCredentialStore, JsonlLocalAgentStore } = sdk;
 
 const STATE_BASE =
-  process.env.ZERON_CURSOR_STATE_DIR || path.join(os.homedir(), ".zeron", "cursor-state");
+  process.env.ZEREN_CURSOR_STATE_DIR || path.join(os.homedir(), ".zeren", "cursor-state");
 
 function agentDirMarker(agentId) {
   return path.join(STATE_BASE, "by-agent", String(agentId));
@@ -98,7 +98,7 @@ function rememberAgentDir(agentId, dir) {
 let ownedStore = null;
 let ownerPath = null;
 async function claimStore(local) {
-  const marker = path.join(local.dir, ".zeron-owner.json");
+  const marker = path.join(local.dir, ".zeren-owner.json");
   let previous;
   try { previous = JSON.parse(fs.readFileSync(marker, "utf8")); }
   catch (error) { if (error.code !== "ENOENT") throw error; }
@@ -133,7 +133,7 @@ async function recoverInterruptedRun(agentId) {
   if (interruptedRun && ["queued", "running"].includes(interruptedRun.status)) {
     await ownedStore.runs.update({run: {
       ...interruptedRun, status: "cancelled", endedAt: Date.now(), updatedAt: Date.now(),
-      error: "The previous Zeron process stopped before completing this turn.",
+      error: "The previous Zeren process stopped before completing this turn.",
     }});
   }
   await ownedStore.agents.update({agent: {
@@ -240,7 +240,7 @@ if (process.argv[2] === "login") {
       openBrowser: false,
       onLoginUrl: (url) => out({ ev: "auth-url", url }),
       store: new FileCredentialStore(storePath),
-      apiKeyName: `zeron — ${os.hostname()}`,
+      apiKeyName: `zeren — ${os.hostname()}`,
     });
     out({
       ev: "logged-in",
@@ -400,7 +400,7 @@ let steerPump = null;
 let turnActive = false;
 let preempting = false;
 let preemptedRun = null;
-const NATIVE_STEER_ONLY = process.env.ZERON_CURSOR_NATIVE_STEER_ONLY === "1";
+const NATIVE_STEER_ONLY = process.env.ZEREN_CURSOR_NATIVE_STEER_ONLY === "1";
 function preemptForSteer() {
   if (NATIVE_STEER_ONLY) return false;
   if (!turnActive || !run || activeTools.size || preempting || interrupted || stopping || closing) return false;
@@ -725,7 +725,7 @@ async function start(msg) {
   }
   if (runDir) {
     rememberAgentDir(agent.agentId, runDir);
-    receiptPath = path.join(runDir, ".zeron-user-receipt.json");
+    receiptPath = path.join(runDir, ".zeren-user-receipt.json");
   }
   await runTurn(msg.prompt ?? "", () => {
     out({ ev: "ready", agentId: agent.agentId, model: agent.model?.id ?? model.id });

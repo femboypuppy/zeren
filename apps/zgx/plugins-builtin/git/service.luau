@@ -1,6 +1,6 @@
 --!strict
 
-local zeron = require("./zeron")("git")
+local zeren = require("./zeren")("git")
 
 local ENV = { LC_ALL = "C", GIT_TERMINAL_PROMPT = "0", GIT_OPTIONAL_LOCKS = "0" }
 local BASE = {
@@ -28,7 +28,7 @@ local function run(cwd: string, args: { string }, opts: { stdin: string?, timeou
 		table.insert(all, a)
 	end
 	local o = opts or {}
-	return zeron.run("git", all, { stdin = o.stdin, timeout = o.timeout or 30, env = merged(ENV, o.env) }):await()
+	return zeren.run("git", all, { stdin = o.stdin, timeout = o.timeout or 30, env = merged(ENV, o.env) }):await()
 end
 
 local function said(r: Ran): string
@@ -110,7 +110,7 @@ local function check_cwd(cwd: any): string
 	end
 	cwd = if #cwd > 1 and string.sub(cwd, -1) == "/" then string.sub(cwd, 1, -2) else cwd
 	if not among(cwd) then
-		folders = zeron.folders():await() or {}
+		folders = zeren.folders():await() or {}
 	end
 	if not among(cwd) then
 		error("not_a_checkout: That folder isn't one of this device's chats or projects", 0)
@@ -137,7 +137,7 @@ end
 local held: { [string]: boolean } = {}
 local function exclusive<T>(cwd: string, fn: () -> T): T
 	while held[cwd] do
-		zeron.sleep(0.02):await()
+		zeren.sleep(0.02):await()
 	end
 	held[cwd] = true
 	local ok, value = pcall(fn)
@@ -178,7 +178,7 @@ end
 
 local function snapshot(cwd: string, head: string?): string
 	local r = repo(cwd)
-	local index = r.dir .. "/zeron-git.index"
+	local index = r.dir .. "/zeren-git.index"
 	local own = { GIT_INDEX_FILE = index }
 	local seeded = if head
 		then run(cwd, { "read-tree", "--index-output=" .. index, "-m", head })
@@ -328,7 +328,7 @@ local function status(cwd: string): any
 	return exclusive(cwd, function(): any
 		local head, _files = status_now(cwd)
 		head.tree = snapshot(cwd, head.oid)
-		head.device = zeron.device.name
+		head.device = zeren.device.name
 		local base = base_of(cwd)
 		head.base = base
 		head.who = repo(cwd).who
@@ -404,7 +404,7 @@ local function diff_files(cwd: string, a: string, b: string): { File }
 	return read_diff(out)
 end
 
-local turns = zeron.store("turns", {})
+local turns = zeren.store("turns", {})
 
 local function changes(args: any): any
 	local cwd = check_cwd(args.cwd)
@@ -451,7 +451,7 @@ local function changes(args: any): any
 		elseif scope == "turn" then
 			local turn = (turns:get() or {})[args.chat or ""]
 			if not turn or turn.cwd ~= cwd then
-				error("no_turn: No turn has started here since Zeron was set up", 0)
+				error("no_turn: No turn has started here since Zeren was set up", 0)
 			end
 			out.a = turn.tree
 			out.at = turn.at
@@ -775,7 +775,7 @@ local function commit(args: any): any
 				error("nothing_staged: Nothing is staged to commit", 0)
 			end
 			if string.find(words, "Please tell me who you are", 1, true) or string.find(words, "user.email", 1, true) then
-				error("no_identity: git doesn't know who you are on " .. zeron.device.name, 0)
+				error("no_identity: git doesn't know who you are on " .. zeren.device.name, 0)
 			end
 			error(classified(words), 0)
 		end
@@ -1133,7 +1133,7 @@ local function keep_watched(cwd: string)
 		end
 	end
 	local made: Watched = { root = root, dir = dir, common = common, stop = function() end, cwds = { [cwd] = now }, ignored = {} }
-	made.stop = zeron.watch(folders, function(changed: any)
+	made.stop = zeren.watch(folders, function(changed: any)
 		if watched[root] ~= made then
 			return
 		end
@@ -1143,13 +1143,13 @@ local function keep_watched(cwd: string)
 			for c in made.cwds do
 				table.insert(cwds, c)
 			end
-			zeron.emit("changed", { root = root, cwds = cwds })
+			zeren.emit("changed", { root = root, cwds = cwds })
 		end
 	end, { quiet = QUIET })
 	watched[root] = made
 end
 
-zeron.serve("status", function(args: any): any
+zeren.serve("status", function(args: any): any
 	local cwd = check_cwd(args.cwd)
 	local s = status(cwd)
 	if args.watch then
@@ -1160,18 +1160,18 @@ zeron.serve("status", function(args: any): any
 	end
 	return s
 end, { safe = true })
-zeron.serve("changes", changes, { safe = true })
-zeron.serve("diff", diff, { safe = true })
-zeron.serve("history", history, { safe = true })
-zeron.serve("branches", branches, { safe = true })
-zeron.serve("commit_info", commit_of, { safe = true })
-zeron.serve("branch_totals", branch_totals, { safe = true })
-zeron.serve("stage", stage)
-zeron.serve("unstage", unstage)
-zeron.serve("discard", discard)
-zeron.serve("commit", commit)
-zeron.serve("push", push)
-zeron.serve("pull", pull)
-zeron.serve("fetch", fetch)
-zeron.serve("switch", switch)
-zeron.serve("turn_start", turn_start)
+zeren.serve("changes", changes, { safe = true })
+zeren.serve("diff", diff, { safe = true })
+zeren.serve("history", history, { safe = true })
+zeren.serve("branches", branches, { safe = true })
+zeren.serve("commit_info", commit_of, { safe = true })
+zeren.serve("branch_totals", branch_totals, { safe = true })
+zeren.serve("stage", stage)
+zeren.serve("unstage", unstage)
+zeren.serve("discard", discard)
+zeren.serve("commit", commit)
+zeren.serve("push", push)
+zeren.serve("pull", pull)
+zeren.serve("fetch", fetch)
+zeren.serve("switch", switch)
+zeren.serve("turn_start", turn_start)

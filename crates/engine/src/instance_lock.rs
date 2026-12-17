@@ -53,8 +53,8 @@ impl InstanceLock {
                         let holder = std::fs::read_to_string(&path).unwrap_or_default();
                         let holder = holder.trim();
                         return Err(EngineError::Other(format!(
-                            "another zeron engine is already running on {} (pid {}); \
-                             stop it or use a different data dir (ZERON_DATA_DIR)",
+                            "another zeren engine is already running on {} (pid {}); \
+                             stop it or use a different data dir (ZEREN_DATA_DIR)",
                             data_dir.display(),
                             if holder.is_empty() { "unknown" } else { holder },
                         )));
@@ -144,8 +144,8 @@ impl InstanceLock {
 #[cfg(windows)]
 fn already_running_error(data_dir: &Path, holder: &str) -> EngineError {
     EngineError::Other(format!(
-        "another zeron engine is already running on {} (pid {}); \
-         stop it or use a different data dir (ZERON_DATA_DIR)",
+        "another zeren engine is already running on {} (pid {}); \
+         stop it or use a different data dir (ZEREN_DATA_DIR)",
         data_dir.display(),
         if holder.is_empty() { "unknown" } else { holder },
     ))
@@ -215,7 +215,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn subprocess_lock_holder() {
-        let Some(dir) = std::env::var_os("ZERON_INSTANCE_LOCK_TEST_DIR") else {
+        let Some(dir) = std::env::var_os("ZEREN_INSTANCE_LOCK_TEST_DIR") else {
             return;
         };
         let dir = std::path::PathBuf::from(dir);
@@ -241,7 +241,7 @@ mod tests {
         let mut child = Command::new(std::env::current_exe().expect("current test executable"))
             .arg("subprocess_lock_holder")
             .arg("--nocapture")
-            .env("ZERON_INSTANCE_LOCK_TEST_DIR", dir.path())
+            .env("ZEREN_INSTANCE_LOCK_TEST_DIR", dir.path())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null())

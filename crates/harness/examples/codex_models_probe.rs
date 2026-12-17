@@ -1,4 +1,4 @@
-use zeron_harness::{CodexHarness, Harness};
+use zeren_harness::{CodexHarness, Harness};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {

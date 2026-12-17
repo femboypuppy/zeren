@@ -60,7 +60,7 @@ function M.Frame(props: FrameProps): Node
 		theme = function()
 			return look.theme()
 		end,
-		bg = ui.tween(frosted, { from = "$zeron.window", to = "$background", duration = 320, ease = "outQuad" }),
+		bg = ui.tween(frosted, { from = "$zeren.window", to = "$background", duration = 320, ease = "outQuad" }),
 		table.unpack(kids),
 		ui.div {
 			absolute = true,
@@ -291,7 +291,7 @@ local ScrollStep = ui.component(function(props: ScrollStepProps): Node
 		table.insert(form, k)
 	end
 	local measure = props.form.measure
-		or ui.theme.get(if props.form.wide then "zeron.form.list" else "zeron.form.measure") :: number?
+		or ui.theme.get(if props.form.wide then "zeren.form.list" else "zeren.form.measure") :: number?
 	local top = ui.column {
 		w_full = true,
 		shrink = 0,
@@ -503,12 +503,12 @@ local WayInPill = ui.component(function(props: WayIn): Node
 		size = size,
 		shape = "pill",
 		px = if size == "lg" then "$space.5" else "$space.4",
-		bg = "$zeron.scene.pill.tint",
-		color = "$zeron.scene.pill.ink",
-		hover = { bg = "$zeron.scene.pill.hover" },
-		active = { bg = "$zeron.scene.pill.active" },
+		bg = "$zeren.scene.pill.tint",
+		color = "$zeren.scene.pill.ink",
+		hover = { bg = "$zeren.scene.pill.hover" },
+		active = { bg = "$zeren.scene.pill.active" },
 		border = 1,
-		border_color = "$zeron.scene.pill.edge",
+		border_color = "$zeren.scene.pill.edge",
 		focus = FOCUS,
 		scale = ui.spring(pressed, { from = 1, to = 0.98, stiffness = 520, damping = 30 }),
 		disabled = props.disabled,
@@ -587,7 +587,7 @@ function M.Form(props: FormProps): Node
 	end
 	return ui.column {
 		w_full = true,
-		max_w = props.measure or ui.theme.get(if props.wide then "zeron.form.list" else "zeron.form.measure") :: number?,
+		max_w = props.measure or ui.theme.get(if props.wide then "zeren.form.list" else "zeren.form.measure") :: number?,
 		gap = "$space.6",
 		ui.column {
 			w_full = true,

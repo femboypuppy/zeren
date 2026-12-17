@@ -36,7 +36,7 @@ fn layer(input: LayerInput) -> vec4<f32> {
 }
 ]], { fps = 30 })
 
-local INK = "$zeron.composer.voice.ink"
+local INK = "$zeren.composer.voice.ink"
 
 local function bar(levels: any, i: number): Node
 	return ui.div {
@@ -70,7 +70,7 @@ M.VoiceWave = ui.component(function(props: { levels: any, phase: any }): Node
 	for i = M.COUNT, 1, -1 do
 		table.insert(row, bar(levels, i))
 	end
-	local ink = ui.theme.get("zeron.composer.voice.ink")
+	local ink = ui.theme.get("zeren.composer.voice.ink")
 	local function baseline(first: number, breathe: boolean): Node
 		return ui.div {
 			absolute = true,

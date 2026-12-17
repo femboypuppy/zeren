@@ -4,9 +4,9 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use serde_json::{Value, json};
-use zeron_engine::{EngineCore, HarnessId, default_registry};
-use zeron_mcp::{Origin, Tools, Zeron};
-use zeron_rpc::memory_client;
+use zeren_engine::{EngineCore, HarnessId, default_registry};
+use zeren_mcp::{Origin, Tools, Zeren};
+use zeren_rpc::memory_client;
 
 #[tokio::test]
 async fn an_agent_runs_commands_as_its_own_shell_tool_would() {
@@ -18,7 +18,7 @@ async fn an_agent_runs_commands_as_its_own_shell_tool_would() {
         None,
     )
     .unwrap();
-    let tools = Tools::new(Arc::new(Zeron::with_client(
+    let tools = Tools::new(Arc::new(Zeren::with_client(
         memory_client(core.rpc_service()),
         Origin::default(),
     )));

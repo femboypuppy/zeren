@@ -9,21 +9,21 @@ local address = ui.state("github_fixture.url", "https://github.com/zeronsh/zgx/p
 ui.theme.register {
 	name = "pink-light",
 	type = "light",
-	extends = "zeron-light",
+	extends = "zeren-light",
 	tokens = {
 		accent = "#ff2d95",
 		background = "#ffe3f1",
-		zeron = { window = "#ffe3f1", settings = { card = "#fff3f9", edge = "#ffb3d6", rule = "#ffd0e6" } },
+		zeren = { window = "#ffe3f1", settings = { card = "#fff3f9", edge = "#ffb3d6", rule = "#ffd0e6" } },
 	},
 }
 ui.theme.register {
 	name = "pink-dark",
 	type = "dark",
-	extends = "zeron-dark",
+	extends = "zeren-dark",
 	tokens = {
 		accent = "#ff4fa8",
 		background = "#24101c",
-		zeron = { window = "#24101c", settings = { card = "#341628", edge = "#ff4fa83d", rule = "#ff4fa826" } },
+		zeren = { window = "#24101c", settings = { card = "#341628", edge = "#ff4fa83d", rule = "#ff4fa826" } },
 	},
 }
 
@@ -37,8 +37,8 @@ end, function(): Node
 		w_full = true,
 		h_full = true,
 		items = "center",
-		theme = if template:peek() == "pink" then `pink-{scheme}` else `zeron-{scheme}`,
-		bg = "$zeron.window",
+		theme = if template:peek() == "pink" then `pink-{scheme}` else `zeren-{scheme}`,
+		bg = "$zeren.window",
 		ui.column {
 			w = if w > 0 then ui.raw(w, "a side pane's width") else nil,
 			w_full = w == 0,

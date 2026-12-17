@@ -1,8 +1,8 @@
-//! Build-time metadata embedded in `zeron-engine`:
-//! - `ZERON_GIT_COMMIT`: short git commit hash (or `"unknown"` outside a checkout)
-//! - `ZERON_BUILTIN_PLUGINS_DIGEST`: canonical SHA-256 digest of the repository's
-//!   packaged `apps/zgx/plugins-builtin/` tree (with `apps/zgx/plugins-sdk/zeron.luau`
-//!   substituted as each plugin's `zeron.luau`, excluding dot-named entries — matching
+//! Build-time metadata embedded in `zeren-engine`:
+//! - `ZEREN_GIT_COMMIT`: short git commit hash (or `"unknown"` outside a checkout)
+//! - `ZEREN_BUILTIN_PLUGINS_DIGEST`: canonical SHA-256 digest of the repository's
+//!   packaged `apps/zgx/plugins-builtin/` tree (with `apps/zgx/plugins-sdk/zeren.luau`
+//!   substituted as each plugin's `zeren.luau`, excluding dot-named entries — matching
 //!   `scripts/package-{zgx-macos.sh,linux.sh,windows.ps1}`), used by the engine to
 //!   authenticate `package-manifest.json` before auto-trusting built-in plugins.
 
@@ -19,7 +19,7 @@ fn main() {
         .map(|s| s.trim().to_owned())
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| "unknown".into());
-    println!("cargo:rustc-env=ZERON_GIT_COMMIT={commit}");
+    println!("cargo:rustc-env=ZEREN_GIT_COMMIT={commit}");
 
     let manifest_dir = PathBuf::from(
         std::env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR must be set"),
@@ -32,8 +32,8 @@ fn main() {
         .as_deref()
         .and_then(compute_builtin_plugins_metadata)
         .unwrap_or_default();
-    println!("cargo:rustc-env=ZERON_BUILTIN_PLUGINS_DIGEST={builtin_digest}");
-    println!("cargo:rustc-env=ZERON_BUILTIN_PLUGIN_IDS={builtin_ids}");
+    println!("cargo:rustc-env=ZEREN_BUILTIN_PLUGINS_DIGEST={builtin_digest}");
+    println!("cargo:rustc-env=ZEREN_BUILTIN_PLUGIN_IDS={builtin_ids}");
 
     // (Run again only when this script or the packaged built-in plugin inputs
     // change: the build's own time is the executable's, read as it runs.)
@@ -42,7 +42,7 @@ fn main() {
 
 fn compute_builtin_plugins_metadata(repo_root: &Path) -> Option<(String, String)> {
     let builtins_root = repo_root.join("apps/zgx/plugins-builtin");
-    let sdk_path = repo_root.join("apps/zgx/plugins-sdk/zeron.luau");
+    let sdk_path = repo_root.join("apps/zgx/plugins-sdk/zeren.luau");
     println!("cargo:rerun-if-changed={}", builtins_root.display());
     println!("cargo:rerun-if-changed={}", sdk_path.display());
 
@@ -65,8 +65,8 @@ fn compute_builtin_plugins_metadata(repo_root: &Path) -> Option<(String, String)
         println!("cargo:rerun-if-changed={}", path.display());
         let mut files = BTreeMap::new();
         collect_plugin_files(&path, "", &mut files)?;
-        // Every packaging script overlays the canonical SDK at `<plugin>/zeron.luau`.
-        files.insert("zeron.luau".to_owned(), sdk_sha256.clone());
+        // Every packaging script overlays the canonical SDK at `<plugin>/zeren.luau`.
+        files.insert("zeren.luau".to_owned(), sdk_sha256.clone());
         inventory.insert(name, files);
     }
     if inventory.is_empty() {
@@ -74,7 +74,7 @@ fn compute_builtin_plugins_metadata(repo_root: &Path) -> Option<(String, String)
     }
 
     let mut hasher = Sha256::new();
-    hasher.update(b"zeron-builtins-v1\n");
+    hasher.update(b"zeren-builtins-v1\n");
     for (plugin_id, files) in &inventory {
         for (rel_path, digest_hex) in files {
             hasher.update(&(plugin_id.len() as u64).to_le_bytes());

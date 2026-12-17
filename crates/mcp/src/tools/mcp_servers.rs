@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use zeron_rpc::{RpcError, methods};
+use zeren_rpc::{RpcError, methods};
 
 use super::{ToolDef, Tools};
 
@@ -19,14 +19,14 @@ pub(super) fn catalog() -> Vec<ToolDef> {
     vec![
         ToolDef {
             name: LIST_MCP_SERVERS,
-            description: "The person's MCP servers in Zeron (Settings → MCP): id, name, account, `agentName`, status (connected, needsAuth, reauthRequired, error, disabled), enabled, storage, `presets` (addable via request_mcp_change), and `requests`. Use `zeron mcp tools` / `mcp_tools` to discover and call their tools. No secret is listed.",
+            description: "The person's MCP servers in Zeren (Settings → MCP): id, name, account, `agentName`, status (connected, needsAuth, reauthRequired, error, disabled), enabled, storage, `presets` (addable via request_mcp_change), and `requests`. Use `zeren mcp tools` / `mcp_tools` to discover and call their tools. No secret is listed.",
             input_schema: json!({ "type": "object", "properties": {} }),
         },
         ToolDef {
             name: REQUEST_MCP_CHANGE,
             description: concat!(
                 "Ask to change the person's MCP servers: add one (a preset by id, a remote server by https URL that signs in with OAuth or needs nothing, or a command run on this device), remove one, or turn one on or off (by id or agentName, from list_mcp_servers). ",
-                "Nothing changes until the person allows it in Zeron's window, which shows them what you asked and why: you can't allow it for them. ",
+                "Nothing changes until the person allows it in Zeren's window, which shows them what you asked and why: you can't allow it for them. ",
                 "Once allowed, a server that signs in opens its sign-in in their browser. ",
                 "A server that takes an API key can't be asked for (it would carry the key): ask the person to add it in Settings → MCP. ",
                 "With wait_secs, waits up to that long for their answer (and, for a sign-in, for them to finish it) and says how it went; otherwise returns at once with the request's id: call again with the same change to see it, or list_mcp_servers."
@@ -51,7 +51,7 @@ pub(super) fn catalog() -> Vec<ToolDef> {
         },
         ToolDef {
             name: MCP_TOOLS,
-            description: "Discover tools on Zeron's connected external MCP servers or inspect one tool's full inputSchema. Pass `server` + `tool` for one tool's schema; otherwise list/search tools.",
+            description: "Discover tools on Zeren's connected external MCP servers or inspect one tool's full inputSchema. Pass `server` + `tool` for one tool's schema; otherwise list/search tools.",
             input_schema: json!({
                 "type": "object",
                 "properties": {
@@ -64,7 +64,7 @@ pub(super) fn catalog() -> Vec<ToolDef> {
         },
         ToolDef {
             name: MCP_CALL,
-            description: "Call a tool on a connected external MCP server (use `mcp_tools` or `zeron mcp` to inspect arguments first).",
+            description: "Call a tool on a connected external MCP server (use `mcp_tools` or `zeren mcp` to inspect arguments first).",
             input_schema: json!({
                 "type": "object",
                 "properties": {
@@ -151,7 +151,7 @@ fn plain(error: RpcError) -> String {
     match error {
         RpcError::Failed(message) => message,
         RpcError::UnknownMethod(_) => {
-            "This Zeron can't manage MCP servers for agents yet; update Zeron to use it.".into()
+            "This Zeren can't manage MCP servers for agents yet; update Zeren to use it.".into()
         }
         other => other.to_string(),
     }
@@ -212,7 +212,7 @@ impl Tools {
             return Ok(json!({
                 "servers": [],
                 "tools": [],
-                "note": "External MCP servers are attached directly as approval-gated MCP tools in this access mode; invoke their tools directly rather than through Zeron's bridge.",
+                "note": "External MCP servers are attached directly as approval-gated MCP tools in this access mode; invoke their tools directly rather than through Zeren's bridge.",
             }));
         }
         let scope = self.session_scope();
@@ -244,7 +244,7 @@ impl Tools {
     ) -> Result<crate::pool::PooledCallResult, String> {
         if !self.allows_external_pool_calls() {
             return Err(
-                "external MCP tools cannot be invoked through Zeron's pre-approved bridge in restricted access mode; use the directly attached external MCP server tool so the chat's approval policy is enforced"
+                "external MCP tools cannot be invoked through Zeren's pre-approved bridge in restricted access mode; use the directly attached external MCP server tool so the chat's approval policy is enforced"
                     .into(),
             );
         }
@@ -280,7 +280,7 @@ impl Tools {
 
     async fn list_mcp_servers(&self) -> Result<Value, String> {
         let snap = self
-            .zeron
+            .zeren
             .call_rpc(methods::LIST_MCP_SERVERS, json!({}))
             .await
             .map_err(plain)?;
@@ -320,11 +320,11 @@ impl Tools {
 
     async fn request_mcp_change(&self, args: RequestArgs) -> Result<Value, String> {
         let mut params = change_params(&args)?;
-        if let Some(chat) = &self.zeron.origin().chat_id {
+        if let Some(chat) = &self.zeren.origin().chat_id {
             params["chatId"] = json!(chat);
         }
         let mut request = self
-            .zeron
+            .zeren
             .call_rpc(methods::REQUEST_MCP_CHANGE, params)
             .await
             .map_err(plain)?;
@@ -338,14 +338,14 @@ impl Tools {
             }
             tokio::time::sleep(POLL).await;
             request = self
-                .zeron
+                .zeren
                 .call_rpc(methods::GET_MCP_REQUEST, json!({ "id": id }))
                 .await
                 .map_err(plain)?;
         }
         let server = self.server_of(&request).await;
         let said = match request["status"].as_str().unwrap_or_default() {
-            "pending" => "Waiting for the person to allow it in Zeron's window (Settings → MCP).".to_owned(),
+            "pending" => "Waiting for the person to allow it in Zeren's window (Settings → MCP).".to_owned(),
             "declined" => "The person declined it.".to_owned(),
             "failed" => format!(
                 "Allowed, but it couldn't be done: {}",
@@ -376,7 +376,7 @@ impl Tools {
     async fn server_of(&self, request: &Value) -> Option<Value> {
         let id = request["serverId"].as_str()?;
         let snap = self
-            .zeron
+            .zeren
             .call_rpc(methods::LIST_MCP_SERVERS, json!({}))
             .await
             .ok()?;

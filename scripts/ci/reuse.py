@@ -22,7 +22,7 @@ SUITE_INPUTS: dict[str, list[str]] = {
     "cursor": [".github/workflows/cursor-compatibility.yml", "scripts/*cursor-sdk*", "crates/harness/src/cursor/**"],
     "edge": [".github/workflows/preview-tests.yml", "edge/**"],
     "installer": [".github/workflows/linux-installer.yml", "edge/src/install.sh", "scripts/package-linux.sh",
-                  "scripts/test-linux-desktop-entry.sh", "dist/zeron.desktop", "dist/zeron.png",
+                  "scripts/test-linux-desktop-entry.sh", "dist/zeren.desktop", "dist/zeren.png",
                   "scripts/ci/apt-install.sh"],
     "voice": [".github/workflows/voice-tests.yml", "dist/voice/**", "scripts/package-voice-runtime.py",
               "scripts/codex-voice-remote-smoke.py", "scripts/tests/*voice*"] + LINUX_SETUP + NEXTEST,
@@ -31,23 +31,23 @@ SUITE_INPUTS: dict[str, list[str]] = {
     "macos": [".github/workflows/macos.yml", "dist/macos/**"] + NEXTEST,
     "ios": [".github/workflows/macos.yml", "apps/ios/**", "scripts/ios/**"],
     "android": [".github/workflows/android.yml", "apps/android/**", "scripts/android/**",
-                "apps/ios/Zeron/Fonts/**", "apps/ios/Zeron/Assets.xcassets/**"],
+                "apps/ios/Zeren/Fonts/**", "apps/ios/Zeren/Assets.xcassets/**"],
     "zgx": [".github/workflows/zgx-tests.yml", "scripts/ci/test-zgx.sh", "scripts/ci/zgx-known-failures.txt",
             "scripts/ci/fetch-zgx-cli.sh", "scripts/ci/ghostty-cache.sh", "apps/zgx/**"] + NEXTEST,
 }
 
 SUITE_PACKAGES: dict[str, list[str]] = {
-    "core": ["zeron-harness", "zeron-engine", "zeron-sync", "zeron-update", "zeron-doc", "zeron-preview",
-             "zeron-mcp", "zeron-proto", "zeron-rpc", "zeron-orb", "zeron-voice-session", "zeron-voice-media",
-             "zeron-cli", "zeron-launch", "zeron-notify"],
-    "voice": ["zeron-audio", "zeron-voice-media"],
-    "windows": ["zeron-harness", "zeron", "zeron-update", "zeron-proto", "zeron-engine", "zeron-voice-media"],
-    "macos": ["zeron-update", "zeron-preview", "zeron-text", "zeron"],
-    "ios": ["zeron-mobile", "zeron-text", "zeron-markdown", "zeron-client"],
-    "android": ["zeron-mobile"],
-    "zgx": ["zeron-engine", "zatex", "zeron-theme", "zeron-preview-label", "zeron-cli", "zeron-launch",
-            "zeron-notify", "zeron-proto", "zeron-update", "zeron-visual", "zeron-plugin-guard",
-            "zeron-visual-gpu"],
+    "core": ["zeren-harness", "zeren-engine", "zeren-sync", "zeren-update", "zeren-doc", "zeren-preview",
+             "zeren-mcp", "zeren-proto", "zeren-rpc", "zeren-orb", "zeren-voice-session", "zeren-voice-media",
+             "zeren-cli", "zeren-launch", "zeren-notify"],
+    "voice": ["zeren-audio", "zeren-voice-media"],
+    "windows": ["zeren-harness", "zeren", "zeren-update", "zeren-proto", "zeren-engine", "zeren-voice-media"],
+    "macos": ["zeren-update", "zeren-preview", "zeren-text", "zeren"],
+    "ios": ["zeren-mobile", "zeren-text", "zeren-markdown", "zeren-client"],
+    "android": ["zeren-mobile"],
+    "zgx": ["zeren-engine", "zatex", "zeren-theme", "zeren-preview-label", "zeren-cli", "zeren-launch",
+            "zeren-notify", "zeren-proto", "zeren-update", "zeren-visual", "zeron-plugin-guard",
+            "zeren-visual-gpu"],
 }
 
 RELATIVE_PATH = re.compile(r'"/?((?:\.\./)+[^"\\\n{}./][^"\\\n{}]*)"')
@@ -230,7 +230,7 @@ def covered(path: str, inputs: dict[str, tuple[list[str], set[str]]]) -> bool:
     return False
 
 
-BUILD_PATHS = ["crates/**", "apps/zeron/**", "apps/zgx/**", "Cargo.toml", "Cargo.lock", ".cargo/**", "rust-toolchain.toml"]
+BUILD_PATHS = ["crates/**", "apps/zeren/**", "apps/zgx/**", "Cargo.toml", "Cargo.lock", ".cargo/**", "rust-toolchain.toml"]
 
 
 def passed_jobs(api, repo: str, key: str, trusted_refs: set[str]) -> set[str]:

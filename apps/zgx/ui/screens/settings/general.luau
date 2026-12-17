@@ -131,7 +131,7 @@ local function engine_switch(label: Message, read: () -> boolean?, write: (on: b
 		end)
 		return ui.div {
 			opacity = function()
-				return if disabled and disabled() then "$zeron.disabled" else 1
+				return if disabled and disabled() then "$zeren.disabled" else 1
 			end,
 			disabled = function()
 				return disabled ~= nil and disabled()
@@ -366,7 +366,7 @@ function M.view(): Node
 						local dir = w.effectiveDirectory or w.defaultDirectory
 						return if dir
 							then ui.t("settings.general.worktrees.in", { path = dir }):get()
-							else ui.t("settings.general.worktrees.in_zeron"):get()
+							else ui.t("settings.general.worktrees.in_zeren"):get()
 					end,
 					control = engine_switch(ui.t("settings.general.worktrees.label"), function()
 						local w = worktrees:get()

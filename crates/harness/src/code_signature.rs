@@ -315,7 +315,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[tokio::test]
     async fn google_signed_archive_is_accepted() {
-        let Some(dir) = std::env::var_os("ZERON_TEST_GOOGLE_SIGNED_DIR") else {
+        let Some(dir) = std::env::var_os("ZEREN_TEST_GOOGLE_SIGNED_DIR") else {
             return;
         };
         verify_google_signed(Path::new(&dir)).await.unwrap();

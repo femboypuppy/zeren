@@ -20,7 +20,7 @@ export interface AdminNavItem {
   label: string;
   path: string;
   keywords: string[];
-  /** Shown only to ZERON_SUPERADMIN members (the edge enforces it too). */
+  /** Shown only to ZEREN_SUPERADMIN members (the edge enforces it too). */
   superadminOnly?: boolean;
 }
 

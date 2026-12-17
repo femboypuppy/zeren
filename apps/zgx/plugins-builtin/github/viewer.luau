@@ -154,7 +154,7 @@ local function style(raw: string): (string, string)
 	return humanize(raw), "other"
 end
 
-local function checks_of(zeron: any, d: Detail): { git.Check }
+local function checks_of(zeren: any, d: Detail): { git.Check }
 	local out: { git.Check } = {}
 	for _, c in d.statusCheckRollup or {} do
 		local label, kind = style(check_status(c))
@@ -167,7 +167,7 @@ local function checks_of(zeron: any, d: Detail): { git.Check }
 			link = if link and link ~= "" then (if kind == "failing" then T.s("checks.see_failed") else T.s("checks.details")) else "",
 			on_open = if link and link ~= ""
 				then function()
-					zeron.open_url(link)
+					zeren.open_url(link)
 				end
 				else nil,
 		})
@@ -385,7 +385,7 @@ local function prose(text: string, size: ("md" | "sm")?, window: Window?): Node
 		min_w = 0,
 		gap = "$space.3",
 		theme = if size
-			then { zeron = { prose = { size = `\{font.size.{size}\}`, line = `\{font.line.{size}\}` } } }
+			then { zeren = { prose = { size = `\{font.size.{size}\}`, line = `\{font.line.{size}\}` } } }
 			else nil,
 		table.unpack(segments(read(text), window)),
 	}
@@ -567,7 +567,7 @@ end)
 
 local ThreadBlock = ui.component(function(props: {
 	t: Thread,
-	zeron: any,
+	zeren: any,
 	gh: any,
 	url: string,
 	ctx: git.BlockCtx,
@@ -621,7 +621,7 @@ local ThreadBlock = ui.component(function(props: {
 				label = T.s("viewer.open_github"),
 				role = "link",
 				on_click = function()
-					props.zeron.open_url(link)
+					props.zeren.open_url(link)
 				end,
 			})
 		end
@@ -713,10 +713,10 @@ local function by_file(diff: string): { [string]: { lines: { git.Line }, status:
 	return out
 end
 
-return function(zeron: any, pulls: any): (props: { tab: any }) -> Node
-	T = zeron
+return function(zeren: any, pulls: any): (props: { tab: any }) -> Node
+	T = zeren
 	Links.opener = function(url: string): boolean
-		zeron.open_url(url)
+		zeren.open_url(url)
 		return true
 	end
 	Links.system = false
@@ -744,7 +744,7 @@ return function(zeron: any, pulls: any): (props: { tab: any }) -> Node
 		local page_ref = ui.ref()
 		local resized_to = 0
 		local settle_stop: (() -> ())? = nil
-		local locale = ui.shared("zeron.locale", "en")
+		local locale = ui.shared("zeren.locale", "en")
 		local diffs = ui.use_state(nil :: { [string]: any }?)
 		local diff_failed = ui.use_state(nil :: string?)
 		local asked_diff = false
@@ -908,7 +908,7 @@ return function(zeron: any, pulls: any): (props: { tab: any }) -> Node
 			end
 			local link = gh.file_url(url, path, d and (if gone then d.baseRefOid else d.headRefOid))
 			if link then
-				zeron.open_url(link)
+				zeren.open_url(link)
 			end
 		end
 
@@ -952,7 +952,7 @@ return function(zeron: any, pulls: any): (props: { tab: any }) -> Node
 							build = function(ctx: git.BlockCtx): Node
 								return ThreadBlock {
 									t = t,
-									zeron = zeron,
+									zeren = zeren,
 									gh = gh,
 									url = url,
 									ctx = ctx,
@@ -1518,7 +1518,7 @@ return function(zeron: any, pulls: any): (props: { tab: any }) -> Node
 		end
 
 		local function summary(d: Detail, narrow: boolean): Node
-			local list = checks_of(zeron, d)
+			local list = checks_of(zeren, d)
 			local any_failed = false
 			for _, c in list do
 				any_failed = any_failed or c.state == "failing"
@@ -1616,7 +1616,7 @@ return function(zeron: any, pulls: any): (props: { tab: any }) -> Node
 						where_label = T.s("viewer.activity.open_where", { at = at }),
 						on_where = if link and link ~= ""
 							then function()
-								zeron.open_url(link)
+								zeren.open_url(link)
 							end
 							else nil,
 					})
@@ -1715,7 +1715,7 @@ return function(zeron: any, pulls: any): (props: { tab: any }) -> Node
 				anchor = trigger,
 				label = T.s("viewer.more"),
 				placement = { side = "bottom", align = "end", offset = 4 },
-				w = ui.theme.get("zeron.menu.width") :: number?,
+				w = ui.theme.get("zeren.menu.width") :: number?,
 				p = 0,
 				gap = 0,
 				rounded = "$radius.lg",
@@ -1764,7 +1764,7 @@ return function(zeron: any, pulls: any): (props: { tab: any }) -> Node
 					size = "sm",
 					tone = "quiet",
 					on_click = function()
-						zeron.open_url(d.url or url)
+						zeren.open_url(d.url or url)
 					end,
 				},
 				more,
@@ -1772,7 +1772,7 @@ return function(zeron: any, pulls: any): (props: { tab: any }) -> Node
 		end
 
 		local function page(d: Detail, narrow: boolean, split: boolean, fixed: boolean): Node
-			local list = checks_of(zeron, d)
+			local list = checks_of(zeren, d)
 			local passed, failing, running = 0, false, false
 			for _, c in list do
 				passed += if c.state == "passing" then 1 else 0
@@ -1801,7 +1801,7 @@ return function(zeron: any, pulls: any): (props: { tab: any }) -> Node
 				actions = actions(d),
 			}, narrow)
 			local space1 = (ui.theme.get("space.1") :: number?) or 4
-			local badge_pad = (ui.theme.get("zeron.space.tight") :: number?) or 6
+			local badge_pad = (ui.theme.get("zeren.space.tight") :: number?) or 6
 			head = ui.div { id = "github-pr-head", w_full = true, px = Settings.inset(), head }
 			local tabs = ui.div {
 				id = "github-pr-tabs",

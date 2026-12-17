@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use serde::{Deserialize, Serialize};
-use zeron_proto::{
+use zeren_proto::{
     McpAuthKind, McpServerStatus, McpServerView, McpStorage, McpTransport, WorkspaceScope,
 };
 
@@ -771,7 +771,7 @@ fn build_oauth_token_client() -> Result<reqwest::Client, LocalRefreshError> {
     reqwest::Client::builder()
         .redirect(reqwest::redirect::Policy::none())
         .timeout(OAUTH_TOKEN_TIMEOUT)
-        .user_agent(concat!("zeron/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("zeren/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| LocalRefreshError {
             reauth_required: false,

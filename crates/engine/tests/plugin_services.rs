@@ -13,8 +13,8 @@ use tokio::sync::mpsc;
 use tokio_tungstenite::tungstenite::Message as WsMessage;
 use tokio_tungstenite::tungstenite::handshake::server::{Request as WsRequest, Response as WsResponse};
 
-use zeron_engine::{EngineCore, HarnessId, HarnessRegistry};
-use zeron_rpc::{
+use zeren_engine::{EngineCore, HarnessId, HarnessRegistry};
+use zeren_rpc::{
     DeviceFrameHeader, LinkCache, LinkCacheConfig, RpcClient, StaticToken, decode_device_frame,
     encode_device_frame, methods,
 };
@@ -95,7 +95,7 @@ async fn device_rooms() -> String {
 struct Engine {
     core: EngineCore,
     client: RpcClient,
-    _host: zeron_rpc::HostRelay,
+    _host: zeren_rpc::HostRelay,
 }
 
 fn engine(dir: &Path, device: &str, rooms: &str) -> Engine {
@@ -108,23 +108,23 @@ fn engine(dir: &Path, device: &str, rooms: &str) -> Engine {
     links.probe_timeout = Duration::from_secs(5);
     let me = device.to_owned();
     links.caller_proof = Some(Arc::new(move |_: &str, _: &str, _: i64| {
-        Some(zeron_rpc::CallerProof { device: me.clone(), key: "test-key".into(), signature: "test-sig".into() })
+        Some(zeren_rpc::CallerProof { device: me.clone(), key: "test-key".into(), signature: "test-sig".into() })
     }));
     core.set_links(LinkCache::new(links));
-    let client = zeron_rpc::memory_client(core.rpc_service());
+    let client = zeren_rpc::memory_client(core.rpc_service());
     Engine { core, client, _host: host }
 }
 
 const SERVICE: &str = r#"
-local zeron = require("./zeron")("hello-devices")
+local zeren = require("./zeren")("hello-devices")
 
-zeron.serve("where", function(args, call)
-	local ran = zeron.run("echo", { zeron.device.id }):await()
-	return { device = zeron.device.id, from = call.from.id, echoed = ran.stdout }
+zeren.serve("where", function(args, call)
+	local ran = zeren.run("echo", { zeren.device.id }):await()
+	return { device = zeren.device.id, from = call.from.id, echoed = ran.stdout }
 end, { safe = true })
 
-zeron.serve("shout", function(args)
-	zeron.emit("shouted", { word = args.word, at = zeron.device.id })
+zeren.serve("shout", function(args)
+	zeren.emit("shouted", { word = args.word, at = zeren.device.id })
 	return true
 end)
 "#;
@@ -140,7 +140,7 @@ async fn install_asking(e: &Engine, dir: &Path, version: &str, more: &[&str]) {
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join("init.luau"), "return nil").unwrap();
     std::fs::write(folder.join("service.luau"), SERVICE).unwrap();
-    std::fs::write(folder.join("zeron.luau"), zeron_engine::plugins::scaffold::SDK).unwrap();
+    std::fs::write(folder.join("zeren.luau"), zeren_engine::plugins::scaffold::SDK).unwrap();
     std::fs::write(folder.join("icon.svg"), ICON).unwrap();
     let permissions: Vec<&str> = ["service", "commands"].into_iter().chain(more.iter().copied()).collect();
     let manifest = json!({
@@ -220,10 +220,10 @@ async fn a_window_on_one_device_calls_its_service_on_another() {
     let (dir_a, dir_b) = (dirs.path().join("a"), dirs.path().join("b"));
     std::fs::create_dir_all(&dir_a).unwrap();
     std::fs::create_dir_all(&dir_b).unwrap();
-    zeron_engine::plugins::signing::load_or_create_key(&dir_a).unwrap();
+    zeren_engine::plugins::signing::load_or_create_key(&dir_a).unwrap();
     std::fs::copy(
-        dir_a.join(zeron_engine::plugins::signing::KEY_FILE),
-        dir_b.join(zeron_engine::plugins::signing::KEY_FILE),
+        dir_a.join(zeren_engine::plugins::signing::KEY_FILE),
+        dir_b.join(zeren_engine::plugins::signing::KEY_FILE),
     )
     .unwrap();
     let a = engine(&dir_a, "device-a", &rooms);
@@ -380,14 +380,14 @@ async fn export(e: &Engine, dir: &Path) -> std::path::PathBuf {
 }
 
 async fn as_agent(e: &Engine, method: &str, params: Value) -> Result<Value, String> {
-    use zeron_rpc::RpcService as _;
+    use zeren_rpc::RpcService as _;
     let rpc = e.core.rpc_service();
-    let reply = zeron_rpc::with_caller(zeron_rpc::Caller::Agent { chat: Some("chat-1".into()) }, async move {
+    let reply = zeren_rpc::with_caller(zeren_rpc::Caller::Agent { chat: Some("chat-1".into()) }, async move {
         rpc.handle(method, params).await
     })
     .await;
     match reply {
-        Ok(zeron_rpc::RpcReply::Value(value)) => Ok(value),
+        Ok(zeren_rpc::RpcReply::Value(value)) => Ok(value),
         Ok(_) => Ok(Value::Null),
         Err(error) => Err(error.to_string()),
     }

@@ -1,4 +1,4 @@
-local TEXT = "Yes. I called Zeron’s `show_image` tool three times to display `components.png`, `workbench.png`, and `zgx-effects.png` from the project.\n\n"
+local TEXT = "Yes. I called Zeren’s `show_image` tool three times to display `components.png`, `workbench.png`, and `zgx-effects.png` from the project.\n\n"
 
 local function settle(app: any)
 	app:frames(30)

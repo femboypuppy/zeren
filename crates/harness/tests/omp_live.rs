@@ -2,8 +2,8 @@
 use futures::StreamExt;
 use std::{os::unix::fs::PermissionsExt, time::Duration};
 use tokio::sync::{mpsc, oneshot};
-use zeron_harness::{CancellationToken, Harness, OmpHarness, RunControls, SteerMessage};
-use zeron_proto::{AgentEvent, DoneStatus, RunRequest, SandboxLevel, UserInputAnswer};
+use zeren_harness::{CancellationToken, Harness, OmpHarness, RunControls, SteerMessage};
+use zeren_proto::{AgentEvent, DoneStatus, RunRequest, SandboxLevel, UserInputAnswer};
 
 fn isolated_omp() -> (tempfile::TempDir, OmpHarness) {
     let dir = tempfile::tempdir().unwrap();
@@ -74,7 +74,7 @@ fn request(cwd: &std::path::Path, prompt: &str, resume: Option<String>) -> RunRe
     RunRequest {
         prompt: prompt.into(),
         harness: None,
-        model: Some("zeron-probe/mock".into()),
+        model: Some("zeren-probe/mock".into()),
         reasoning: None,
         model_options: Default::default(),
         cwd: cwd.display().to_string(),
@@ -83,7 +83,7 @@ fn request(cwd: &std::path::Path, prompt: &str, resume: Option<String>) -> RunRe
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         resume,
         attachments: vec![],
         worktree: None,
@@ -235,7 +235,7 @@ async fn real_omp_catalog_lists_extension_models_and_commands() {
     let (dir, harness) = isolated_omp();
     let models = harness.models().await.unwrap();
     assert!(
-        models.iter().any(|m| m.id == "zeron-probe/mock"),
+        models.iter().any(|m| m.id == "zeren-probe/mock"),
         "{models:?}"
     );
     let commands = harness.commands_for(dir.path()).await.unwrap();
@@ -249,12 +249,12 @@ async fn real_omp_catalog_lists_extension_models_and_commands() {
 
 #[tokio::test]
 #[ignore = "requires Oh My Pi >= 18.11.0 and node installed; uses only a local mock provider"]
-async fn real_omp_offers_zeron_mcp_tools_to_the_model() {
+async fn real_omp_offers_zeren_mcp_tools_to_the_model() {
     let (dir, harness) = isolated_omp();
     let cwd = dir.path();
     let mut req = request(cwd, "tools", None);
-    req.mcp = Some(zeron_proto::McpServer {
-        name: "zeron".into(),
+    req.mcp = Some(zeren_proto::McpServer {
+        name: "zeren".into(),
         command: "node".into(),
         args: vec![
             std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -263,7 +263,7 @@ async fn real_omp_offers_zeron_mcp_tools_to_the_model() {
                 .to_string(),
             "server".into(),
         ],
-        env: [("ZERON_CHAT_ID".to_string(), "live".to_string())].into(),
+        env: [("ZEREN_CHAT_ID".to_string(), "live".to_string())].into(),
         http: None,
     });
     let (c, tx, _) = controls("unused");
@@ -293,7 +293,7 @@ async fn real_omp_offers_zeron_mcp_tools_to_the_model() {
         .iter()
         .filter_map(|t| t.as_str())
         .collect();
-    for expected in ["zeron_whoami", "zeron_send_message", "zeron_wait_for_turn"] {
+    for expected in ["zeren_whoami", "zeren_send_message", "zeren_wait_for_turn"] {
         assert!(offered.contains(&expected), "{expected}: {offered:?}");
     }
 }
@@ -305,7 +305,7 @@ async fn real_omp_ask_form_and_system_instructions() {
     let cwd = dir.path();
     for (prompt, expected) in [("ask", "MOCK:ask-result:"), ("system", "MOCK:system:true")] {
         let mut req = request(cwd, prompt, None);
-        req.system_instructions = Some("ZERON-PROBE-INSTRUCTIONS".into());
+        req.system_instructions = Some("ZEREN-PROBE-INSTRUCTIONS".into());
         let (c, tx, _) = controls("unused");
         drop(tx);
         let events: Vec<_> = tokio::time::timeout(
@@ -335,7 +335,7 @@ async fn real_omp_ask_form_and_system_instructions() {
         );
         if prompt == "ask" {
             assert!(
-                text.contains("Oh My Pi asked a question that Zeron cannot show yet."),
+                text.contains("Oh My Pi asked a question that Zeren cannot show yet."),
                 "{text}"
             );
             assert!(text.contains(expected), "{prompt}: {text}");
@@ -386,7 +386,7 @@ async fn real_omp_resumes_with_the_picked_model_when_the_saved_one_is_gone() {
     let (dir, harness) = isolated_omp();
     let cwd = dir.path();
     let mut first = request(cwd, "which-model", None);
-    first.model = Some("zeron-probe/old".into());
+    first.model = Some("zeren-probe/old".into());
     let (events, text) = settle(&harness, first).await;
     assert_eq!(text, "MOCK:model:old", "{events:?}");
     let session = events.iter().find_map(|e| match e {
@@ -471,7 +471,7 @@ async fn real_omp_rejects_an_oversized_message_and_the_turn_ends() {
     );
     let shown = format!("{events:?}");
     assert!(
-        shown.contains("could not read a message from Zeron"),
+        shown.contains("could not read a message from Zeren"),
         "{}",
         &shown[shown.len().saturating_sub(2000)..]
     );

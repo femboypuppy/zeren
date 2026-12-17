@@ -85,7 +85,7 @@ pub trait Ops: Send + Sync + 'static {
     fn log(&self, line: &str);
     fn watch(&self, folders: Vec<PathBuf>, heard: Heard) -> Result<Box<dyn Send>, String> {
         let _ = (folders, heard);
-        Err("zeron.watch isn't something this service can do".into())
+        Err("zeren.watch isn't something this service can do".into())
     }
 }
 
@@ -532,8 +532,8 @@ fn setup(
 
     let host = natives(&lua, spec, ops, tx, state).map_err(fail)?;
     let (service, dispatch, describe, done, stopping, heard): (Function, Function, Function, Function, Function, Function) =
-        lua.load(PRELUDE).set_name("=zeron").set_mode(ChunkMode::Text).call(host).map_err(fail)?;
-    globals.raw_set("zeron_service", service).map_err(fail)?;
+        lua.load(PRELUDE).set_name("=zeren").set_mode(ChunkMode::Text).call(host).map_err(fail)?;
+    globals.raw_set("zeren_service", service).map_err(fail)?;
     lua.sandbox(true).map_err(fail)?;
     Ok((
         lua,
@@ -657,7 +657,7 @@ fn natives(
         "watch",
         lua.create_function(move |_, (folders, quiet): (Vec<String>, Option<f64>)| {
             if folders.is_empty() || folders.iter().any(|f| f.trim().is_empty()) {
-                return Err(mlua::Error::runtime("zeron.watch: the folders to watch"));
+                return Err(mlua::Error::runtime("zeren.watch: the folders to watch"));
             }
             let id = watch_state.next_watch.get();
             watch_state.next_watch.set(id + 1);
@@ -715,10 +715,10 @@ fn natives(
                     Some(was) => map.insert(key, was),
                     None => map.remove(&key),
                 };
-                return Err(mlua::Error::runtime("zeron.store: that's more than 1 MB to keep"));
+                return Err(mlua::Error::runtime("zeren.store: that's more than 1 MB to keep"));
             }
             if let Some(path) = &set_state.store_path {
-                write_replace(path, &bytes).map_err(|e| mlua::Error::runtime(format!("zeron.store: couldn't save: {e}")))?;
+                write_replace(path, &bytes).map_err(|e| mlua::Error::runtime(format!("zeren.store: couldn't save: {e}")))?;
             }
             Ok(())
         })?,

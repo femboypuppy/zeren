@@ -2,7 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::time::Duration;
 
 use tokio::time::Instant;
-use zeron_proto::{AgentEvent, ToolCall};
+use zeren_proto::{AgentEvent, ToolCall};
 
 pub const WAKE_GRACE: Duration = Duration::from_secs(60);
 const WAKE_EARLY: Duration = Duration::from_secs(10);

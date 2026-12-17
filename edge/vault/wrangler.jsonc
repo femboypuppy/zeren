@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "zeron-vault",
+  "name": "zeren-vault",
   "main": "src/index.ts",
   "compatibility_date": "2026-07-01",
   "compatibility_flags": ["global_fetch_strictly_public"],
@@ -21,7 +21,7 @@
   "triggers": { "crons": ["0 6 * * *"] },
   "env": {
     "staging": {
-      "name": "zeron-vault-staging",
+      "name": "zeren-vault-staging",
       "workers_dev": false,
       "preview_urls": false,
       "durable_objects": {

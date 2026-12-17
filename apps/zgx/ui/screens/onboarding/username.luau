@@ -147,7 +147,7 @@ return function(props: Props): Node
 				line_height = "$font.line.sm",
 				color = function()
 					local c = check:get()
-					return if c == "taken" or c == "reserved" or c == "invalid" or c == "start" then "$zeron.tone.danger.ink" else "$text.secondary"
+					return if c == "taken" or c == "reserved" or c == "invalid" or c == "start" then "$zeren.tone.danger.ink" else "$text.secondary"
 				end,
 			},
 		},
@@ -155,11 +155,11 @@ return function(props: Props): Node
 			items = "center",
 			-- zgx-lint: allow(untracked-get)
 			status("checking", ds.ProgressRing { size = 12, tone = "neutral", label = ui.t("onboarding.username.checking_label"):get() }, ui.t("onboarding.username.checking"), "$text.tertiary"),
-			status("available", mark("check-circle"), ui.t("onboarding.username.available"), "$zeron.tone.success.ink"),
-			status("taken", mark("close-circle"), ui.t("onboarding.username.taken"), "$zeron.tone.danger.ink"),
-			status("reserved", mark("close-circle"), ui.t("onboarding.username.reserved"), "$zeron.tone.danger.ink"),
-			status("invalid", mark("info-circle"), ui.t("onboarding.username.invalid"), "$zeron.tone.danger.ink"),
-			status("start", mark("info-circle"), ui.t("onboarding.username.start"), "$zeron.tone.danger.ink"),
+			status("available", mark("check-circle"), ui.t("onboarding.username.available"), "$zeren.tone.success.ink"),
+			status("taken", mark("close-circle"), ui.t("onboarding.username.taken"), "$zeren.tone.danger.ink"),
+			status("reserved", mark("close-circle"), ui.t("onboarding.username.reserved"), "$zeren.tone.danger.ink"),
+			status("invalid", mark("info-circle"), ui.t("onboarding.username.invalid"), "$zeren.tone.danger.ink"),
+			status("start", mark("info-circle"), ui.t("onboarding.username.start"), "$zeren.tone.danger.ink"),
 			status("short", nil, ui.t("onboarding.username.short", { n = api.MIN }), "$text.tertiary"),
 			status("long", nil, ui.t("onboarding.username.long", { n = api.MAX }), "$text.tertiary"),
 			status("unknown", mark("info-circle"), ui.t("onboarding.username.unknown"), "$text.tertiary"),
@@ -196,7 +196,7 @@ return function(props: Props): Node
 					else ui.t("onboarding.username.body"):get()
 			end,
 			tone = function()
-				return if failed:get() then "$zeron.tone.danger.ink" else "$text.secondary"
+				return if failed:get() then "$zeren.tone.danger.ink" else "$text.secondary"
 			end,
 			ui.column {
 				w_full = true,

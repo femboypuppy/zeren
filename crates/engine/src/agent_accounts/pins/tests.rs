@@ -63,7 +63,7 @@ fn claude_slot(uuid: &str, email: &str, access: &str, expires_at: i64) -> Slot {
     }
 }
 
-fn request() -> zeron_proto::RunRequest {
+fn request() -> zeren_proto::RunRequest {
     serde_json::from_str(
         r#"{"prompt":"p","model":null,"reasoning":null,"cwd":".","sandbox":"workspace-write","resume":null}"#,
     )
@@ -117,7 +117,7 @@ async fn fixed_server(status: &'static str, body: &'static str) -> (String, Arc<
     (url, hits)
 }
 
-async fn prepared(env: &PinRunEnvironment, chat: &str) -> Result<zeron_proto::RunRequest, String> {
+async fn prepared(env: &PinRunEnvironment, chat: &str) -> Result<zeren_proto::RunRequest, String> {
     let mut request = request();
     env.prepare(HarnessId::ClaudeCode, Some(chat), &mut request).await?;
     Ok(request)

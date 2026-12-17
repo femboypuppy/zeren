@@ -1,7 +1,7 @@
-pub const ZERON_PULSE_MS: u64 = 2_400;
+pub const ZEREN_PULSE_MS: u64 = 2_400;
 pub const GRADIENT_SPIN_MS: u64 = 750;
 
-pub const ZERON_CELLS: usize = 5;
+pub const ZEREN_CELLS: usize = 5;
 pub const MATRIX_SIDE: usize = 3;
 
 pub const PULSE_MIN_OPACITY: f32 = 0.08;
@@ -105,7 +105,7 @@ mod tests {
             "wraps",
         );
         for raw in [-4.2f32, -0.1, 0.0, 0.5, 7.9] {
-            for index in 0..ZERON_CELLS {
+            for index in 0..ZEREN_CELLS {
                 let phase = staggered_phase(raw, index, PULSE_STAGGER);
                 assert!((0.0..1.0).contains(&phase), "{raw} {index} -> {phase}");
             }

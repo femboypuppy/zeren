@@ -7,17 +7,17 @@ use futures::StreamExt;
 use futures::stream::BoxStream;
 use tokio::sync::Notify;
 
-use zeron_doc::{
+use zeren_doc::{
     MessagePart, MessageRole, MessageStatus, SessionCommandPayload, SessionDoc, SessionMessageEntry,
 };
-use zeron_engine::wake_update::{self, Found, Limits, Steps};
-use zeron_engine::{EngineCore, HarnessRegistry, RunJournal};
-use zeron_harness::{Harness, HarnessError, RunControls};
-use zeron_proto::{
+use zeren_engine::wake_update::{self, Found, Limits, Steps};
+use zeren_engine::{EngineCore, HarnessRegistry, RunJournal};
+use zeren_harness::{Harness, HarnessError, RunControls};
+use zeren_proto::{
     AgentEvent, DoneStatus, HarnessId, Model, ReasoningLevel, RunRequest, SandboxLevel,
     SteeringMode,
 };
-use zeron_sync::DocsStore;
+use zeren_sync::DocsStore;
 
 const CHAT: &str = "chat-wake-update";
 const DEVICE: &str = "dev-cloud";
@@ -135,7 +135,7 @@ impl Rig {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_message_waiting_at_a_start_is_answered_with_zerons_tools() {
+async fn a_message_waiting_at_a_start_is_answered_with_zerens_tools() {
     let _serial = SERIAL.lock().await;
     let rig = Rig::new();
     let registry = HarnessRegistry::new();
@@ -143,10 +143,10 @@ async fn a_message_waiting_at_a_start_is_answered_with_zerons_tools() {
         release: rig.release.clone(),
         runs: rig.runs.clone(),
     }));
-    zeron_engine::sessions::expect_ipc_port(true);
+    zeren_engine::sessions::expect_ipc_port(true);
     let core = EngineCore::assemble(&rig.dir, Arc::new(registry), HarnessId::Mock, None)
         .expect("engine core assembles");
-    zeron_engine::sessions::expect_ipc_port(false);
+    zeren_engine::sessions::expect_ipc_port(false);
     create_chat(&core).await;
     send(&core, "waited", "waited");
     tokio::time::sleep(Duration::from_millis(400)).await;
@@ -154,16 +154,16 @@ async fn a_message_waiting_at_a_start_is_answered_with_zerons_tools() {
     core.sessions.set_ipc_port(27699);
     wait_for(|| answered(&core, "waited"), "the waiting message's answer").await;
     let runs = rig.runs.lock().unwrap().clone();
-    let zeron = runs[0].mcp.as_ref().expect("the run carries Zeron's tools");
-    assert_eq!(zeron.env.get("ZERON_IPC_PORT").map(String::as_str), Some("27699"));
+    let zeren = runs[0].mcp.as_ref().expect("the run carries Zeren's tools");
+    assert_eq!(zeren.env.get("ZEREN_IPC_PORT").map(String::as_str), Some("27699"));
     core.shutdown().await;
 }
 
 async fn create_chat(core: &EngineCore) {
-    let client = zeron_rpc::memory_client(core.rpc_service());
+    let client = zeren_rpc::memory_client(core.rpc_service());
     let _ = client
         .call(
-            zeron_rpc::methods::MUTATE,
+            zeren_rpc::methods::MUTATE,
             serde_json::json!({ "op": "createChat", "chatId": CHAT, "deviceId": core.device_id }),
         )
         .await;
@@ -188,7 +188,7 @@ fn send(core: &EngineCore, id: &str, prompt: &str) {
                     access: Default::default(),
                     plan: false,
                     code_mode: false,
-                    zeron_mcp_only: false,
+                    zeren_mcp_only: false,
                     attachments: Vec::new(),
                     worktree: None,
                     resume: None,

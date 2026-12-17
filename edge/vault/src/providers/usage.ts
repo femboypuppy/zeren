@@ -38,7 +38,7 @@ const assistProject = (assist: Record<string, unknown>): string | undefined => {
   return undefined;
 };
 
-export const ANTIGRAVITY_USER_AGENT = "antigravity/acp/zeron";
+export const ANTIGRAVITY_USER_AGENT = "antigravity/acp/zeren";
 
 const antigravityUsage = async (material: GrantMaterial, fetchFn: FetchFn): Promise<UsageOutcome> => {
   const headers = {
@@ -114,7 +114,7 @@ const gatewayUsage = async (material: GrantMaterial, fetchFn: FetchFn): Promise<
       text += decoder.decode(value, { stream: true });
     }
     const body = JSON.parse(text + decoder.decode());
-    if (body?.schema !== "zeron.claude-usage.v1" || !Array.isArray(body.keys) || body.keys.length > 64) return NOT_JSON;
+    if (body?.schema !== "zeren.claude-usage.v1" || !Array.isArray(body.keys) || body.keys.length > 64) return NOT_JSON;
     // The account view consumes only this summary. Never relay arbitrary gateway response fields.
     const keys = body.keys.map((k: Record<string, unknown>) => {
       const month = k.month as { requests?: unknown } | undefined;

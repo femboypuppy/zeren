@@ -44,7 +44,7 @@ fn cache_dir() -> PathBuf {
     } else {
         std::env::var_os("XDG_CACHE_HOME").map(PathBuf::from).or_else(|| home.map(|h| h.join(".cache")))
     };
-    cache.unwrap_or_else(std::env::temp_dir).join("zeron-zgx/mermaid")
+    cache.unwrap_or_else(std::env::temp_dir).join("zeren-zgx/mermaid")
 }
 
 async fn off_thread<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Option<T> {
@@ -569,7 +569,7 @@ mod tests {
 
     const FLOWCHART: &str = "flowchart TD\n  A[Start] --> B{Ready?}\n  B -->|yes| C[Ship it]\n  B -->|no| D[Fix]\n  D --> B";
     const SEQUENCE: &str =
-        "sequenceDiagram\n  participant U as User\n  participant Z as Zeron\n  U->>Z: Ask\n  Z-->>U: Answer\n  Note over U,Z: Both ways";
+        "sequenceDiagram\n  participant U as User\n  participant Z as Zeren\n  U->>Z: Ask\n  Z-->>U: Answer\n  Note over U,Z: Both ways";
 
     fn request(source: &str, dark: bool) -> Request {
         let colors = if dark {

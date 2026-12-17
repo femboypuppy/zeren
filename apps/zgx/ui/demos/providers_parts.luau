@@ -422,7 +422,7 @@ end
 function M.sub_page(where: Node, page: Node): Node
 	return ui.column {
 		w_full = true,
-		max_w = ui.theme.get("zeron.settings.measure") :: number?,
+		max_w = ui.theme.get("zeren.settings.measure") :: number?,
 		gap = "$space.4",
 		where,
 		page,

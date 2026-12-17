@@ -1,8 +1,8 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use zeron_doc::{MessagePart, MessageRole, MessageStatus, SessionMessageEntry};
-use zeron_proto::{ChatIndicator, ContextUsage, UserInputQuestion};
+use zeren_doc::{MessagePart, MessageRole, MessageStatus, SessionMessageEntry};
+use zeren_proto::{ChatIndicator, ContextUsage, UserInputQuestion};
 
 use crate::connectivity::SendState;
 
@@ -242,7 +242,7 @@ pub(crate) fn transcript_load(i: LoadInputs) -> TranscriptLoad {
     if !i.room_answered {
         return if i.waited_too_long { TranscriptLoad::Reconnecting } else { TranscriptLoad::Syncing };
     }
-    if i.generation < zeron_proto::relay_gen::RELAY_ROOM_GEN {
+    if i.generation < zeren_proto::relay_gen::RELAY_ROOM_GEN {
         return TranscriptLoad::Ready;
     }
     if i.host_online && !i.waited_too_long {

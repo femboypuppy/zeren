@@ -14,7 +14,7 @@ pub const EARLY_REFRESH_SECS: i64 = 60;
 pub const PRODUCTION_EDGE_URL: &str = "https://edge.zeron.sh";
 pub const WORKOS_CLIENT_ID: &str = "client_01KWD0EAKZKD50YCQJNYSRE4BY";
 pub const WORKOS_API_BASE: &str = "https://api.workos.com";
-pub const CALLBACK_SCHEME: &str = "zeron";
+pub const CALLBACK_SCHEME: &str = "zeren";
 
 fn percent_encode(value: &str) -> String {
     let mut out = String::with_capacity(value.len());
@@ -412,20 +412,20 @@ mod tests {
         assert!(
             url.starts_with("https://api.workos.com/user_management/authorize?response_type=code")
         );
-        assert!(url.contains("redirect_uri=zeron%3A%2F%2Fcallback"));
+        assert!(url.contains("redirect_uri=zeren%3A%2F%2Fcallback"));
         assert!(url.contains("state=s%20t%261"));
         assert_eq!(
-            parse_auth_callback("zeron://callback?code=abc&state=s%20t%261"),
+            parse_auth_callback("zeren://callback?code=abc&state=s%20t%261"),
             Some(AuthCallback::Code {
                 code: "abc".into(),
                 state: Some("s t&1".into())
             })
         );
         assert!(matches!(
-            parse_auth_callback("zeron://callback?error=access_denied"),
+            parse_auth_callback("zeren://callback?error=access_denied"),
             Some(AuthCallback::Error { .. })
         ));
-        assert_eq!(parse_auth_callback("zeron://callback"), None);
+        assert_eq!(parse_auth_callback("zeren://callback"), None);
     }
 
     async fn serve_http(

@@ -1,8 +1,8 @@
 #![cfg(unix)]
 use std::{sync::Arc, time::Duration};
-use zeron_engine::{EngineCore, HarnessRegistry};
-use zeron_harness::OmpHarness;
-use zeron_proto::{HarnessId, RunRequest, SandboxLevel};
+use zeren_engine::{EngineCore, HarnessRegistry};
+use zeren_harness::OmpHarness;
+use zeren_proto::{HarnessId, RunRequest, SandboxLevel};
 
 fn core(dir: &std::path::Path) -> EngineCore {
     let fixture = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -32,7 +32,7 @@ fn request(prompt: &str, cwd: &std::path::Path) -> RunRequest {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         attachments: Vec::new(),
         worktree: None,
         resume: None,
@@ -58,7 +58,7 @@ async fn omp_idle_crash_next_dispatch_resumes_stored_session() {
             loop {
                 let entries = handle.doc().read_entries().unwrap();
                 if entries.iter().any(|entry| entry.parts.iter().any(|part|
-                    matches!(part, zeron_doc::MessagePart::Text { text, .. } if text == &format!("reply:{prompt}"))
+                    matches!(part, zeren_doc::MessagePart::Text { text, .. } if text == &format!("reply:{prompt}"))
                 )) { break; }
                 tokio::time::sleep(Duration::from_millis(10)).await;
             }
@@ -82,7 +82,7 @@ async fn omp_timed_out_question_resolves_and_finishes_without_user_input() {
         while !core
             .sessions
             .session_status(chat)
-            .is_some_and(|s| s.status == zeron_proto::SessionStatus::AwaitingInput)
+            .is_some_and(|s| s.status == zeren_proto::SessionStatus::AwaitingInput)
         {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
@@ -90,12 +90,12 @@ async fn omp_timed_out_question_resolves_and_finishes_without_user_input() {
             let entries = handle.doc().read_entries().unwrap();
             if entries.iter().any(|entry| {
                 entry.parts.iter().any(|part| {
-                    matches!(part, zeron_doc::MessagePart::Input { resolved: true, .. })
+                    matches!(part, zeren_doc::MessagePart::Input { resolved: true, .. })
                 })
             }) && core
                 .sessions
                 .session_status(chat)
-                .is_some_and(|s| s.status == zeron_proto::SessionStatus::Idle)
+                .is_some_and(|s| s.status == zeren_proto::SessionStatus::Idle)
             {
                 break;
             }
@@ -153,14 +153,14 @@ async fn real_omp_command_after_a_turn_asks_and_takes_the_answer() {
     let status = |core: &EngineCore| core.sessions.session_status(chat).map(|s| s.status);
     let shown = || format!("{:?}", handle.doc().read_entries().unwrap());
     let mut first = request("hello", dir.path());
-    first.model = Some("zeron-probe/mock".into());
+    first.model = Some("zeren-probe/mock".into());
     core.sessions
         .dispatch(chat, HarnessId::Omp, first, None)
         .await
         .unwrap();
     tokio::time::timeout(Duration::from_secs(60), async {
         while !(shown().contains("MOCK:hello")
-            && status(&core) == Some(zeron_proto::SessionStatus::Idle))
+            && status(&core) == Some(zeren_proto::SessionStatus::Idle))
         {
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
@@ -169,7 +169,7 @@ async fn real_omp_command_after_a_turn_asks_and_takes_the_answer() {
     .expect("the first turn must finish");
     tokio::time::sleep(Duration::from_millis(1500)).await;
     let mut command = request("/probe-input", dir.path());
-    command.model = Some("zeron-probe/mock".into());
+    command.model = Some("zeren-probe/mock".into());
     core.sessions
         .dispatch(chat, HarnessId::Omp, command, None)
         .await
@@ -183,7 +183,7 @@ async fn real_omp_command_after_a_turn_asks_and_takes_the_answer() {
                 .iter()
                 .find_map(|entry| {
                     entry.parts.iter().find_map(|part| match part {
-                        zeron_doc::MessagePart::Input {
+                        zeren_doc::MessagePart::Input {
                             request_id,
                             questions,
                             resolved: false,
@@ -193,7 +193,7 @@ async fn real_omp_command_after_a_turn_asks_and_takes_the_answer() {
                     })
                 });
             if let Some(open) = open
-                && status(&core) == Some(zeron_proto::SessionStatus::AwaitingInput)
+                && status(&core) == Some(zeren_proto::SessionStatus::AwaitingInput)
             {
                 return open;
             }
@@ -212,7 +212,7 @@ async fn real_omp_command_after_a_turn_asks_and_takes_the_answer() {
             .respond_input(
                 chat,
                 &request_id,
-                vec![zeron_proto::UserInputAnswer {
+                vec![zeren_proto::UserInputAnswer {
                     question_id,
                     labels: vec!["live-answer".into()],
                 }],

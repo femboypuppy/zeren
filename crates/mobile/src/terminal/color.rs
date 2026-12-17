@@ -1,4 +1,4 @@
-use zeron_term::emulator::CellColor;
+use zeren_term::emulator::CellColor;
 
 pub const MIN_CONTRAST: f32 = 3.0;
 

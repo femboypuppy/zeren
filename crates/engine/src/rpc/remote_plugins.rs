@@ -1,11 +1,11 @@
-use zeron_rpc::{RpcError, methods};
+use zeren_rpc::{RpcError, methods};
 
 pub const REMOTE_APPROVALS_SINCE: &str = "0.3.0";
 
 pub fn too_old() -> String {
     format!(
-        "That device's Zeron is too old to approve or install plugins from your other devices. \
-         Update Zeron there to {REMOTE_APPROVALS_SINCE} or later, or allow it on that device."
+        "That device's Zeren is too old to approve or install plugins from your other devices. \
+         Update Zeren there to {REMOTE_APPROVALS_SINCE} or later, or allow it on that device."
     )
 }
 
@@ -42,7 +42,7 @@ mod tests {
             (methods::INSTALL_PLUGIN, RpcError::Failed("Give a package file (`path`) or a link (`url`)".into())),
         ] {
             let said = older_engine("laptop", method, error).to_string();
-            assert!(said.contains(REMOTE_APPROVALS_SINCE) && said.contains("Update Zeron there"), "{method}: {said}");
+            assert!(said.contains(REMOTE_APPROVALS_SINCE) && said.contains("Update Zeren there"), "{method}: {said}");
         }
         let away = older_engine("laptop", methods::DECIDE_PLUGIN, RpcError::Failed("transport: peer laptop: unreachable".into()));
         assert_eq!(away.to_string(), "transport: peer laptop: unreachable");

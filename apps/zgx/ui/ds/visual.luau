@@ -228,8 +228,8 @@ local Toggle = ui.component(function(props: { n: any, ctx: Ctx }): Node
 			literal = true,
 			cursor = "pointer",
 			aria_hidden = true,
-			text_size = "$zeron.visual.text.body.size",
-			line_height = "$zeron.visual.text.body.line",
+			text_size = "$zeren.visual.text.body.size",
+			line_height = "$zeren.visual.text.body.line",
 			color = "$text.primary",
 			on_click = function()
 				value:toggle()
@@ -261,8 +261,8 @@ local VisualSlider = ui.component(function(props: { n: any, ctx: Ctx }): Node
 				label,
 				literal = true,
 				truncate = true,
-				text_size = "$zeron.visual.text.sm.size",
-				line_height = "$zeron.visual.text.sm.line",
+				text_size = "$zeren.visual.text.sm.size",
+				line_height = "$zeren.visual.text.sm.line",
 				color = "$text.secondary",
 			}
 		),
@@ -849,8 +849,8 @@ build = function(n: any, ctx: Ctx, parent: string): Node
 			literal = true,
 			role = "link",
 			cursor = "pointer",
-			text_size = "$zeron.visual.text.body.size",
-			line_height = "$zeron.visual.text.body.line",
+			text_size = "$zeren.visual.text.body.size",
+			line_height = "$zeren.visual.text.body.line",
 			color = "$accent",
 			hover = { color = "$accent.hover" },
 			on_click = function()
@@ -969,15 +969,15 @@ return ui.component(function(props: Props): Node
 					class = "visual-loading",
 					items = "center",
 					gap = "$space.2",
-					h = "$zeron.visual.text.sm.line",
+					h = "$zeren.visual.text.sm.line",
 					status.Spinner { size = 12, ink = "$text.tertiary" },
 					ui.text {
 						function(): string
 							return locale.s("ds.visual.loading", { title = title() })
 						end,
 						literal = true,
-						text_size = "$zeron.visual.text.sm.size",
-						line_height = "$zeron.visual.text.sm.line",
+						text_size = "$zeren.visual.text.sm.size",
+						line_height = "$zeren.visual.text.sm.line",
 						color = "$text.tertiary",
 					},
 				}

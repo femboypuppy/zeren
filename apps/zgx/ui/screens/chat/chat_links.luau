@@ -1,4 +1,4 @@
--- Another Zeron chat mentioned in a message (crates/proto chat_mentions.rs): `[title](zeron-chat:<id>)`, its title on one line with its brackets, backslashes and
+-- Another Zeren chat mentioned in a message (crates/proto chat_mentions.rs): `[title](zeren-chat:<id>)`, its title on one line with its brackets, backslashes and
 
 local M = {}
 
@@ -18,7 +18,7 @@ function M.link(title: string?, id: string): string?
 	local label = string.gsub(M.title(title), "[\\%[%]`]", function(c: string): string
 		return "\\" .. c
 	end)
-	return `[{label}](zeron-chat:{id})`
+	return `[{label}](zeren-chat:{id})`
 end
 
 return M

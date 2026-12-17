@@ -125,11 +125,11 @@ local function fake_web(id: string): any
 			web_note("devtools")
 		end,
 		run = function(_self: any, js: string)
-			if string.find(js, "__zeronFind", 1, true) then
+			if string.find(js, "__zerenFind", 1, true) then
 				web_note("find:clear")
-			elseif string.find(js, "__zeronAnnotator.start", 1, true) then
+			elseif string.find(js, "__zerenAnnotator.start", 1, true) then
 				web_note("run:start")
-				web_nonce:set(tonumber(string.match(js, "__zeronAnnotator%.start%((%d+)") or "0") or 0)
+				web_nonce:set(tonumber(string.match(js, "__zerenAnnotator%.start%((%d+)") or "0") or 0)
 			elseif string.find(js, ".stop()", 1, true) then
 				web_note("run:stop")
 			elseif string.find(js, ".sync(", 1, true) then
@@ -147,7 +147,7 @@ local function fake_web(id: string): any
 			pages[id] = nil
 		end,
 		eval = function(_self: any, js: string, reply: ((value: any, err: string?) -> ())?)
-			if string.find(js, "__zeronFind", 1, true) then
+			if string.find(js, "__zerenFind", 1, true) then
 				local q = string.match(js, "%.find%((%b\"\")") or string.match(js, "%.find%(('[^']*')")
 				local by = string.match(js, "%.step%((%-?%d+)%)")
 				web_note(if q then `find:{string.sub(q, 2, -2)}` elseif by then `step:{by}` else "find:clear")

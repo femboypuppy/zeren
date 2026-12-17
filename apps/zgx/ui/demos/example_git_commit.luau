@@ -100,7 +100,7 @@ local function dock(state: string, files: { Changes.File }, conflicts: boolean, 
 				else ui.row { w_full = true, gap = "$space.2", items = "center", who, ui.div { grow = 1 }, commit },
 		}
 	end
-	return ui.div { w_full = true, shrink = 0, pt = "$space.3", border_sides = { 1, 0, 0, 0 }, border_color = "$zeron.settings.rule", inner }
+	return ui.div { w_full = true, shrink = 0, pt = "$space.3", border_sides = { 1, 0, 0, 0 }, border_color = "$zeren.settings.rule", inner }
 end
 
 return {

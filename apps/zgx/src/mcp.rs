@@ -535,7 +535,7 @@ pub fn install(host: &ScriptHost) {
             }
 
             if let Err(error) = open_sign_in(&auth_url) {
-                eprintln!("zeron-zgx: mcp: the browser didn't open: {error}");
+                eprintln!("zeren-zgx: mcp: the browser didn't open: {error}");
                 if !flow_id.is_empty() {
                     let _ = engine::get()
                         .call("CancelMcpAuth", json!({ "flowId": flow_id }))
@@ -761,7 +761,7 @@ mod tests {
         assert!(texts.iter().any(|t| t == "Personal"), "missing account Personal: {texts:?}");
         assert!(texts.iter().any(|t| t == "Local Files"), "missing stdio server: {texts:?}");
         assert!(texts.iter().any(|t| t == "Context7"), "missing preset Context7: {texts:?}");
-        assert!(!texts.iter().any(|t| t == "Zeron Vault"), "storage banner is back: {texts:?}");
+        assert!(!texts.iter().any(|t| t == "Zeren Vault"), "storage banner is back: {texts:?}");
         assert_eq!(texts.iter().filter(|t| *t == "Linear").count(), 1, "{texts:?}");
         assert!(texts.iter().any(|t| t == "mcp.linear.app · 2 accounts"), "{texts:?}");
 

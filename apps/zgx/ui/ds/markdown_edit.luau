@@ -1,7 +1,7 @@
 local M = {}
 
 local MARKER = "$text.tertiary"
-local CODE_WASH = "$zeron.code.wash"
+local CODE_WASH = "$zeren.code.wash"
 
 type Props = { [string]: any }
 type Mark = { a: number, b: number, p: Props }

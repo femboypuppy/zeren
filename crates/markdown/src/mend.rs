@@ -1,4 +1,4 @@
-pub const PENDING_LINK_URL: &str = "zeron:pending-link";
+pub const PENDING_LINK_URL: &str = "zeren:pending-link";
 
 #[derive(Default)]
 struct Delims {
@@ -511,7 +511,7 @@ mod tests {
     fn shell_variables_open_no_formula() {
         mends(
             "set $HOME and [docs](https://x.dev/lo",
-            "set $HOME and [docs](zeron:pending-link)",
+            "set $HOME and [docs](zeren:pending-link)",
         );
         mends("echo $PATH:$HOME/bin **bo", "echo $PATH:$HOME/bin **bo**");
         mends("'$USER@$HOST' then *em", "'$USER@$HOST' then *em*");
@@ -552,10 +552,10 @@ mod tests {
 
     #[test]
     fn links_mend_to_pending_sentinel() {
-        mends("[docs](https://x.dev/lo", "[docs](zeron:pending-link)");
-        mends("[docs](", "[docs](zeron:pending-link)");
-        mends("see [do", "see [do](zeron:pending-link)");
-        mends("![alt](https://x/i.p", "![alt](zeron:pending-link)");
+        mends("[docs](https://x.dev/lo", "[docs](zeren:pending-link)");
+        mends("[docs](", "[docs](zeren:pending-link)");
+        mends("see [do", "see [do](zeren:pending-link)");
+        mends("![alt](https://x/i.p", "![alt](zeren:pending-link)");
         stays("see [");
         stays("[x] task-like");
     }
@@ -563,13 +563,13 @@ mod tests {
     #[test]
     fn link_urls_allow_nested_parens() {
         stays("[a](https://x.dev/(y)) done");
-        mends("[a](https://x.dev/(y", "[a](zeron:pending-link)");
+        mends("[a](https://x.dev/(y", "[a](zeren:pending-link)");
     }
 
     #[test]
     fn emphasis_inside_link_text_closes_inside() {
-        mends("[**a", "[**a**](zeron:pending-link)");
-        mends("**a [b", "**a [b](zeron:pending-link)**");
+        mends("[**a", "[**a**](zeren:pending-link)");
+        mends("**a [b", "**a [b](zeren:pending-link)**");
     }
 
     #[test]

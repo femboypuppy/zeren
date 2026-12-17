@@ -12,7 +12,7 @@ use async_trait::async_trait;
 use futures::{StreamExt, stream::BoxStream};
 use serde_json::json;
 use tokio::sync::mpsc;
-use zeron_proto::{
+use zeren_proto::{
     AccessMode, AgentEvent, HarnessId, Model, ReasoningLevel, RunRequest, SteeringMode,
 };
 
@@ -119,7 +119,7 @@ impl MuseHarness {
         } else {
             Mode::Session {
                 sandbox: !full_access(&request)
-                    && request.sandbox != zeron_proto::SandboxLevel::DangerFullAccess,
+                    && request.sandbox != zeren_proto::SandboxLevel::DangerFullAccess,
                 code_mode: request.code_mode,
             }
         };

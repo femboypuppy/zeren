@@ -152,7 +152,7 @@ return function(props: Props): Node
 				return ui.t("onboarding.invite.body"):get()
 			end,
 			tone = function()
-				return if problem:get() then "$zeron.tone.danger.ink" else "$text.secondary"
+				return if problem:get() then "$zeren.tone.danger.ink" else "$text.secondary"
 			end,
 			ui.column {
 				w_full = true,

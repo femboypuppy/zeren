@@ -106,8 +106,8 @@ end, function(): Node
 		w_full = true,
 		h_full = true,
 		items = "center",
-		theme = `zeron-{scheme}`,
-		bg = "$zeron.window",
+		theme = `zeren-{scheme}`,
+		bg = "$zeren.window",
 		provide = { session = "s1", panel = "fixture-panel" },
 		inner,
 	}

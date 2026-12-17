@@ -10,10 +10,10 @@ use ring::rand::SystemRandom;
 use ring::signature::{Ed25519KeyPair, KeyPair};
 use serde::{Deserialize, Serialize};
 
-use zeron_proto::{
+use zeren_proto::{
     McpAuthKind, McpServerStatus, McpServerView, McpStorage, McpTransport,
 };
-use zeron_rpc::TokenSource;
+use zeren_rpc::TokenSource;
 
 use crate::http_error::describe_http_error;
 use crate::now_ms;
@@ -1348,7 +1348,7 @@ mod tests {
             format!("http://{addr}"),
             "org-1",
             "user-1",
-            Arc::new(zeron_rpc::StaticToken("tok".into())),
+            Arc::new(zeren_rpc::StaticToken("tok".into())),
             VaultDeviceSigner::Laptop(laptop),
             reqwest::Client::new(),
         ));

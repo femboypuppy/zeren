@@ -175,7 +175,7 @@ export function SettingsPage(props: SettingsPageProps) {
   const [chatgpt, setChatgpt] = createSignal<ChatGptConnectionStatus | null>(null);
   const [github, setGithub] = createSignal<AdminGithubConnectionStatus | null>(null);
 
-  // Zeron Bot repos
+  // Zeren Bot repos
   const [botRepos, setBotRepos] = createSignal<BotAppReposResponse | null>(null);
   const [reposLoading, setReposLoading] = createSignal(false);
   const [customRepoInput, setCustomRepoInput] = createSignal("");
@@ -583,7 +583,7 @@ export function SettingsPage(props: SettingsPageProps) {
     return JSON.stringify(
       {
         mcpServers: {
-          zeron_admin: {
+          zeren_admin: {
             url,
           },
         },
@@ -692,7 +692,7 @@ export function SettingsPage(props: SettingsPageProps) {
                         <p class="settings-section-desc">
                           Sync first-party <code>zeronsh</code> repositories or external
                           repositories verified via your connected GitHub account. Other
-                          customers&apos; Zeron Bot installations are never enumerated.
+                          customers&apos; Zeren Bot installations are never enumerated.
                         </p>
                       </div>
                       <Show when={botRepos()?.configured}>
@@ -896,7 +896,7 @@ export function SettingsPage(props: SettingsPageProps) {
                       <div>
                         <h3 class="settings-section-title">Model &amp; Reasoning</h3>
                         <p class="settings-section-desc">
-                          Synced with Zeron&apos;s live Codex model catalog. Drives the Durable
+                          Synced with Zeren&apos;s live Codex model catalog. Drives the Durable
                           Object analyzer, domain specialists, and adversarial verifier.
                         </p>
                       </div>
@@ -1129,8 +1129,8 @@ export function SettingsPage(props: SettingsPageProps) {
                         <div class="settings-row-info">
                           <div class="toggle-title">Auto-post completed reviews to GitHub</div>
                           <div class="toggle-desc">
-                            When off (recommended), reviews stay inside Zeron Admin so you can
-                            inspect findings and publish selectively as yourself or Zeron Bot.
+                            When off (recommended), reviews stay inside Zeren Admin so you can
+                            inspect findings and publish selectively as yourself or Zeren Bot.
                           </div>
                         </div>
                         <SwitchControl
@@ -1432,9 +1432,9 @@ export function SettingsPage(props: SettingsPageProps) {
                   <section class="settings-section">
                     <div class="settings-section-head">
                       <div>
-                        <h3 class="settings-section-title">Zeron Admin MCP</h3>
+                        <h3 class="settings-section-title">Zeren Admin MCP</h3>
                         <p class="settings-section-desc">
-                          Connect AI agents to Zeron Admin over WorkOS-authenticated MCP to sync
+                          Connect AI agents to Zeren Admin over WorkOS-authenticated MCP to sync
                           PRs, trigger reviews, inspect findings, post comments, and publish pages.
                         </p>
                       </div>

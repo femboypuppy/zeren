@@ -3,7 +3,7 @@ use std::path::PathBuf;
 
 use chrono::{DateTime, Utc};
 use serde_json::Value;
-use zeron_proto::BackgroundTask;
+use zeren_proto::BackgroundTask;
 
 use super::wire::{Frame, MessageFrame, SystemFrame};
 
@@ -154,28 +154,28 @@ impl BackgroundShells {
         }
     }
 
-    pub fn awaited_agents(&self) -> Vec<zeron_proto::WaitingOn> {
+    pub fn awaited_agents(&self) -> Vec<zeren_proto::WaitingOn> {
         self.last_roster
             .iter()
             .filter_map(|task| {
                 let id = task.get("task_id").and_then(Value::as_str)?;
                 let kind = match task.get("task_type").and_then(Value::as_str) {
-                    Some("local_agent") => zeron_proto::WaitingKind::Agent,
+                    Some("local_agent") => zeren_proto::WaitingKind::Agent,
                     Some("local_bash")
                         if task.get("owned_by_subagent").and_then(Value::as_bool) == Some(true)
                             || self.subagent_tasks.contains(id) =>
                     {
-                        zeron_proto::WaitingKind::Process
+                        zeren_proto::WaitingKind::Process
                     }
                     _ if task.get("owned_by_subagent").and_then(Value::as_bool) == Some(true)
                         || self.subagent_tasks.contains(id) =>
                     {
-                        zeron_proto::WaitingKind::Agent
+                        zeren_proto::WaitingKind::Agent
                     }
                     _ => return None,
                 };
                 let fallback = match kind {
-                    zeron_proto::WaitingKind::Process => "Background command",
+                    zeren_proto::WaitingKind::Process => "Background command",
                     _ => "Background agent",
                 };
                 let label = task
@@ -184,7 +184,7 @@ impl BackgroundShells {
                     .map(str::trim)
                     .filter(|d| !d.is_empty())
                     .unwrap_or(fallback);
-                Some(zeron_proto::WaitingOn::runtime(id.to_owned(), kind, label.to_owned()))
+                Some(zeren_proto::WaitingOn::runtime(id.to_owned(), kind, label.to_owned()))
             })
             .collect()
     }
@@ -399,7 +399,7 @@ mod tests {
                 r#"{"type":"system","subtype":"background_tasks_changed","tasks":[{"task_id":"b_sub1","task_type":"local_bash","description":"sleep 60"},{"task_id":"b_sub2","task_type":"local_bash","description":"sleep 60 two"},{"task_id":"b_parent","task_type":"local_bash","description":"dev server"},{"task_id":"a_1","task_type":"local_agent","description":"scout"}]}"#,
             ],
         );
-        let ids: Vec<(String, zeron_proto::WaitingKind)> = shells
+        let ids: Vec<(String, zeren_proto::WaitingKind)> = shells
             .awaited_agents()
             .into_iter()
             .map(|w| (w.id, w.kind))
@@ -407,8 +407,8 @@ mod tests {
         assert_eq!(
             ids,
             vec![
-                ("b_sub1".to_owned(), zeron_proto::WaitingKind::Process),
-                ("a_1".to_owned(), zeron_proto::WaitingKind::Agent),
+                ("b_sub1".to_owned(), zeren_proto::WaitingKind::Process),
+                ("a_1".to_owned(), zeren_proto::WaitingKind::Agent),
             ],
             "parent local_bash is excluded; subagent local_bash and local_agent are awaited"
         );

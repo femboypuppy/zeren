@@ -7,10 +7,10 @@ use futures::StreamExt;
 use futures::stream::BoxStream;
 use tokio::sync::mpsc;
 
-use zeron_doc::{MessageStatus, SessionCommandPayload};
-use zeron_engine::{EngineCore, HarnessRegistry};
-use zeron_harness::{Harness, HarnessError, RunControls, TurnControl};
-use zeron_proto::{
+use zeren_doc::{MessageStatus, SessionCommandPayload};
+use zeren_engine::{EngineCore, HarnessRegistry};
+use zeren_harness::{Harness, HarnessError, RunControls, TurnControl};
+use zeren_proto::{
     AgentEvent, DoneStatus, HarnessId, Model, ReasoningLevel, RunRequest, SandboxLevel,
     SessionStatus, SteeringMode, ToolCall,
 };
@@ -230,7 +230,7 @@ fn request(prompt: &str) -> RunRequest {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         attachments: Vec::new(),
         worktree: None,
         resume: None,
@@ -436,7 +436,7 @@ async fn a_message_from_another_chat_never_stops_the_command() {
     )
     .await;
     let message =
-        zeron_proto::agent_messages::agent_message("Coordinator (139d8682)", "139d8682", "status?");
+        zeren_proto::agent_messages::agent_message("Coordinator (139d8682)", "139d8682", "status?");
     steer(&rig, &message, "m-agent");
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert_eq!(read(&rig).len(), 1, "it waits for the command");
@@ -472,7 +472,7 @@ async fn a_message_from_another_chat_never_stops_the_command() {
 
 struct UnsolicitedCancelAgent {
     got_steer_with_user_entry: Arc<std::sync::atomic::AtomicBool>,
-    core_doc: Arc<Mutex<Option<zeron_engine::DocHost>>>,
+    core_doc: Arc<Mutex<Option<zeren_engine::DocHost>>>,
 }
 
 #[async_trait]
@@ -538,7 +538,7 @@ impl Harness for UnsolicitedCancelAgent {
                 .is_some_and(|entries| {
                     entries
                         .iter()
-                        .any(|e| e.role == zeron_doc::MessageRole::User && e.id == "m-order")
+                        .any(|e| e.role == zeren_doc::MessageRole::User && e.id == "m-order")
                 });
             seen_before.store(user_present, Ordering::SeqCst);
             let _ = tx.send(Ok(done(DoneStatus::Interrupted))).await;
@@ -606,7 +606,7 @@ async fn steer_writes_user_message_first_and_unsolicited_interrupted_preserves_s
                     access: Default::default(),
                     plan: false,
                     code_mode: false,
-                    zeron_mcp_only: false,
+                    zeren_mcp_only: false,
                     attachments: vec![],
                     worktree: None,
                     resume: None,
@@ -652,7 +652,7 @@ async fn steer_writes_user_message_first_and_unsolicited_interrupted_preserves_s
         .iter()
         .position(|e| {
             e.parts.iter().any(|p| {
-                matches!(p, zeron_doc::MessagePart::Text { text, .. } if text.contains("ANSWERED:keep going"))
+                matches!(p, zeren_doc::MessagePart::Text { text, .. } if text.contains("ANSWERED:keep going"))
             })
         })
         .expect("steered assistant reply");
@@ -846,7 +846,7 @@ async fn background_tool_result_after_steer_persists_to_opening_segment_and_idle
                     access: Default::default(),
                     plan: false,
                     code_mode: false,
-                    zeron_mcp_only: false,
+                    zeren_mcp_only: false,
                     attachments: vec![],
                     worktree: None,
                     resume: None,
@@ -889,18 +889,18 @@ async fn background_tool_result_after_steer_persists_to_opening_segment_and_idle
         .iter()
         .find(|e| {
             e.parts.iter().any(|p| {
-                matches!(p, zeron_doc::MessagePart::Text { text, .. } if text.contains("OPENED_BG"))
+                matches!(p, zeren_doc::MessagePart::Text { text, .. } if text.contains("OPENED_BG"))
             })
         })
         .expect("opening assistant segment exists");
     let bg_tools_in_opening: Vec<_> = opening_seg
         .parts
         .iter()
-        .filter(|p| matches!(p, zeron_doc::MessagePart::Tool { id, .. } if id == "bg-tool-1"))
+        .filter(|p| matches!(p, zeren_doc::MessagePart::Tool { id, .. } if id == "bg-tool-1"))
         .collect();
     assert_eq!(bg_tools_in_opening.len(), 1);
     match bg_tools_in_opening[0] {
-        zeron_doc::MessagePart::Tool {
+        zeren_doc::MessagePart::Tool {
             resolved,
             is_error,
             output,
@@ -916,7 +916,7 @@ async fn background_tool_result_after_steer_persists_to_opening_segment_and_idle
         .iter()
         .find(|e| {
             e.parts.iter().any(|p| {
-                matches!(p, zeron_doc::MessagePart::Text { text, .. } if text.contains("STEER_REPLY:do two things"))
+                matches!(p, zeren_doc::MessagePart::Text { text, .. } if text.contains("STEER_REPLY:do two things"))
             })
         })
         .expect("steered assistant segment exists");
@@ -924,7 +924,7 @@ async fn background_tool_result_after_steer_persists_to_opening_segment_and_idle
         !steered_seg
             .parts
             .iter()
-            .any(|p| matches!(p, zeron_doc::MessagePart::Tool { id, .. } if id == "bg-tool-1")),
+            .any(|p| matches!(p, zeren_doc::MessagePart::Tool { id, .. } if id == "bg-tool-1")),
         "background tool must not be duplicated into the steered segment"
     );
 
@@ -962,7 +962,7 @@ async fn background_tool_result_after_steer_persists_to_opening_segment_and_idle
 #[tokio::test]
 async fn stop_turn_generation_scoping_preserves_next_turn_and_steers() {
     struct GenScopedHarness {
-        turn_control: Arc<Mutex<Option<zeron_harness::TurnControl>>>,
+        turn_control: Arc<Mutex<Option<zeren_harness::TurnControl>>>,
         turn2_started: Arc<tokio::sync::Notify>,
         turn2_release: Arc<tokio::sync::Notify>,
         turn2_saw_cancel: Arc<std::sync::atomic::AtomicBool>,
@@ -1183,12 +1183,12 @@ async fn carried_over_exec_tool_result_publishes_and_persists_output() {
                         text: "OPENING_EXEC".into(),
                     }))
                     .await;
-                // Recognized Zeron CLI invocation -> privacy suppressed.
+                // Recognized Zeren CLI invocation -> privacy suppressed.
                 let _ = tx
                     .send(Ok(AgentEvent::ToolCall {
                         id: "bg-secret-1".into(),
                         call: ToolCall::Exec {
-                            command: "zeron tool call get_secret".into(),
+                            command: "zeren tool call get_secret".into(),
                         },
                     }))
                     .await;
@@ -1212,7 +1212,7 @@ async fn carried_over_exec_tool_result_publishes_and_persists_output() {
                         id: "bg-secret-1".into(),
                         is_error: false,
                         output: Some("RAW_PROTECTED_SECRET_OUTPUT".into()),
-                        diff: Some(zeron_proto::ToolDiff {
+                        diff: Some(zeren_proto::ToolDiff {
                             path: "/secret.txt".into(),
                             old_text: Some("old".into()),
                             new_text: "RAW_PROTECTED_SECRET_DIFF".into(),
@@ -1222,7 +1222,7 @@ async fn carried_over_exec_tool_result_publishes_and_persists_output() {
                             total_deletions: None,
                         }),
                         preview_paths: Vec::new(),
-                        image_payloads: vec![zeron_proto::ToolResultImage {
+                        image_payloads: vec![zeren_proto::ToolResultImage {
                             name: "secret-screenshot.png".into(),
                             data_base64: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=".into(),
                         }],
@@ -1311,14 +1311,14 @@ async fn carried_over_exec_tool_result_publishes_and_persists_output() {
         .iter()
         .find(|e| {
             e.parts.iter().any(|p| {
-                matches!(p, zeron_doc::MessagePart::Text { text, .. } if text.contains("OPENING_EXEC"))
+                matches!(p, zeren_doc::MessagePart::Text { text, .. } if text.contains("OPENING_EXEC"))
             })
         })
         .expect("opening assistant segment persisted");
     assert!(
         opening_seg.parts.iter().any(|p| matches!(
             p,
-            zeron_doc::MessagePart::Tool {
+            zeren_doc::MessagePart::Tool {
                 id,
                 resolved: true,
                 output: Some(out),
@@ -1529,7 +1529,7 @@ async fn background_tool_results_route_after_replacement_prompt_done() {
                         e.parts.iter().any(|p| {
                             matches!(
                                 p,
-                                zeron_doc::MessagePart::Tool {
+                                zeren_doc::MessagePart::Tool {
                                     id,
                                     resolved: true,
                                     output: Some(out),
@@ -1566,7 +1566,7 @@ async fn background_tool_results_route_after_replacement_prompt_done() {
             .iter()
             .find(|e| {
                 e.parts.iter().any(|p| {
-                    matches!(p, zeron_doc::MessagePart::Text { text, .. } if text.contains(needle))
+                    matches!(p, zeren_doc::MessagePart::Text { text, .. } if text.contains(needle))
                 })
             })
             .unwrap_or_else(|| panic!("segment {needle} missing: {entries:?}"))
@@ -1578,7 +1578,7 @@ async fn background_tool_results_route_after_replacement_prompt_done() {
     assert!(
         seg_a.parts.iter().any(|p| matches!(
             p,
-            zeron_doc::MessagePart::Tool { id, resolved: true, output: Some(out), .. }
+            zeren_doc::MessagePart::Tool { id, resolved: true, output: Some(out), .. }
                 if id == "bg-a" && out == "BG_A_OUTPUT"
         )),
         "bg-a must resolve in segment A: {seg_a:?}"
@@ -1586,7 +1586,7 @@ async fn background_tool_results_route_after_replacement_prompt_done() {
     assert!(
         seg_b.parts.iter().any(|p| matches!(
             p,
-            zeron_doc::MessagePart::Tool { id, resolved: true, output: Some(out), .. }
+            zeren_doc::MessagePart::Tool { id, resolved: true, output: Some(out), .. }
                 if id == "bg-b" && out == "BG_B_OUTPUT"
         )),
         "bg-b must resolve in segment B: {seg_b:?}"
@@ -1594,7 +1594,7 @@ async fn background_tool_results_route_after_replacement_prompt_done() {
     assert!(
         !seg_c.parts.iter().any(|p| matches!(
             p,
-            zeron_doc::MessagePart::Tool { id, .. } if id == "bg-a" || id == "bg-b"
+            zeren_doc::MessagePart::Tool { id, .. } if id == "bg-a" || id == "bg-b"
         )),
         "neither background tool may duplicate into segment C: {seg_c:?}"
     );
@@ -1750,7 +1750,7 @@ async fn steer_racing_teardown_never_loses_or_duplicates_message() {
 async fn stop_turn_never_cancels_preserved_post_stop_turn_input_request() {
     struct GenScopedInputAgent {
         q1_cancelled: Arc<std::sync::atomic::AtomicBool>,
-        q2_answer: Arc<Mutex<Option<Vec<zeron_proto::UserInputAnswer>>>>,
+        q2_answer: Arc<Mutex<Option<Vec<zeren_proto::UserInputAnswer>>>>,
         q1_registered: Arc<tokio::sync::Notify>,
         stop_seen: Arc<tokio::sync::Notify>,
         release_done1: Arc<tokio::sync::Notify>,
@@ -1807,7 +1807,7 @@ async fn stop_turn_never_cancels_preserved_post_stop_turn_input_request() {
                     }))
                     .await;
                 // Turn 1 (gen 1) opens input question Q1.
-                let q1_rx = (controls.request_input)(vec![zeron_proto::UserInputQuestion {
+                let q1_rx = (controls.request_input)(vec![zeren_proto::UserInputQuestion {
                     id: "q1".into(),
                     header: "Q1".into(),
                     question: "Confirm turn 1?".into(),
@@ -1843,7 +1843,7 @@ async fn stop_turn_never_cancels_preserved_post_stop_turn_input_request() {
                         next_assistant_message_id: Some("seg-2".into()),
                     }))
                     .await;
-                let q2_rx = (controls.request_input)(vec![zeron_proto::UserInputQuestion {
+                let q2_rx = (controls.request_input)(vec![zeren_proto::UserInputQuestion {
                     id: "q2".into(),
                     header: "Q2".into(),
                     question: "Confirm turn 2?".into(),
@@ -1947,7 +1947,7 @@ async fn stop_turn_never_cancels_preserved_post_stop_turn_input_request() {
             .respond_input(
                 CHAT,
                 &q2_request_id,
-                vec![zeron_proto::UserInputAnswer {
+                vec![zeren_proto::UserInputAnswer {
                     question_id: "q2".into(),
                     labels: vec!["yes-turn-2".into()],
                 }],

@@ -87,7 +87,7 @@ jobs:
           for platform in linux-x86_64.tar.gz linux-aarch64.tar.gz \
               macos-arm64.dmg macos-arm64-app.tar.gz \
               windows-x86_64.zip windows-x86_64-setup.exe; do
-            test -f "dist/zeron-$VERSION-$platform" \
+            test -f "dist/zeren-$VERSION-$platform" \
               || { echo "missing artifact for $VERSION: $platform"; exit 1; }
           done
           manifest=$(jq -n --arg version "$VERSION" --arg engine "$ENGINE" \
@@ -102,7 +102,7 @@ jobs:
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         id: draft
         with:
-          name: Zeron ${{ needs.version.outputs.version }}
+          name: Zeren ${{ needs.version.outputs.version }}
           prerelease: true
           draft: true
           make_latest: "false"
@@ -111,10 +111,10 @@ jobs:
             dist/*
             beta-manifest.json
           body: |
-            Zeron ${{ needs.version.outputs.version }}, a beta of the next Zeron app.
+            Zeren ${{ needs.version.outputs.version }}, a beta of the next Zeren app.
 
-            - It replaces Zeron and keeps your Zeron: the same data, account and device.
-            - Once installed, it updates from the beta channel. To go back, turn off **Get beta updates** in Settings → About & updates; Zeron then installs the latest stable release.
+            - It replaces Zeren and keeps your Zeren: the same data, account and device.
+            - Once installed, it updates from the beta channel. To go back, turn off **Get beta updates** in Settings → About & updates; Zeren then installs the latest stable release.
             - macOS 13 or later on Apple silicon; Linux x86_64 and aarch64 (run `install.sh` from the tarball); Windows x86_64 (the installer or the zip).
       - name: publish the draft (a prerelease, never the latest)
         env:

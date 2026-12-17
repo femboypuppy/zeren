@@ -5,7 +5,7 @@ local locale = require("@self/locale")
 export type Props = { since: number | () -> number, seed: number?, sending: (() -> boolean)? }
 
 local WORDS = {
-	"ds.working.words.zeroning",
+	"ds.working.words.zerening",
 	"ds.working.words.thinking",
 	"ds.working.words.pondering",
 	"ds.working.words.scheming",

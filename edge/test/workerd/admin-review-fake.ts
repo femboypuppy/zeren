@@ -54,7 +54,7 @@ export const createAdminReviewFake = () => {
     draft: false,
     merged: false,
     merged_at: null,
-    html_url: "https://github.com/zeronsh/zeron/pull/42",
+    html_url: "https://github.com/femboypuppy/zeren/pull/42",
     user: { login: "alice", avatar_url: "https://avatars.githubusercontent.com/u/42?v=4" },
     base: { ref: "main", sha: "base111111111111111111111111111111111111" },
     head: { ref: "feat/oauth-hardening", sha: "head222222222222222222222222222222222222" },
@@ -78,7 +78,7 @@ export const createAdminReviewFake = () => {
     draft: false,
     merged: true,
     merged_at: "2026-11-30T12:00:00Z",
-    html_url: "https://github.com/zeronsh/zeron/pull/41",
+    html_url: "https://github.com/femboypuppy/zeren/pull/41",
     user: { login: "bob", avatar_url: "https://avatars.githubusercontent.com/u/41?v=4" },
     base: { ref: "main", sha: "base000000000000000000000000000000000000" },
     head: { ref: "docs/badge", sha: "head000000000000000000000000000000000000" },
@@ -134,7 +134,7 @@ export const createAdminReviewFake = () => {
     draft: false,
     merged: false,
     merged_at: null,
-    html_url: "https://github.com/zeronsh/zeron/pull/76",
+    html_url: "https://github.com/femboypuppy/zeren/pull/76",
     user: { login: "alice", avatar_url: "https://avatars.githubusercontent.com/u/42?v=4" },
     base: { ref: "main", sha: "base760000000000000000000000000000000000" },
     head: { ref: "wip/engine-wake", sha: "0a47ca2e404548ffda9a7a4e88ff1f8c477333a2" },
@@ -255,7 +255,7 @@ export const createAdminReviewFake = () => {
       draft: false,
       merged: false,
       merged_at: null,
-      html_url: "https://github.com/zeronsh/zeron/pull/74",
+      html_url: "https://github.com/femboypuppy/zeren/pull/74",
       user: { login: "alice", avatar_url: "https://avatars.githubusercontent.com/u/42?v=4" },
       base: { ref: "main", sha: baseSha },
       head: { ref: "wip/s1a-text-content", sha: headSha },
@@ -700,7 +700,7 @@ export const createAdminReviewFake = () => {
       const id = nextReviewId++;
       const created = {
         id,
-        html_url: `https://github.com/zeronsh/zeron/pull/${prNum}#pullrequestreview-${id}`,
+        html_url: `https://github.com/femboypuppy/zeren/pull/${prNum}#pullrequestreview-${id}`,
         state: b.event ?? "COMMENTED",
         body: b.body ?? "",
         commit_id: b.commit_id ?? "",
@@ -730,7 +730,7 @@ export const createAdminReviewFake = () => {
         }
         const dummy = Array.from({ length: 100 }, (_, i) => ({
           id: 100_000 + page * 1000 + i,
-          html_url: `https://github.com/zeronsh/zeron/pull/42#pullrequestreview-${100_000 + page * 1000 + i}`,
+          html_url: `https://github.com/femboypuppy/zeren/pull/42#pullrequestreview-${100_000 + page * 1000 + i}`,
           state: "COMMENTED",
           body: `historical review page=${page} idx=${i}`,
           submitted_at: "2026-12-01T00:00:00Z",
@@ -812,7 +812,7 @@ export const createAdminReviewFake = () => {
             name: "edge-typecheck",
             status: "completed",
             conclusion: "success",
-            html_url: "https://github.com/zeronsh/zeron/runs/1",
+            html_url: "https://github.com/femboypuppy/zeren/runs/1",
             output: { title: "Typecheck passed", summary: "0 errors" }
           }
         ]
@@ -833,7 +833,7 @@ export const createAdminReviewFake = () => {
       const login = user?.login ?? "zeronsh[bot]";
       const created = {
         id: nextCommentId++,
-        html_url: `https://github.com/zeronsh/zeron/pull/42#issuecomment-${nextCommentId}`,
+        html_url: `https://github.com/femboypuppy/zeren/pull/42#issuecomment-${nextCommentId}`,
         body: b.body ?? "",
         user: { login, avatar_url: user?.avatar ?? "https://avatars.githubusercontent.com/u/101?v=4" },
         created_at: new Date().toISOString(),
@@ -849,7 +849,7 @@ export const createAdminReviewFake = () => {
       const login = user?.login ?? "zeronsh[bot]";
       const created = {
         id: nextCommentId++,
-        html_url: `https://github.com/zeronsh/zeron/pull/42#discussion_r${nextCommentId}`,
+        html_url: `https://github.com/femboypuppy/zeren/pull/42#discussion_r${nextCommentId}`,
         path: b.path ?? "edge/src/auth.ts",
         line: b.line ?? 14,
         side: b.side ?? "RIGHT",
@@ -883,7 +883,7 @@ export const createAdminReviewFake = () => {
       const id = nextReviewId++;
       const created = {
         id,
-        html_url: `https://github.com/zeronsh/zeron/pull/42#pullrequestreview-${id}`,
+        html_url: `https://github.com/femboypuppy/zeren/pull/42#pullrequestreview-${id}`,
         state: b.event ?? "COMMENTED",
         body: b.body ?? "",
         commit_id: b.commit_id ?? "",
@@ -1193,7 +1193,7 @@ export const createAdminReviewFake = () => {
                 call_id: "call_bench_vm_1",
                 name: "run_in_boat_vm",
                 arguments: JSON.stringify({
-                  command: "python3 tools/bench.py --compare refs/zeron/base refs/zeron/head",
+                  command: "python3 tools/bench.py --compare refs/zeren/base refs/zeren/head",
                   reason: "Re-run textContent A/B benchmark in Boat.dev VM to verify claimed 69 to 4.7 µs speedup"
                 })
               }
@@ -1214,7 +1214,7 @@ export const createAdminReviewFake = () => {
                     findings: [],
                     benchmarkVerification: {
                       status: "verified",
-                      command: "python3 tools/bench.py --compare refs/zeron/base refs/zeron/head",
+                      command: "python3 tools/bench.py --compare refs/zeren/base refs/zeren/head",
                       summary: "A/B Boat VM run measured 14.0x speedup and 2 -> 0 allocs/frame, matching PR claims."
                     }
                   })

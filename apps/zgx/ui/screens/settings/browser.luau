@@ -23,7 +23,7 @@ local function row(key: string, props: any): Node
 end
 
 local SELECT_W = 168
-local SNUG = (ui.theme.get("zeron.space.snug") :: number?) or 8
+local SNUG = (ui.theme.get("zeren.space.snug") :: number?) or 8
 
 local custom_text = ui.state("settings_browser_custom_text", data.custom_engine:peek())
 

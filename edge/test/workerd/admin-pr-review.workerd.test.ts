@@ -224,7 +224,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     );
     expect(trivial.tier).toBe("low");
 
-    const manifest = parseIntentManifest("<!-- zeron-intent\n- Verify tokens with constant-time compare\n-->\nDetails");
+    const manifest = parseIntentManifest("<!-- zeren-intent\n- Verify tokens with constant-time compare\n-->\nDetails");
     expect(manifest?.claims).toContain("Verify tokens with constant-time compare");
 
     const trimmed = trimDiffForPrompt(
@@ -370,10 +370,10 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     expect(md).toContain("Small naming nit");
   });
 
-  it("manages admin settings, Zeron Bot repos, encrypted ChatGPT credentials, and personal GitHub connection", async () => {
+  it("manages admin settings, Zeren Bot repos, encrypted ChatGPT credentials, and personal GitHub connection", async () => {
     const customEnv = makeEnv();
 
-    // 1. Default settings + Zeron Bot repos
+    // 1. Default settings + Zeren Bot repos
     const getSettings = await callAdmin(
       "https://admin.zeron.sh/api/settings",
       { headers: authHeaders() },
@@ -454,9 +454,9 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     );
     expect(connRes.status).toBe(200);
     const connBody = (await connRes.json()) as {
-      zeronBot: { installations: { target: string; repos: { fullName: string }[] }[] };
+      zerenBot: { installations: { target: string; repos: { fullName: string }[] }[] };
     };
-    expect(connBody.zeronBot.installations.map((i) => i.target)).toEqual(["zeronsh"]);
+    expect(connBody.zerenBot.installations.map((i) => i.target)).toEqual(["zeronsh"]);
 
     // 2. ChatGPT OAuth PKCE start + API key save + encryption at rest + live test ping
     const oauthStart = await callAdmin(
@@ -527,7 +527,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     expect(patBody.connection.login).toBe("alice-gh");
   });
 
-  it("syncs PRs via Zeron Bot, posts comments & reviews as the connected admin, runs PrReviewer DO with Boat.dev VM + teardown, and exposes all MCP tools", async () => {
+  it("syncs PRs via Zeren Bot, posts comments & reviews as the connected admin, runs PrReviewer DO with Boat.dev VM + teardown, and exposes all MCP tools", async () => {
     const customEnv = makeEnv();
 
     // Connect OpenAI key (for PrReviewer DO LLM calls) & personal GitHub PAT (for commenting as @alice-gh)
@@ -550,7 +550,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
       customEnv
     );
 
-    // 1. Sync PRs via Zeron Bot
+    // 1. Sync PRs via Zeren Bot
     const syncRes = await callAdmin(
       "https://admin.zeron.sh/api/prs/sync",
       {
@@ -926,7 +926,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     const boatAfter = (await (await fetch("https://boat.test/__state")).json()) as {
       sandboxes: { id: string; env?: Record<string, string> }[];
     };
-    expect(boatAfter.sandboxes.filter((s) => s.env?.ZERON_REVIEW_ID === reviewId)).toHaveLength(0);
+    expect(boatAfter.sandboxes.filter((s) => s.env?.ZEREN_REVIEW_ID === reviewId)).toHaveLength(0);
   });
 
   it("extracts Responses API usage and calculates Codex model costs accurately", () => {
@@ -1391,7 +1391,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     const createdVm = await boatClient.create({
       machine: "default",
       ttlSeconds: 900,
-      env: { ZERON_REVIEW_ID: "rev_retry_cap" }
+      env: { ZEREN_REVIEW_ID: "rev_retry_cap" }
     });
     const orphanVmId = createdVm.sandboxId;
 
@@ -1885,7 +1885,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
         "https://avatars.githubusercontent.com/u/1?v=4",
         120,
         20,
-        "https://github.com/zeronsh/zeron/pull/101",
+        "https://github.com/femboypuppy/zeren/pull/101",
         "rev-a1",
         5.0,
         "A+",
@@ -1911,7 +1911,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
         "https://avatars.githubusercontent.com/u/1?v=4",
         60,
         15,
-        "https://github.com/zeronsh/zeron/pull/102",
+        "https://github.com/femboypuppy/zeren/pull/102",
         "rev-a2",
         4.2,
         "A-",
@@ -1957,7 +1957,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
         "https://avatars.githubusercontent.com/u/2?v=4",
         200,
         80,
-        "https://github.com/zeronsh/zeron/pull/104",
+        "https://github.com/femboypuppy/zeren/pull/104",
         "rev-b1",
         2.5,
         "C",
@@ -1983,7 +1983,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
         null,
         2,
         2,
-        "https://github.com/zeronsh/zeron/pull/105",
+        "https://github.com/femboypuppy/zeren/pull/105",
         now - 1 * day,
         now - 1 * day,
         now
@@ -2169,7 +2169,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     const siwcUrl = new URL(siwcStart.authorizeUrl);
     expect(siwcUrl.origin + siwcUrl.pathname).toBe("https://auth.openai.com/api/accounts/authorize");
     expect(siwcUrl.searchParams.get("client_id")).toBe("dynamic_agent_client");
-    expect(siwcUrl.searchParams.get("agent_name_hint")).toBe("Zeron Admin");
+    expect(siwcUrl.searchParams.get("agent_name_hint")).toBe("Zeren Admin");
     expect(siwcUrl.searchParams.get("ext_agent_host_id")).toMatch(/^urn:uuid:/);
     expect(siwcUrl.searchParams.get("scope")).toContain("chatgpt.tokens.use.direct");
     expect(siwcUrl.searchParams.get("resource")).toBe("https://api.openai.com/v1");
@@ -3020,11 +3020,11 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
       sandboxes: { id: string; deleted: boolean; env: Record<string, string> }[];
       calls: { method: string; path: string; sandboxId?: string; body?: { command?: string } }[];
     };
-    const reviewSandboxes = boatState.sandboxes.filter((s) => s.env?.ZERON_REVIEW_ID === started.id);
+    const reviewSandboxes = boatState.sandboxes.filter((s) => s.env?.ZEREN_REVIEW_ID === started.id);
     expect(reviewSandboxes).toHaveLength(2);
 
-    const prExecVm = reviewSandboxes.find((s) => s.env?.ZERON_SANDBOX_ROLE === "pr_exec");
-    const egressVm = reviewSandboxes.find((s) => s.env?.ZERON_SANDBOX_ROLE === "model_egress");
+    const prExecVm = reviewSandboxes.find((s) => s.env?.ZEREN_SANDBOX_ROLE === "pr_exec");
+    const egressVm = reviewSandboxes.find((s) => s.env?.ZEREN_SANDBOX_ROLE === "model_egress");
     expect(prExecVm).toBeTruthy();
     expect(egressVm).toBeTruthy();
     expect(prExecVm!.id).not.toBe(egressVm!.id);
@@ -3556,7 +3556,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     await env.ERRORS_DB.prepare(
       `INSERT INTO admin_pull_requests
          (repo, pr_number, title, state, draft, author_login, head_ref, head_sha, base_ref, base_sha, additions, deletions, changed_files, html_url, latest_review_id, latest_score, latest_grade, open_p0_count, open_p1_count, open_p2_count, created_at, updated_at, synced_at)
-       VALUES ('zeronsh/zeron', 42, 'PR 42', 'open', 0, 'alice', 'feat/x', 'head_B', 'main', 'base1', 10, 2, 2, 'https://github.com/zeronsh/zeron/pull/42', 'rev_newer_B', 3, 'C+', 0, 1, 0, ?, ?, ?)
+       VALUES ('zeronsh/zeron', 42, 'PR 42', 'open', 0, 'alice', 'feat/x', 'head_B', 'main', 'base1', 10, 2, 2, 'https://github.com/femboypuppy/zeren/pull/42', 'rev_newer_B', 3, 'C+', 0, 1, 0, ?, ?, ?)
        ON CONFLICT(repo, pr_number) DO UPDATE SET head_sha = 'head_B', latest_review_id = 'rev_newer_B', latest_score = 3, latest_grade = 'C+', open_p1_count = 1`
     )
       .bind(now, now, now)
@@ -3666,7 +3666,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
       method: "POST",
       headers: { authorization: "Bearer ghs_test_bot", "content-type": "application/json" },
       body: JSON.stringify({
-        body: `Existing review body\n<!-- zeron-review-id:${reconcileId} -->`,
+        body: `Existing review body\n<!-- zeren-review-id:${reconcileId} -->`,
         event: "COMMENT",
         commit_id: "head222222222222222222222222222222222222"
       })
@@ -4108,7 +4108,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     const now = Date.now();
 
     // [f_1] Never fall back to another admin's personal GitHub token for automated writes (`permissions: "write"`),
-    // while keeping read-only fallback on verified external repos without Zeron Bot installed.
+    // while keeping read-only fallback on verified external repos without Zeren Bot installed.
     const savePat = await callAdmin(
       "https://admin.zeron.sh/api/connections/github/pat",
       {
@@ -4137,7 +4137,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     const writeTok = await getBotTokenForRepo(customEnv, { repo: "alice-gh/no-bot-app", permissions: "write" });
     expect(writeTok.ok).toBe(false);
     if (!writeTok.ok) {
-      expect(writeTok.error).toContain("Zeron Bot GitHub App");
+      expect(writeTok.error).toContain("Zeren Bot GitHub App");
     }
 
     // [f_9] Reject dot segments, percent-encoded traversal, backslashes, and query/fragment injection
@@ -4240,7 +4240,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
       "ghs_bot_write_token",
       "zeronsh/zeron",
       42,
-      "<!-- zeron-review-id:rev_beyond_page_10 -->"
+      "<!-- zeren-review-id:rev_beyond_page_10 -->"
     );
     expect(cappedRes.ok).toBe(true);
     if (cappedRes.ok) {
@@ -4530,7 +4530,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     await env.ERRORS_DB.prepare(
       `INSERT INTO admin_pull_requests
          (repo, pr_number, title, state, draft, author_login, head_ref, head_sha, base_ref, base_sha, additions, deletions, changed_files, html_url, latest_review_id, latest_score, latest_grade, open_p0_count, open_p1_count, open_p2_count, created_at, updated_at, synced_at)
-       VALUES ('zeronsh/zeron', 42, 'PR 42', 'open', 0, 'alice', 'feat/x', 'head_same_H', 'main', 'base_new_Y', 10, 2, 2, 'https://github.com/zeronsh/zeron/pull/42', 'rev_base_Y', 3, 'C+', 0, 1, 0, ?, ?, ?)
+       VALUES ('zeronsh/zeron', 42, 'PR 42', 'open', 0, 'alice', 'feat/x', 'head_same_H', 'main', 'base_new_Y', 10, 2, 2, 'https://github.com/femboypuppy/zeren/pull/42', 'rev_base_Y', 3, 'C+', 0, 1, 0, ?, ?, ?)
        ON CONFLICT(repo, pr_number) DO UPDATE SET head_sha = 'head_same_H', base_sha = 'base_new_Y', latest_review_id = 'rev_base_Y', latest_score = 3, latest_grade = 'C+', open_p1_count = 1`
     )
       .bind(now, now, now)
@@ -4761,7 +4761,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
       env.ERRORS_DB.prepare(
         `INSERT INTO admin_pull_requests
            (repo, pr_number, title, state, draft, author_login, head_ref, head_sha, base_ref, base_sha, additions, deletions, changed_files, html_url, created_at, updated_at, synced_at)
-         VALUES ('zeronsh/zeron', 74, 'PR 74', 'open', 0, 'alice', 'wip/s1a', 'a029e9fd22222222222222222222222222222222', 'main', 'base74rebased000000000000000000000000000', 6, 2, 2, 'https://github.com/zeronsh/zeron/pull/74', ?, ?, ?)
+         VALUES ('zeronsh/zeron', 74, 'PR 74', 'open', 0, 'alice', 'wip/s1a', 'a029e9fd22222222222222222222222222222222', 'main', 'base74rebased000000000000000000000000000', 6, 2, 2, 'https://github.com/femboypuppy/zeren/pull/74', ?, ?, ?)
          ON CONFLICT(repo, pr_number) DO UPDATE SET head_sha = 'a029e9fd22222222222222222222222222222222', base_sha = 'base74rebased000000000000000000000000000'`
       ).bind(now, now, now),
       env.ERRORS_DB.prepare(
@@ -4841,7 +4841,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     await env.ERRORS_DB.prepare(
       `INSERT INTO admin_pull_requests
          (repo, pr_number, title, state, draft, author_login, head_ref, head_sha, base_ref, base_sha, additions, deletions, changed_files, html_url, latest_review_id, latest_score, latest_grade, open_p0_count, open_p1_count, open_p2_count, total_review_tokens, total_review_cost_usd, review_count, created_at, updated_at, synced_at)
-       VALUES ('zeronsh/zeron', 42, 'PR 42', 'open', 0, 'alice', 'feat/x', 'old_reviewed_head_0000000000000000000000', 'main', 'base111111111111111111111111111111111111', 10, 2, 2, 'https://github.com/zeronsh/zeron/pull/42', 'rev_old_A', 5, 'A+', 0, 1, 2, 12345, 0.42, 3, ?, ?, ?)
+       VALUES ('zeronsh/zeron', 42, 'PR 42', 'open', 0, 'alice', 'feat/x', 'old_reviewed_head_0000000000000000000000', 'main', 'base111111111111111111111111111111111111', 10, 2, 2, 'https://github.com/femboypuppy/zeren/pull/42', 'rev_old_A', 5, 'A+', 0, 1, 2, 12345, 0.42, 3, ?, ?, ?)
        ON CONFLICT(repo, pr_number) DO UPDATE SET
          head_sha = 'old_reviewed_head_0000000000000000000000',
          base_sha = 'base111111111111111111111111111111111111',
@@ -5011,7 +5011,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
       env.ERRORS_DB.prepare(
         `INSERT INTO admin_pull_requests
            (repo, pr_number, title, state, draft, author_login, head_ref, head_sha, base_ref, base_sha, additions, deletions, changed_files, html_url, latest_review_id, latest_score, latest_grade, created_at, updated_at, synced_at)
-         VALUES ('zeronsh/zeron', 74, 'PR 74', 'open', 0, 'alice', 'wip/s1a', 'newer_synced_head_CCCCCCCCCCCCCCCCCCCCCC', 'main', 'base74rebased000000000000000000000000000', 6, 2, 2, 'https://github.com/zeronsh/zeron/pull/74', 'rev_newer_C_snap', 2, 'D', ?, ?, ?)
+         VALUES ('zeronsh/zeron', 74, 'PR 74', 'open', 0, 'alice', 'wip/s1a', 'newer_synced_head_CCCCCCCCCCCCCCCCCCCCCC', 'main', 'base74rebased000000000000000000000000000', 6, 2, 2, 'https://github.com/femboypuppy/zeren/pull/74', 'rev_newer_C_snap', 2, 'D', ?, ?, ?)
          ON CONFLICT(repo, pr_number) DO UPDATE SET
            head_sha = 'newer_synced_head_CCCCCCCCCCCCCCCCCCCCCC',
            base_sha = 'base74rebased000000000000000000000000000',
@@ -5362,7 +5362,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     await env.ERRORS_DB.prepare(
       `INSERT INTO admin_pull_requests
          (repo, pr_number, title, state, draft, author_login, head_ref, head_sha, base_ref, base_sha, additions, deletions, changed_files, html_url, latest_review_id, latest_score, latest_grade, created_at, updated_at, synced_at)
-       VALUES ('zeronsh/zeron', 42, 'PR 42 New', 'open', 0, 'alice', 'feat/x', 'head_newer_B_222222222222222222222222222', 'main', 'base111111111111111111111111111111111111', 10, 2, 2, 'https://github.com/zeronsh/zeron/pull/42', 'rev_newer_B_keep', 5, 'A+', ?, ?, 2000)
+       VALUES ('zeronsh/zeron', 42, 'PR 42 New', 'open', 0, 'alice', 'feat/x', 'head_newer_B_222222222222222222222222222', 'main', 'base111111111111111111111111111111111111', 10, 2, 2, 'https://github.com/femboypuppy/zeren/pull/42', 'rev_newer_B_keep', 5, 'A+', ?, ?, 2000)
        ON CONFLICT(repo, pr_number) DO UPDATE SET
          head_sha = 'head_newer_B_222222222222222222222222222',
          base_sha = 'base111111111111111111111111111111111111',
@@ -5394,7 +5394,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
         deletions: 2,
         changedFiles: 2,
         labels: [],
-        htmlUrl: "https://github.com/zeronsh/zeron/pull/42",
+        htmlUrl: "https://github.com/femboypuppy/zeren/pull/42",
         createdAt: now,
         updatedAt: now
       },
@@ -5465,7 +5465,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     await env.ERRORS_DB.prepare(
       `INSERT OR REPLACE INTO admin_pr_comments
          (id, repo, pr_number, github_comment_id, kind, author_login, author_avatar, body, path, line, review_state, html_url, posted_via_admin, created_at, updated_at)
-       VALUES ('gh_issue_99999', 'zeronsh/zeron', 42, 99999, 'issue', 'alice', NULL, 'Deleted sensitive comment', NULL, NULL, NULL, 'https://github.com/zeronsh/zeron/pull/42#issuecomment-99999', 0, ?, ?)`
+       VALUES ('gh_issue_99999', 'zeronsh/zeron', 42, 99999, 'issue', 'alice', NULL, 'Deleted sensitive comment', NULL, NULL, NULL, 'https://github.com/femboypuppy/zeren/pull/42#issuecomment-99999', 0, ?, ?)`
     )
       .bind(now, now)
       .run();
@@ -5784,7 +5784,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
         deletions: 2,
         changedFiles: 2,
         labels: [],
-        htmlUrl: "https://github.com/zeronsh/zeron/pull/74",
+        htmlUrl: "https://github.com/femboypuppy/zeren/pull/74",
         createdAt: now - 10_000,
         updatedAt: now - 10_000
       },
@@ -5853,7 +5853,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     // [f_12] findGitHubPullReviewByMarker MUST reject contributor-authored reviews and PENDING reviews even
     // when they contain our marker, and only accept verified bot-authored submitted reviews on the exact commit!
     await fetch("https://api.github.com/__reset", { method: "POST" });
-    const spoofMarker = "<!-- zeron-review-id:rev_spoof_check -->";
+    const spoofMarker = "<!-- zeren-review-id:rev_spoof_check -->";
     // 1. Contributor @alice posts a review embedding our marker on the right commit
     await fetch("https://api.github.com/repos/zeronsh/zeron/pulls/42/reviews", {
       method: "POST",
@@ -5931,7 +5931,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
     await env.ERRORS_DB.prepare(
       `INSERT OR REPLACE INTO admin_pr_comments
          (id, repo, pr_number, github_comment_id, kind, author_login, author_avatar, body, html_url, posted_via_admin, created_at, updated_at)
-       VALUES ('gh_issue_999001', 'zeronsh/zeron', 42, 999001, 'issue', 'alice', NULL, 'Newer synced comment', 'https://github.com/zeronsh/zeron/pull/42#issuecomment-999001', 0, ?, ?)`
+       VALUES ('gh_issue_999001', 'zeronsh/zeron', 42, 999001, 'issue', 'alice', NULL, 'Newer synced comment', 'https://github.com/femboypuppy/zeren/pull/42#issuecomment-999001', 0, ?, ?)`
     )
       .bind(now + 201, now + 201)
       .run();
@@ -6587,7 +6587,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
                 .bind(
                   capturedCommentId,
                   ghNumId,
-                  `https://github.com/zeronsh/zeron/pull/42#pullrequestreview-${ghNumId}`,
+                  `https://github.com/femboypuppy/zeren/pull/42#pullrequestreview-${ghNumId}`,
                   now + 35,
                   now + 39
                 )
@@ -7088,7 +7088,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
         .prepare(
           `INSERT INTO admin_pull_requests
              (repo, pr_number, title, state, draft, author_login, head_ref, head_sha, base_ref, base_sha, additions, deletions, changed_files, html_url, created_at, updated_at, synced_at)
-           VALUES ('zeronsh/zeron', 42, 'Old title', 'open', 0, 'alice', 'feat/old', 'old0000000000000000000000000000000000000', 'main', 'base111111111111111111111111111111111111', 1, 0, 1, 'https://github.com/zeronsh/zeron/pull/42', ?, ?, ?)`
+           VALUES ('zeronsh/zeron', 42, 'Old title', 'open', 0, 'alice', 'feat/old', 'old0000000000000000000000000000000000000', 'main', 'base111111111111111111111111111111111111', 1, 0, 1, 'https://github.com/femboypuppy/zeren/pull/42', ?, ?, ?)`
         )
         .bind(now - 5000, now - 5000, now - 1000)
     ]);
@@ -7560,7 +7560,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
       .prepare(
         `INSERT INTO admin_pr_comments
            (id, repo, pr_number, github_comment_id, kind, author_login, author_avatar, body, html_url, posted_via_admin, created_at, updated_at)
-         VALUES ('gh_issue_deleted_stale', 'zeronsh/zeron', 42, 888001, 'issue', 'alice', NULL, 'Deleted upstream', 'https://github.com/zeronsh/zeron/pull/42#issuecomment-888001', 0, ?, ?)`
+         VALUES ('gh_issue_deleted_stale', 'zeronsh/zeron', 42, 888001, 'issue', 'alice', NULL, 'Deleted upstream', 'https://github.com/femboypuppy/zeren/pull/42#issuecomment-888001', 0, ?, ?)`
       )
       .bind(now - 5000, now - 5000)
       .run();
@@ -7948,7 +7948,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
         .prepare(
           `INSERT INTO admin_pull_requests
              (repo, pr_number, title, state, draft, author_login, head_ref, head_sha, base_ref, base_sha, additions, deletions, changed_files, html_url, created_at, updated_at, synced_at)
-           VALUES ('zeronsh/zeron', 42, 'PR 42', 'open', 0, 'alice', 'feat/auth', 'head222222222222222222222222222222222222', 'main', 'base_new_B2_0000000000000000000000000000', 10, 2, 2, 'https://github.com/zeronsh/zeron/pull/42', ?, ?, ?)
+           VALUES ('zeronsh/zeron', 42, 'PR 42', 'open', 0, 'alice', 'feat/auth', 'head222222222222222222222222222222222222', 'main', 'base_new_B2_0000000000000000000000000000', 10, 2, 2, 'https://github.com/femboypuppy/zeren/pull/42', ?, ?, ?)
            ON CONFLICT(repo, pr_number) DO UPDATE SET head_sha = excluded.head_sha, base_sha = excluded.base_sha`
         )
         .bind(now, now, now),
@@ -8828,7 +8828,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
       .prepare(
         `INSERT INTO admin_pull_requests
            (repo, pr_number, title, state, draft, author_login, head_ref, head_sha, base_ref, base_sha, additions, deletions, changed_files, html_url, created_at, updated_at, synced_at)
-         VALUES ('zeronsh/zeron', 42, 'PR 42 Rev A', 'open', 0, 'alice', 'feat/auth', 'head_rev_A_111111111111111111111111111111', 'main', 'base_rev_A_111111111111111111111111111111', 5, 1, 1, 'https://github.com/zeronsh/zeron/pull/42', ?, ?, ?)
+         VALUES ('zeronsh/zeron', 42, 'PR 42 Rev A', 'open', 0, 'alice', 'feat/auth', 'head_rev_A_111111111111111111111111111111', 'main', 'base_rev_A_111111111111111111111111111111', 5, 1, 1, 'https://github.com/femboypuppy/zeren/pull/42', ?, ?, ?)
          ON CONFLICT(repo, pr_number) DO UPDATE SET head_sha = excluded.head_sha, base_sha = excluded.base_sha`
       )
       .bind(now, now, now)
@@ -9076,7 +9076,7 @@ describe("PR Review Dashboard, Settings, ChatGPT & GitHub Connections, PrReviewe
          repo, pr_number, title, body, state, draft, author_login, author_avatar,
          head_ref, head_sha, base_ref, base_sha, additions, deletions, changed_files,
          labels_json, html_url, created_at, updated_at, synced_at
-       ) VALUES (?, ?, ?, ?, 'open', 0, 'alice', NULL, 'feat/long', 'sha_long_head', 'main', 'sha_long_base', 10, 2, 1, '[]', 'https://github.com/zeronsh/zeron/pull/901', ?, ?, ?)`
+       ) VALUES (?, ?, ?, ?, 'open', 0, 'alice', NULL, 'feat/long', 'sha_long_head', 'main', 'sha_long_base', 10, 2, 1, '[]', 'https://github.com/femboypuppy/zeren/pull/901', ?, ?, ?)`
     )
       .bind("zeronsh/zeron", 901, "Long comment thread PR", "Body", now - 300_000, now, now)
       .run();

@@ -17,7 +17,7 @@ use core_text::font::{CTFont, new_from_CGFont};
 use core_text::framesetter::CTFramesetter;
 use core_text::line::CTLine;
 use core_text::string_attributes::{kCTFontAttributeName, kCTLigatureAttributeName};
-use zeron_text::*;
+use zeren_text::*;
 
 struct CtFonts {
     fonts: Vec<(CTFont, bool)>,
@@ -186,7 +186,7 @@ fn swift_corpus() -> Vec<String> {
         "Inline code spans get chips, links are tappable, and old ideas are struck through when they no longer apply to the plan.",
         "Nested bullet with a very/long/path/that/must/wrap/somewhere/in/the/middle/because/it/is/too/wide.rs and then more words.",
         "See https://example.com/a/very/long/url/that/keeps/going/and/going?query=parameters&more=stuff for the details.",
-        "Run cargo test -p zeron-text --release -- --nocapture, then compare the numbers against the previous baseline run.",
+        "Run cargo test -p zeren-text --release -- --nocapture, then compare the numbers against the previous baseline run.",
         "CJK: 日本語のテキストも正しく折り返されます。中文也可以正确换行，不需要空格。한국어 문장도 줄바꿈이 됩니다.",
         "Emoji sequences 👩‍💻 🧑🏽‍🚀 🇯🇵 1️⃣ never split, even when a line is tight 🚀✨🔥 around them.",
         "Numbers like 3,100 and 1.5×, dates like 2026-09-26, and times like 12:48 stay intact; so do e.g. and i.e. abbreviations.",
@@ -222,8 +222,8 @@ fn broad_corpus() -> Vec<String> {
         "x=1;y=2;z=x+y*3-4/5%6;if(a&&b||!c){return a?b:c;}else{while(i<10)i++;} // terse C-ish code with operators",
         "Run `npm install --save-dev @types/node@^20.11.0 typescript@~5.4.2` then `npx tsc --noEmit --strict` and fix errors.",
         "camelCaseIdentifier snake_case_identifier SCREAMING_CASE_CONSTANT kebab-case-identifier PascalCaseTypeName __dunder__ methods",
-        "Edit /Users/wing/Documents/GitHub/comet-native/crates/text/src/layout.rs and ~/Library/Application Support/Zeron/config.toml today.",
-        "C:\\Program Files\\Zeron\\bin\\zeron.exe --config C:\\Users\\wing\\AppData\\Roaming\\Zeron\\settings.json --verbose",
+        "Edit /Users/wing/Documents/GitHub/comet-native/crates/text/src/layout.rs and ~/Library/Application Support/Zeren/config.toml today.",
+        "C:\\Program Files\\Zeren\\bin\\zeren.exe --config C:\\Users\\wing\\AppData\\Roaming\\Zeren\\settings.json --verbose",
         "Docs at https://developer.apple.com/documentation/coretext/1509588-ctframesettercreateframe?language=objc#discussion and more.",
         "Mail ada@example.net or visit http://www.example.org:8080/path/to/resource.html?a=1&b=two#section-3 for further info.",
         "git@github.com:chenglou/pretext.git, ssh://git@host.example.com:2222/repo.git, and file:///tmp/some%20file.txt are URLs.",

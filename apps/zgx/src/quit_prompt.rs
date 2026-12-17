@@ -88,7 +88,7 @@ pub fn after_quit() {
     let check = match call("QuitCheck", json!({})) {
         Ok(check) => check,
         Err(error) => {
-            eprintln!("zeron-zgx: quit: the engine didn't say what's running ({error}); it keeps running");
+            eprintln!("zeren-zgx: quit: the engine didn't say what's running ({error}); it keeps running");
             return;
         }
     };
@@ -97,7 +97,7 @@ pub fn after_quit() {
         return;
     };
     if let Err(error) = call("AppQuitting", quitting) {
-        eprintln!("zeron-zgx: quit: couldn't tell the engine ({error}); it keeps running");
+        eprintln!("zeren-zgx: quit: couldn't tell the engine ({error}); it keeps running");
     }
 }
 

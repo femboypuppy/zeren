@@ -1,5 +1,5 @@
 use super::*;
-use zeron_proto::{
+use zeren_proto::{
     SidebarSection, SidebarSectionChange, pin_order_key_between, section_insert_index,
     valid_pin_order_key,
 };

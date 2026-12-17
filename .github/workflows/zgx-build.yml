@@ -12,7 +12,7 @@ on:
         type: string
         default: macos linux windows
       windows-feed:
-        description: zeron-update.json's releases_url for Windows installs.
+        description: zeren-update.json's releases_url for Windows installs.
         type: string
         required: true
 
@@ -52,9 +52,9 @@ jobs:
             apps/zgx -> target
       - name: the engine, from this commit
         env:
-          ZERON_ENGINE_VERSION: ${{ inputs.version }}
+          ZEREN_ENGINE_VERSION: ${{ inputs.version }}
           LUAU_CXXFLAGS: -DNDEBUG
-        run: cargo build --release --locked -p zeron --bin zeron-engine
+        run: cargo build --release --locked -p zeren --bin zeren-engine
       - name: import Developer ID certificate
         if: env.MACOS_CERT_P12 != ''
         run: |
@@ -86,22 +86,22 @@ jobs:
       - name: package dmg
         env:
           CARGO_FLAGS: --locked
-        run: ZGX_ENGINE="$GITHUB_WORKSPACE/target/release/zeron-engine" scripts/package-zgx-macos.sh
+        run: ZGX_ENGINE="$GITHUB_WORKSPACE/target/release/zeren-engine" scripts/package-zgx-macos.sh
       - name: inspect the bundle
         run: |
-          app="target/package-zgx/Zeron.app"
+          app="target/package-zgx/Zeren.app"
           plist="$app/Contents/Info.plist"
           plutil -p "$plist"
           test "$(plutil -extract CFBundleIdentifier raw "$plist")" = sh.zeron.app
-          test "$(plutil -extract ZeronVersion raw "$plist")" = "$ZGX_VERSION"
+          test "$(plutil -extract ZerenVersion raw "$plist")" = "$ZGX_VERSION"
           test "$(plutil -extract LSMinimumSystemVersion raw "$plist")" = 13.0
           case "$ZGX_VERSION" in
             *-beta.*) want="${ZGX_VERSION%-beta.*}.${ZGX_VERSION##*-beta.}" ;;
             *) want="$ZGX_VERSION.9999" ;;
           esac
           test "$(plutil -extract CFBundleVersion raw "$plist")" = "$want"
-          test "$("$app/Contents/MacOS/zeron" --version)" = "zeron $ZGX_VERSION"
-          test -x "$app/Contents/MacOS/Zeron Engine"
+          test "$("$app/Contents/MacOS/zeren" --version)" = "zeren $ZGX_VERSION"
+          test -x "$app/Contents/MacOS/Zeren Engine"
           test -f "$app/Contents/Resources/ui/app.luau"
           codesign --verify --deep --strict --verbose=2 "$app"
           codesign -d --entitlements - "$app"
@@ -109,7 +109,7 @@ jobs:
             spctl --assess --type execute --verbose=2 "$app"
             xcrun stapler validate "$app"
           fi
-          test "$(plutil -extract ZeronEngineVersion raw "$plist")" = "$ZGX_VERSION"
+          test "$(plutil -extract ZerenEngineVersion raw "$plist")" = "$ZGX_VERSION"
           du -sh "$app"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -156,33 +156,33 @@ jobs:
             apps/zgx -> target
       - name: the engine, from this commit
         env:
-          ZERON_ENGINE_VERSION: ${{ inputs.version }}
+          ZEREN_ENGINE_VERSION: ${{ inputs.version }}
           LUAU_CXXFLAGS: -DNDEBUG
-        run: cargo build --release --locked -p zeron --bin zeron-engine
+        run: cargo build --release --locked -p zeren --bin zeren-engine
       - name: package
-        run: ZGX_ENGINE="$GITHUB_WORKSPACE/target/release/zeron-engine" scripts/package-linux.sh
+        run: ZGX_ENGINE="$GITHUB_WORKSPACE/target/release/zeren-engine" scripts/package-linux.sh
       - name: inspect and install the tarball
         run: |
           home="$RUNNER_TEMP/home"
           mkdir -p "$RUNNER_TEMP/unpacked" "$home"
-          tar -xzf "target/package/zeron-$ZGX_VERSION-linux-$(uname -m).tar.gz" -C "$RUNNER_TEMP/unpacked"
-          dir="$RUNNER_TEMP/unpacked/zeron-$ZGX_VERSION-linux-$(uname -m)"
-          test "$("$dir/zeron" --version)" = "zeron $ZGX_VERSION"
-          test "$("$dir/zeron-engine" --version)" = "zeron-engine $ZGX_VERSION"
+          tar -xzf "target/package/zeren-$ZGX_VERSION-linux-$(uname -m).tar.gz" -C "$RUNNER_TEMP/unpacked"
+          dir="$RUNNER_TEMP/unpacked/zeren-$ZGX_VERSION-linux-$(uname -m)"
+          test "$("$dir/zeren" --version)" = "zeren $ZGX_VERSION"
+          test "$("$dir/zeren-engine" --version)" = "zeren-engine $ZGX_VERSION"
           test -f "$dir/ui/app.luau"
           test -d "$dir/plugins-builtin"
           test ! -e "$dir/ui/tests"
-          readelf -d "$dir/zeron" | grep NEEDED
-          if readelf -d "$dir/zeron" | grep NEEDED | grep -qvE 'lib(c|m|gcc_s|stdc\+\+|asound|z|xcb|xkbcommon|xkbcommon-x11)\.so|ld-linux'; then
-            echo "zeron needs a library the old app didn't"; exit 1
+          readelf -d "$dir/zeren" | grep NEEDED
+          if readelf -d "$dir/zeren" | grep NEEDED | grep -qvE 'lib(c|m|gcc_s|stdc\+\+|asound|z|xcb|xkbcommon|xkbcommon-x11)\.so|ld-linux'; then
+            echo "zeren needs a library the old app didn't"; exit 1
           fi
           HOME="$home" "$dir/install.sh"
           case "$ZGX_VERSION" in
             *-beta.*) want="beta-$ZGX_VERSION" ;;
             *) want="$ZGX_VERSION" ;;
           esac
-          test "$(basename "$(readlink "$home/.zeron/app/current")")" = "$want"
-          test "$("$home/.zeron/app/current/zeron" --version)" = "zeron $ZGX_VERSION"
+          test "$(basename "$(readlink "$home/.zeren/app/current")")" = "$want"
+          test "$("$home/.zeren/app/current/zeren" --version)" = "zeren $ZGX_VERSION"
           du -sh "$dir"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -212,12 +212,12 @@ jobs:
             apps/zgx -> target
       - name: the engine, from this commit
         env:
-          ZERON_ENGINE_VERSION: ${{ inputs.version }}
+          ZEREN_ENGINE_VERSION: ${{ inputs.version }}
           LUAU_CXXFLAGS: -DNDEBUG
         run: |
-          cargo build --release --locked -p zeron
+          cargo build --release --locked -p zeren
           if ($LASTEXITCODE -ne 0) { throw 'the engine failed to build' }
-          "ZGX_ENGINE=$((Resolve-Path -LiteralPath './target/release/zeron.exe').Path)" >> $env:GITHUB_ENV
+          "ZGX_ENGINE=$((Resolve-Path -LiteralPath './target/release/zeren.exe').Path)" >> $env:GITHUB_ENV
       - name: package installer and portable app
         env:
           FEED: ${{ inputs.windows-feed }}
@@ -227,27 +227,27 @@ jobs:
           FEED: ${{ inputs.windows-feed }}
         run: |
           $dir = Join-Path $env:RUNNER_TEMP 'unpacked'
-          Expand-Archive -LiteralPath "target/package/zeron-$env:ZGX_VERSION-windows-x86_64.zip" -DestinationPath $dir
-          $interface = (& "$dir/zeron.exe" --version | Out-String).Trim()
-          if ($interface -ne "zeron $env:ZGX_VERSION") { throw "the interface says '$interface'" }
+          Expand-Archive -LiteralPath "target/package/zeren-$env:ZGX_VERSION-windows-x86_64.zip" -DestinationPath $dir
+          $interface = (& "$dir/zeren.exe" --version | Out-String).Trim()
+          if ($interface -ne "zeren $env:ZGX_VERSION") { throw "the interface says '$interface'" }
           $beta = $env:ZGX_VERSION -match '-beta\.\d+$'
           $files = "$dir/beta/$env:ZGX_VERSION"
-          $engine = (& "$files/engine/zeron.exe" --version | Out-String).Trim()
-          if ($engine -ne "zeron $env:ZGX_VERSION") { throw "the engine says '$engine'" }
-          foreach ($path in @("$files/ui/app.luau", "$files/plugins-builtin", "$dir/zeron-update.json")) {
+          $engine = (& "$files/engine/zeren.exe" --version | Out-String).Trim()
+          if ($engine -ne "zeren $env:ZGX_VERSION") { throw "the engine says '$engine'" }
+          foreach ($path in @("$files/ui/app.luau", "$files/plugins-builtin", "$dir/zeren-update.json")) {
             if (-not (Test-Path -LiteralPath $path)) { throw "no $path in the package" }
           }
           if (Test-Path -LiteralPath "$files/ui/tests") { throw 'the tests are in the package' }
-          $feed = (Get-Content -Raw "$dir/zeron-update.json" | ConvertFrom-Json).releases_url
+          $feed = (Get-Content -Raw "$dir/zeren-update.json" | ConvertFrom-Json).releases_url
           if ($feed -ne $env:FEED) { throw "the feed is $feed" }
-          $standalone = "target/package/zeron-$env:ZGX_VERSION-windows-x86_64.exe"
+          $standalone = "target/package/zeren-$env:ZGX_VERSION-windows-x86_64.exe"
           if (-not $beta) {
-            if ((Get-FileHash $standalone).Hash -ne (Get-FileHash "$dir/zeron.exe").Hash) { throw 'the standalone .exe is not the zip''s' }
+            if ((Get-FileHash $standalone).Hash -ne (Get-FileHash "$dir/zeren.exe").Hash) { throw 'the standalone .exe is not the zip''s' }
             $alone = Join-Path $env:RUNNER_TEMP 'alone'
             New-Item -ItemType Directory -Force -Path $alone | Out-Null
-            Copy-Item -LiteralPath $standalone -Destination "$alone/zeron.exe"
-            $said = (& "$alone/zeron.exe" --version | Out-String).Trim()
-            if ($said -ne "zeron $env:ZGX_VERSION") { throw "the standalone .exe says '$said'" }
+            Copy-Item -LiteralPath $standalone -Destination "$alone/zeren.exe"
+            $said = (& "$alone/zeren.exe" --version | Out-String).Trim()
+            if ($said -ne "zeren $env:ZGX_VERSION") { throw "the standalone .exe says '$said'" }
           } elseif (Test-Path -LiteralPath $standalone) { throw 'a beta has no standalone .exe' }
           Get-ChildItem target/package -File | Select-Object Name, Length
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

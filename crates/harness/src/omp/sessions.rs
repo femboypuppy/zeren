@@ -59,7 +59,7 @@ impl Store {
     pub fn new(root: Option<PathBuf>, agent: Option<PathBuf>) -> Self {
         let agent = agent_dir(agent);
         Self {
-            root: root.unwrap_or_else(|| agent.join("zeron-sessions")),
+            root: root.unwrap_or_else(|| agent.join("zeren-sessions")),
             agent,
         }
     }

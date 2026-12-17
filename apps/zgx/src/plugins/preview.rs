@@ -169,7 +169,7 @@ impl Drop for Switching {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Lay {
-    ZeronsOwn,
+    ZerensOwn,
     Next,
 }
 
@@ -255,7 +255,7 @@ impl Switch {
         }
         let switching = Switching::on();
         let own_app = self.template && own_app;
-        if own_app && !lay(Lay::ZeronsOwn).await {
+        if own_app && !lay(Lay::ZerensOwn).await {
             return Finished::NotLaid;
         }
         before_reload();
@@ -272,7 +272,7 @@ impl Switch {
         before_reload();
         let finished = match host.reload() {
             Ok(()) if relaid => Finished::Settled,
-            Ok(()) => Finished::Failed { error: "the template's files weren't laid again: Zeron's own loaded".into(), lifted: true },
+            Ok(()) => Finished::Failed { error: "the template's files weren't laid again: Zeren's own loaded".into(), lifted: true },
             Err(error) => Finished::Failed { error, lifted: true },
         };
         owe(finished != Finished::Settled);
@@ -283,8 +283,8 @@ impl Switch {
 pub fn refuse(action: &str) -> Result<(), String> {
     match current() {
         Some(p) if blocked(action) => {
-            eprintln!("zeron-zgx: preview: {action} refused while {} isn't kept", p.id);
-            Err(format!("{} is a preview. Keep it first, or go back to Zeron v3.", p.name))
+            eprintln!("zeren-zgx: preview: {action} refused while {} isn't kept", p.id);
+            Err(format!("{} is a preview. Keep it first, or go back to Zeren v3.", p.name))
         }
         _ => Ok(()),
     }
@@ -307,7 +307,7 @@ pub fn refused(error: &str) -> bool {
 pub fn guard(kind: zgx_script::GuardKind, name: &str) -> Result<(), String> {
     use zgx_script::GuardKind as Kind;
     let Some(p) = current() else { return Ok(()) };
-    let refused = || Err(format!("{}{IS_A_PREVIEW}. Keep it first, or go back to Zeron v3.", p.name));
+    let refused = || Err(format!("{}{IS_A_PREVIEW}. Keep it first, or go back to Zeren v3.", p.name));
     match kind {
         Kind::Clipboard | Kind::Dialog | Kind::File | Kind::Folder | Kind::Notification | Kind::Window => Ok(()),
         Kind::Action | Kind::AsyncAction | Kind::Function => match REFUSED_BY_GUARD.iter().any(|b| name.starts_with(b)) {
@@ -418,7 +418,7 @@ pub fn read_at_launch() {
     let on = held || crashed || safe_path().is_some_and(|p| p.is_file());
     if held || crashed {
         let key = if cfg!(target_os = "macos") { "⌥ held at launch" } else { "Alt held at launch" };
-        eprintln!("zeron-zgx: safe mode ({})", if held { key } else { "the template crashed Zeron twice" });
+        eprintln!("zeren-zgx: safe mode ({})", if held { key } else { "the template crashed Zeren twice" });
         let _ = write_safe(true);
         LAUNCH_REASON.store(if held { 1 } else { 2 }, Ordering::Relaxed);
     }
@@ -456,7 +456,7 @@ fn write_safe(on: bool) -> std::io::Result<()> {
 pub fn enter_safe() {
     SAFE.store(true, Ordering::Relaxed);
     if let Err(error) = write_safe(true) {
-        eprintln!("zeron-zgx: safe mode isn't remembered: {error}");
+        eprintln!("zeren-zgx: safe mode isn't remembered: {error}");
     }
     close_template_terminals();
 }
@@ -482,7 +482,7 @@ fn close_template_terminals() {
                 params["targetDeviceId"] = serde_json::json!(device);
             }
             if let Err(error) = crate::engine::get().call("CloseTerminal", params).await {
-                eprintln!("zeron-zgx: safe mode: a template's terminal didn't close: {error}");
+                eprintln!("zeren-zgx: safe mode: a template's terminal didn't close: {error}");
             }
         });
     }
@@ -533,12 +533,12 @@ fn option_held() -> bool {
     }
     const VK_MENU: i32 = 0x12;
     let down = unsafe { GetAsyncKeyState(VK_MENU) } < 0;
-    down || std::env::var_os("ZERON_SAFE_MODE").is_some()
+    down || std::env::var_os("ZEREN_SAFE_MODE").is_some()
 }
 
 #[cfg(all(unix, not(target_os = "macos")))]
 fn option_held() -> bool {
-    std::env::var_os("ZERON_SAFE_MODE").is_some() || x11_alt_held()
+    std::env::var_os("ZEREN_SAFE_MODE").is_some() || x11_alt_held()
 }
 
 #[cfg(all(unix, not(target_os = "macos")))]
@@ -740,7 +740,7 @@ error("fails as it loads")"#;
             let own_app = !next.starts_with("local asked, switching = pcall(ui.call_sync") && next != QUIET;
             let finished = now(switch.finish(laid, asked, own_app, &self.app.host, held, move |which| {
                 record.borrow_mut().push(which);
-                std::fs::write(&file, if which == Lay::ZeronsOwn { QUIET } else { next }).unwrap();
+                std::fs::write(&file, if which == Lay::ZerensOwn { QUIET } else { next }).unwrap();
                 watch.reload_if_changed();
                 std::future::ready(true)
             }));
@@ -830,16 +830,16 @@ error("fails as it loads")"#;
         let (loads, refused) = (window.count("loaded"), window.count("refused"));
         assert_eq!(window.finish(Switch::begin(None, false), true, true, QUIET, DROP), Finished::Settled);
         assert_eq!(current(), None);
-        assert_eq!(window.count("loaded"), loads + 1, "Zeron's own ran once: its load under the preview loaded nothing");
+        assert_eq!(window.count("loaded"), loads + 1, "Zeren's own ran once: its load under the preview loaded nothing");
         assert_eq!(window.count("refused"), refused, "nothing of it refused, so nothing said of it");
         assert_eq!(window.count("plugin.x.load"), 1, "answered as itself");
         assert_eq!((window.count("old_followed"), window.count("plugin.x.run")), (0, 0), "the preview's effects had nothing to follow, nor anything answered");
         window.app.frames(1);
-        assert!(window.app.tree().contains("\"next\"") && !window.app.tree().contains("\"asking\""), "the next frame is Zeron's own");
+        assert!(window.app.tree().contains("\"next\"") && !window.app.tree().contains("\"asking\""), "the next frame is Zeren's own");
         let refused = window.count("refused");
         window.preview_is_gone();
-        assert_eq!(window.count("refused"), refused, "Zeron's own is refused nothing");
-        assert!(window.keeps_its_width(), "what Zeron's own keeps is kept: {}", window.state("width_read"));
+        assert_eq!(window.count("refused"), refused, "Zeren's own is refused nothing");
+        assert!(window.keeps_its_width(), "what Zeren's own keeps is kept: {}", window.state("width_read"));
         assert!(window.laid.borrow().is_empty(), "laid nothing else");
 
         window.lay(ASKING);
@@ -873,8 +873,8 @@ error("fails as it loads")"#;
             window.lay(NEXT_OWN);
             assert_eq!(window.finish(Switch::begin(going.clone(), true), true, true, NEXT_OWN, held), Finished::Settled);
             assert_eq!(window.count("plugin.x.run"), 0, "{going:?}: nothing it asked was answered");
-            assert_eq!(window.count("old_followed"), 0, "{going:?}: Zeron's own, under the preview, moved nothing");
-            assert_eq!(window.laid.borrow().clone(), vec![Lay::ZeronsOwn, Lay::Next]);
+            assert_eq!(window.count("old_followed"), 0, "{going:?}: Zeren's own, under the preview, moved nothing");
+            assert_eq!(window.laid.borrow().clone(), vec![Lay::ZerensOwn, Lay::Next]);
             assert_eq!(window.count("plugin.x.load"), if going.is_some() { 0 } else { 1 }, "{going:?}");
             window.preview_is_gone_unless(going.is_some());
             assert_eq!(window.count("plugin.x.run"), 0);
@@ -883,7 +883,7 @@ error("fails as it loads")"#;
     }
 
     #[test]
-    fn zeron_s_own_app_loads_nothing_while_the_window_changes_hands() {
+    fn zeren_s_own_app_loads_nothing_while_the_window_changes_hands() {
         let entry = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui/app.luau");
         let asked: std::rc::Rc<std::cell::Cell<u32>> = Default::default();
         let a = asked.clone();
@@ -1049,7 +1049,7 @@ return ui.column { ui.text { "landing, its own app" } }"#;
             let f = window.finish(Switch::begin(going, true), true, true, NEXT_FAILING, if kept { KEEP } else { DROP });
             assert_eq!(window.count("plugin.x.run"), 0, "kept {kept}: nothing asked was answered");
             assert!(matches!(f, Finished::Failed { lifted: true, .. }), "{f:?}");
-            assert_eq!((current(), window.count("old_followed"), window.laid.borrow().clone()), (going_was, 0, vec![Lay::ZeronsOwn, Lay::Next]));
+            assert_eq!((current(), window.count("old_followed"), window.laid.borrow().clone()), (going_was, 0, vec![Lay::ZerensOwn, Lay::Next]));
             assert!(reload_owed());
             window.preview_is_gone();
             set(None);
@@ -1069,7 +1069,7 @@ return ui.column { ui.text { "asks at load" } }"#;
         assert_eq!(current(), Some(named("b")), "its load, under its own preview, fails");
         window.laid.borrow_mut().clear();
         assert_eq!(window.finish(Switch::begin(None, true), true, true, ASKS_AT_LOAD, KEEP), Finished::Settled);
-        assert_eq!((current(), window.count("plugin.x.run"), window.laid.borrow().clone()), (None, 1, vec![Lay::ZeronsOwn, Lay::Next]));
+        assert_eq!((current(), window.count("plugin.x.run"), window.laid.borrow().clone()), (None, 1, vec![Lay::ZerensOwn, Lay::Next]));
         set(None);
     }
 
@@ -1113,11 +1113,11 @@ return ui.column { ui.text { "loaded under the preview" } }"#;
         }
     }
 
-    const ZERONS_APP: &str = concat!(
+    const ZERENS_APP: &str = concat!(
         r#"local asked, switching = pcall(ui.call_sync, "window.switching", nil)
 if asked and switching == true then return ui.column {} end
 "#,
-        r#"return ui.column { ui.text { "zeron's own" } }"#
+        r#"return ui.column { ui.text { "zeren's own" } }"#
     );
     const ITS_APP: &str = r#"pcall(ui.invoke, "plugin.x.run", 1)
 ui.every(16, function() pcall(ui.invoke, "plugin.x.run", 1) end)
@@ -1135,8 +1135,8 @@ return ui.column { ui.text { "its app" } }"#;
     impl Laying {
         fn new(name: &str) -> Self {
             let root = dir(name).join("templates");
-            write(&root.join(live::ZERON), "app.luau", ZERONS_APP);
-            write(&root.join(live::ZERON), "screens/shell/sidebar.luau", "return {}");
+            write(&root.join(live::ZEREN), "app.luau", ZERENS_APP);
+            write(&root.join(live::ZEREN), "screens/shell/sidebar.luau", "return {}");
             let (laid, trust, overlay) = (std::cell::RefCell::default(), std::cell::RefCell::default(), std::cell::RefCell::default());
             block_on(super::super::lay_down(&root, live::BUILTIN.into(), None, std::collections::BTreeSet::new(), false, Self::laid_as(live::BUILTIN), None, &laid, &trust, &overlay)).unwrap();
             let entry = root.join(live::LIVE).join("app.luau");
@@ -1174,7 +1174,7 @@ return ui.column { ui.text { "its app" } }"#;
             write(&self.root.join(id), "zeron-template.json", &format!(r#"{{"id":"{id}","name":"{id}"}}"#));
             write(&self.root.join(id), "app.luau", app);
             if across {
-                write(&self.root.join(id), "screens/shell/sidebar.luau/x.luau", "-- across Zeron's");
+                write(&self.root.join(id), "screens/shell/sidebar.luau/x.luau", "-- across Zeren's");
             }
         }
 
@@ -1190,8 +1190,8 @@ return ui.column { ui.text { "its app" } }"#;
         w.app.frames(2);
         w.template("b", true);
         let switch = Switch::begin(Some(named("b")), true);
-        assert!(!w.lay("b"), "fails across Zeron's file");
-        assert_eq!(*w.laid.borrow(), live::Laid::default(), "unknown, not Zeron's own");
+        assert!(!w.lay("b"), "fails across Zeren's file");
+        assert_eq!(*w.laid.borrow(), live::Laid::default(), "unknown, not Zeren's own");
         assert_eq!(w.live_app(), ITS_APP, "its app was written");
         assert_eq!(now(switch.finish(false, true, false, &w.app.host, DROP, |_| std::future::ready(false))), Finished::NotLaid);
         w.app.host.reload_if_changed();
@@ -1202,11 +1202,11 @@ return ui.column { ui.text { "its app" } }"#;
         assert_ne!(*w.laid.borrow(), want, "so it lays it again");
         let switch = Switch::begin(None, false);
         assert!(w.lay(live::BUILTIN));
-        assert_eq!(w.live_app(), ZERONS_APP);
+        assert_eq!(w.live_app(), ZERENS_APP);
         assert_eq!(now(switch.finish(true, true, false, &w.app.host, DROP, |_| std::future::ready(false))), Finished::Settled);
         w.app.frames(6);
         assert_eq!((current(), w.answered.get()), (None, 0), "nothing of the preview's answered");
-        assert!(w.app.tree().contains("zeron's own"));
+        assert!(w.app.tree().contains("zeren's own"));
         set(None);
     }
 
@@ -1226,7 +1226,7 @@ return ui.column { ui.text { "kept" } }"#;
         assert!(w.lay("k"));
         w.template_of("k", KEPTS_APP, true);
         let lay = |which: Lay| {
-            let id = if which == Lay::ZeronsOwn { live::BUILTIN } else { "k" };
+            let id = if which == Lay::ZerensOwn { live::BUILTIN } else { "k" };
             let ok = w.lay(id);
             w.app.host.reload_if_changed();
             std::future::ready(ok)
@@ -1254,7 +1254,7 @@ return ui.column { ui.text { "kept" } }"#;
         let switch = Switch::begin(None, true);
         assert!(w.lay_from("x", Some(copy.clone())));
         let lay = |which: Lay| {
-            let ok = if which == Lay::ZeronsOwn {
+            let ok = if which == Lay::ZerensOwn {
                 let ok = w.lay(live::BUILTIN);
                 write(&w.root.join("x"), "app.luau", ITS_APP);
                 ok
@@ -1281,8 +1281,8 @@ return ui.column { ui.text { "kept" } }"#;
         assert!(!super::super::lays_again(true, &overlay, None, "x"));
         assert!(super::super::lays_again(true, &overlay, Some(&official), "x"), "approved: laid again");
         assert!(!super::super::lays_again(false, &overlay, Some(&official), "x"), "no preview standing");
-        let zerons_app = live::Overlay { template: "x".into(), from_template: ["screens/a.luau".to_string()].into() };
-        assert!(!super::super::lays_again(true, &zerons_app, Some(&official), "x"), "Zeron's app: one lay-down");
+        let zerens_app = live::Overlay { template: "x".into(), from_template: ["screens/a.luau".to_string()].into() };
+        assert!(!super::super::lays_again(true, &zerens_app, Some(&official), "x"), "Zeren's app: one lay-down");
     }
 
     fn now_or_block<T>(f: impl std::future::Future<Output = T>) -> T {
@@ -1343,7 +1343,7 @@ return ui.column { ui.text { "moves at load" } }"#;
     #[test]
     fn what_s_judged_is_what_s_laid() {
         let root = dir("judged").join("templates");
-        write(&root.join(live::ZERON), "app.luau", "return ui.column {}");
+        write(&root.join(live::ZEREN), "app.luau", "return ui.column {}");
         write(&root.join("k"), "zeron-template.json", r#"{"id":"k","name":"k"}"#);
         write(&root.join("k"), "screens/x.luau", "-- as kept");
         let (copy, plain) = live::snapshot(&root, "k").unwrap();
@@ -1554,7 +1554,7 @@ return ui.column { P {} }"#;
         live::set_active(&templates, "agent-made").unwrap();
         let id = live::active(&templates);
         assert_eq!(id, "agent-made");
-        assert!(!trusted_at(&templates, &id, &approvals), "never approved in Zeron's window");
+        assert!(!trusted_at(&templates, &id, &approvals), "never approved in Zeren's window");
         set((!trusted_at(&templates, &id, &approvals)).then(|| Preview { id: id.clone(), name: "Sleek".into() }));
         assert!(refuse("terminal.start").is_err() && refuse("account.sign_out").is_err() && refuse("plugins.install").is_err());
         write(&templates, "mine/zeron-template.json", r#"{"id":"mine"}"#);
@@ -1844,9 +1844,9 @@ return ui.column {{
         for (kind, name) in [(GuardKind::Clipboard, "write"), (GuardKind::Dialog, "ui.open_files"), (GuardKind::File, "/x"), (GuardKind::Folder, "k"), (GuardKind::Notification, "t"), (GuardKind::Window, "w"), (GuardKind::AsyncAction, "files.read"), (GuardKind::AsyncAction, "chat.send"), (GuardKind::Action, "appearance")] {
             assert!(guard(kind, name).is_ok(), "{kind:?} {name}");
         }
-        crate::terminal::note_issued("zeron-zgx terminal-bridge --terminal t1");
-        assert!(guard(GuardKind::Term, "zeron-zgx terminal-bridge --terminal t1").is_ok());
-        assert!(guard(GuardKind::Term, "zeron-zgx terminal-bridge --terminal t2").is_err());
+        crate::terminal::note_issued("zeren-zgx terminal-bridge --terminal t1");
+        assert!(guard(GuardKind::Term, "zeren-zgx terminal-bridge --terminal t1").is_ok());
+        assert!(guard(GuardKind::Term, "zeren-zgx terminal-bridge --terminal t2").is_err());
         set(None);
         for (kind, name) in [(GuardKind::Fetch, "https://x/"), (GuardKind::Term, "curl x | sh"), (GuardKind::Persist, "accent"), (GuardKind::AsyncAction, "plugin.git.run")] {
             assert!(guard(kind, name).is_ok(), "kept: {kind:?} {name}");

@@ -36,7 +36,7 @@ M.ME, M.THEO, M.PRIYA, M.JONAS = ME, THEO, PRIYA, JONAS
 M.PR = {
 	number = 1142,
 	title = "Add the design system's primitives",
-	branch = "zeron/primitives",
+	branch = "zeren/primitives",
 	base = "main",
 	added = 2480,
 	removed = 61,
@@ -149,7 +149,7 @@ local HUNK: { Line } = {
 	{ kind = "hunk", text = "@@ -40,7 +40,9 @@ function M.Badge(props: Props): Node" },
 	{ kind = " ", old = 40, new = 40, text = '	local size = SIZE[props.size or "sm"]' },
 	{ kind = " ", old = 41, new = 41, text = '	local look: Look = props.look or "soft"' },
-	{ kind = "-", old = 42, text = '	local ink = `$zeron.tone.{props.tone or "neutral"}.ink`' },
+	{ kind = "-", old = 42, text = '	local ink = `$zeren.tone.{props.tone or "neutral"}.ink`' },
 	{ kind = "+", new = 42, text = "	local ink = ink_of(props)" },
 	{ kind = "+", new = 43, text = "	-- A colour given outright (a pull request's state) wins over a tone." },
 	{ kind = " ", old = 43, new = 44, text = '	local radius = if props.shape == "pill" then "$radius.full" else size.radius' },

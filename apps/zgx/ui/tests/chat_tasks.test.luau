@@ -72,7 +72,7 @@ test("a chat's subagents run in the Running tray, and a row opens its subagent",
 	expect(app:error()).to_be(nil)
 end)
 
-test("child chats a Zeron chat started run in the Subagents tray, as subagents do; the person's own side chats don't", function()
+test("child chats a Zeren chat started run in the Subagents tray, as subagents do; the person's own side chats don't", function()
 	local app = mount("chat_fixture.luau")
 	app:resize(900, 700)
 	app:command("go_s2")
@@ -101,7 +101,7 @@ test("child chats a Zeron chat started run in the Subagents tray, as subagents d
 	expect(app:error()).to_be(nil)
 end)
 
-test("child chats a Zeron chat started share the tray with the agent's own subagents", function()
+test("child chats a Zeren chat started share the tray with the agent's own subagents", function()
 	local app = mount("chat_fixture.luau")
 	app:resize(900, 700)
 	app:command("go_s2")
@@ -199,7 +199,7 @@ test("a wake shows nothing: the agent goes on, its reply after the last as a nat
 	local tree = app:tree("#transcript")
 	expect(tree).to_contain("The parser audit came back clean")
 	expect(tree).never.to_contain("reported back")
-	expect(tree).never.to_contain("Zeron delegated")
+	expect(tree).never.to_contain("Zeren delegated")
 	expect(tree).never.to_contain("Time the benchmark")
 	expect(app:has('#transcript >> role:button "Open Audit the parser"')).to_be(false)
 	expect(app:error()).to_be(nil)

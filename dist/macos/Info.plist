@@ -5,26 +5,26 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>Zeron</string>
+    <string>Zeren</string>
     <key>CFBundleExecutable</key>
-    <string>zeron</string>
+    <string>zeren</string>
     <key>CFBundleIconFile</key>
-    <string>zeron.icns</string>
+    <string>zeren.icns</string>
     <key>CFBundleIconName</key>
-    <string>Zeron</string>
+    <string>Zeren</string>
     <key>CFBundleIdentifier</key>
     <string>sh.zeron.app</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>
-    <string>Zeron</string>
+    <string>Zeren</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
     <string>__VERSION__</string>
     <key>CFBundleVersion</key>
     <string>__VERSION__</string>
-    <key>ZeronEngineVersion</key>
+    <key>ZerenEngineVersion</key>
     <string>__VERSION__</string>
     <key>CFBundleURLTypes</key>
     <array>
@@ -33,14 +33,14 @@
             <string>sh.zeron.app.conversation</string>
             <key>CFBundleURLSchemes</key>
             <array>
-                <string>zeron</string>
+                <string>zeren</string>
             </array>
         </dict>
     </array>
     <key>LSMinimumSystemVersion</key>
     <string>12.0</string>
     <key>NSMicrophoneUsageDescription</key>
-    <string>Zeron uses your microphone for on-device dictation and for voice sessions you start. Voice sessions stream your audio to OpenAI through your ChatGPT-authenticated Codex account.</string>
+    <string>Zeren uses your microphone for on-device dictation and for voice sessions you start. Voice sessions stream your audio to OpenAI through your ChatGPT-authenticated Codex account.</string>
     <key>NSAutoFillRequiresTextContentTypeForOneTimeCodeOnMac</key>
     <true/>
     <key>NSHighResolutionCapable</key>

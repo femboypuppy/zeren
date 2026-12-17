@@ -6,8 +6,8 @@ use std::time::Duration;
 use futures::StreamExt;
 use tokio::sync::{mpsc, oneshot};
 
-use zeron_harness::{AcpHarness, CancellationToken, Harness, RunControls, SteerMessage};
-use zeron_proto::{AgentEvent, DoneStatus, McpServer, RunRequest, SandboxLevel};
+use zeren_harness::{AcpHarness, CancellationToken, Harness, RunControls, SteerMessage};
+use zeren_proto::{AgentEvent, DoneStatus, McpServer, RunRequest, SandboxLevel};
 
 const STUB_MCP: &str = r#"#!/usr/bin/env python3
 import json, os, sys
@@ -81,7 +81,7 @@ fn request(prompt: &str, cwd: &Path, env: &[(&str, &str)]) -> RunRequest {
         access: Default::default(),
         plan: false,
         code_mode: false,
-        zeron_mcp_only: false,
+        zeren_mcp_only: false,
         resume: None,
         attachments: Vec::new(),
         worktree: None,
@@ -149,7 +149,7 @@ async fn calls_the_named_tool_on_the_server_that_lists_it() {
             ("FAKE_ACP_CALL_ARGS", r#"{"text":"a b c"}"#),
         ],
     );
-    req.mcp = Some(server("zeron", &stub, "whoami"));
+    req.mcp = Some(server("zeren", &stub, "whoami"));
     req.extra_mcp = vec![server("plugin-focus", &stub, "focus__count_words")];
     let text = reply(req).await;
     let result: serde_json::Value = serde_json::from_str(&text).expect(&text);
@@ -168,16 +168,16 @@ async fn a_prompt_can_name_the_tool_and_a_pinned_server() {
     let mut req = request(
         r#"call-tool whoami {"fail": true}"#,
         dir.path(),
-        &[("FAKE_ACP_MCP_SERVER", "zeron")],
+        &[("FAKE_ACP_MCP_SERVER", "zeren")],
     );
-    req.mcp = Some(server("zeron", &stub, "whoami"));
+    req.mcp = Some(server("zeren", &stub, "whoami"));
     let text = reply(req).await;
     let result: serde_json::Value = serde_json::from_str(&text).expect(&text);
     assert_eq!(result["isError"], true);
-    assert_eq!(result["structuredContent"]["label"], "zeron");
+    assert_eq!(result["structuredContent"]["label"], "zeren");
 
     let mut missing = request("call-tool nope", dir.path(), &[]);
-    missing.mcp = Some(server("zeron", &stub, "whoami"));
+    missing.mcp = Some(server("zeren", &stub, "whoami"));
     assert_eq!(
         reply(missing).await,
         "fake-acp-tool: no MCP server lists nope"

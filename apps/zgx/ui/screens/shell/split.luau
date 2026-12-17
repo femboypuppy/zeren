@@ -8,7 +8,7 @@ local motion = require("@ds/motion")
 local M = {}
 
 M.MAX = 6
-M.GAP = (ui.theme.get("zeron.inset.gap") :: number?) or 4
+M.GAP = (ui.theme.get("zeren.inset.gap") :: number?) or 4
 
 export type Node = { kind: string, id: string?, children: { Node }?, shares: { number }?, key: string? }
 export type Edge = { p: number, q: number }

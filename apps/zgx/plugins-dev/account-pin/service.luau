@@ -1,11 +1,11 @@
-local zeron = require("./zeron")("account-pin")
+local zeren = require("./zeren")("account-pin")
 
 local PROVIDER = "claude-code"
 
 local function fewest(): (string?, string?)
-	local accounts = zeron.accounts({ provider = PROVIDER }):await()
+	local accounts = zeren.accounts({ provider = PROVIDER }):await()
 	local count: { [string]: number } = {}
-	for _, pin in zeron.pins({ provider = PROVIDER }):await() do
+	for _, pin in zeren.pins({ provider = PROVIDER }):await() do
 		count[pin.account] = (count[pin.account] or 0) + 1
 	end
 	local best: any = nil
@@ -20,17 +20,17 @@ local function fewest(): (string?, string?)
 	return best.account, best.email
 end
 
-zeron.on("run.preparing", function(e)
+zeren.on("run.preparing", function(e)
 	local account, email = fewest()
 	if account == nil then
 		return nil
 	end
-	zeron.emit("pinned", { chat = e.chat, to = email or account })
+	zeren.emit("pinned", { chat = e.chat, to = email or account })
 	return { account = account }
 end, { provider = PROVIDER })
 
-zeron.on("account.unpinned", function(e)
+zeren.on("account.unpinned", function(e)
 	if e.reason == "removed" then
-		zeron.emit("lost", { account = e.account, chat = e.chat })
+		zeren.emit("lost", { account = e.account, chat = e.chat })
 	end
 end, { provider = PROVIDER })

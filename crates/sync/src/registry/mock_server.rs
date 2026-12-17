@@ -7,7 +7,7 @@ use tokio::net::TcpListener;
 use tokio::sync::broadcast;
 use tokio_tungstenite::tungstenite::Message as WsMessage;
 
-use zeron_doc::{RegistryRow, RowOp, apply_op};
+use zeren_doc::{RegistryRow, RowOp, apply_op};
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
@@ -229,13 +229,13 @@ fn state_frame(state: &Shared, cursor: Option<u64>) -> Value {
 fn refusal(state: &mut Shared, ops: &[RowOp]) -> Option<(String, bool)> {
     let refused = ops.iter().find_map(|op| {
         let too_large = serde_json::to_string(op).is_ok_and(|s| {
-            s.chars().map(char::len_utf16).sum::<usize>() > zeron_doc::MAX_OP_BYTES
+            s.chars().map(char::len_utf16).sum::<usize>() > zeren_doc::MAX_OP_BYTES
         });
         if too_large {
             Some((op, "op too large", true))
         } else if state.refused_id.as_deref() == Some(op.id.as_str()) {
             Some((op, "bad id", true))
-        } else if op.op == zeron_doc::OpKind::Upsert
+        } else if op.op == zeren_doc::OpKind::Upsert
             && state.refused_create.as_deref() == Some(op.id.as_str())
         {
             Some((op, "unknown field", false))

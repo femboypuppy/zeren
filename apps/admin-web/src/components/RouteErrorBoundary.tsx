@@ -98,7 +98,7 @@ export function AppErrorBoundary(props: { children: JSX.Element }) {
             <div class="empty-state-icon route-error-icon">
               <AlertCircleIcon size={20} />
             </div>
-            <h1 class="empty-state-title">Zeron Admin hit an unexpected error</h1>
+            <h1 class="empty-state-title">Zeren Admin hit an unexpected error</h1>
             <p class="empty-state-desc">
               You can retry or navigate straight back to the dashboard without losing your session.
             </p>

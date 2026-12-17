@@ -7,7 +7,7 @@ use futures::stream::BoxStream;
 use serde::Serialize;
 use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::sync::{Notify, Semaphore, watch};
-use zeron_harness::process::{Command, Stdio, owned};
+use zeren_harness::process::{Command, Stdio, owned};
 
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(120);
 pub const MAX_TIMEOUT: Duration = Duration::from_secs(600);
@@ -85,7 +85,7 @@ pub struct CommandStatus {
 pub struct CommandTask {
     pub device: Option<String>,
     pub id: String,
-    pub task: zeron_proto::BackgroundTask,
+    pub task: zeren_proto::BackgroundTask,
 }
 
 impl CommandTask {
@@ -326,7 +326,7 @@ impl Commands {
 
     fn get(&self, id: &str) -> Result<Arc<Background>, String> {
         lock(&self.inner.background).get(id).cloned().ok_or_else(|| {
-            format!("No command {id} on this device (it may have ended over an hour ago, or Zeron restarted there)")
+            format!("No command {id} on this device (it may have ended over an hour ago, or Zeren restarted there)")
         })
     }
 
@@ -334,12 +334,12 @@ impl Commands {
         Ok(self.get(id)?.status(true))
     }
 
-    pub fn tail(&self, id: &str) -> Result<zeron_proto::BackgroundTaskOutput, String> {
+    pub fn tail(&self, id: &str) -> Result<zeren_proto::BackgroundTaskOutput, String> {
         let command = self.get(id)?;
         let ring = lock(&command.output);
         let start = ring.bytes.len().saturating_sub(MAX_READ);
         let newest: Vec<u8> = ring.bytes.range(start..).copied().collect();
-        Ok(zeron_proto::BackgroundTaskOutput {
+        Ok(zeren_proto::BackgroundTaskOutput {
             text: String::from_utf8_lossy(&newest).into_owned(),
             truncated: ring.written > newest.len() as u64,
         })
@@ -420,7 +420,7 @@ impl Commands {
         false
     }
 
-    pub fn follow_chats(&self, mut chats: watch::Receiver<Vec<zeron_proto::Chat>>) {
+    pub fn follow_chats(&self, mut chats: watch::Receiver<Vec<zeren_proto::Chat>>) {
         let inner: Weak<Inner> = Arc::downgrade(&self.inner);
         let mut started = self.inner.changes.subscribe();
         tokio::spawn(async move {
@@ -519,7 +519,7 @@ impl ShellKind {
     fn script(self, command: &str, says_folder: bool) -> String {
         match (self, says_folder) {
             (Self::Posix, true) => format!(
-                "trap '__zeron_status=$?; pwd -P >| \"${FOLDER_FILE_ENV}\" 2>/dev/null; exit $__zeron_status' EXIT\n{command}\n"
+                "trap '__zeren_status=$?; pwd -P >| \"${FOLDER_FILE_ENV}\" 2>/dev/null; exit $__zeren_status' EXIT\n{command}\n"
             ),
             (Self::PowerShell, says_folder) => {
                 let say_folder = if says_folder {
@@ -534,10 +534,10 @@ impl ShellKind {
                      try {{ [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 }} catch {{}}\n\
                      $OutputEncoding = [System.Text.Encoding]::UTF8\n\
                      {command}\n\
-                     $__zeronOk = $?\n\
-                     $__zeronCode = $global:LASTEXITCODE\n\
+                     $__zerenOk = $?\n\
+                     $__zerenCode = $global:LASTEXITCODE\n\
                      {say_folder}\
-                     if (-not $__zeronOk) {{ if ($__zeronCode) {{ exit $__zeronCode }}; exit 1 }}\n\
+                     if (-not $__zerenOk) {{ if ($__zerenCode) {{ exit $__zerenCode }}; exit 1 }}\n\
                      exit 0\n"
                 )
             }
@@ -574,7 +574,7 @@ impl ShellKind {
     }
 }
 
-const FOLDER_FILE_ENV: &str = "ZERON_COMMAND_FOLDER_FILE";
+const FOLDER_FILE_ENV: &str = "ZEREN_COMMAND_FOLDER_FILE";
 
 fn spawn(
     shell: &str,
@@ -589,7 +589,7 @@ fn spawn(
     let mut cmd = Command::new(shell);
     cmd.args(kind.args(script)?);
     for (key, _) in std::env::vars_os() {
-        if key.to_string_lossy().starts_with("ZERON_") {
+        if key.to_string_lossy().starts_with("ZEREN_") {
             cmd.env_remove(key);
         }
     }
@@ -603,7 +603,7 @@ fn spawn(
         .env("PAGER", "cat")
         .env("GIT_PAGER", "cat")
         .env("GIT_TERMINAL_PROMPT", "0");
-    zeron_harness::compose_user_path(&mut cmd);
+    zeren_harness::compose_user_path(&mut cmd);
     owned::configure(&mut cmd);
     let child = cmd
         .spawn()
@@ -952,7 +952,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_background_command_stops_when_its_chat_goes() {
-        let chat = |id: &str, archived: bool| -> zeron_proto::Chat {
+        let chat = |id: &str, archived: bool| -> zeren_proto::Chat {
             serde_json::from_value(serde_json::json!({
                 "id": id, "deviceId": "d", "title": null, "archived": archived, "cwd": null, "branch": null,
                 "checkoutId": null, "config": null, "lastMessagePreview": null, "lastMessageAt": null,
@@ -994,7 +994,7 @@ mod tests {
 
     #[tokio::test]
     async fn a_command_for_a_chat_already_gone_is_stopped_as_it_starts() {
-        let chat = |id: &str, archived: bool| -> zeron_proto::Chat {
+        let chat = |id: &str, archived: bool| -> zeren_proto::Chat {
             serde_json::from_value(serde_json::json!({
                 "id": id, "deviceId": "d", "title": null, "archived": archived, "cwd": null, "branch": null,
                 "checkoutId": null, "config": null, "lastMessagePreview": null, "lastMessageAt": null,
@@ -1031,9 +1031,9 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn zerons_own_variables_stay_out_of_a_command() {
-        unsafe { std::env::set_var("ZERON_TEST_SECRET_9F3A", "leaked") };
-        let ran = run("echo \"[${ZERON_TEST_SECRET_9F3A:-}]\"", DEFAULT_TIMEOUT).await;
+    async fn zerens_own_variables_stay_out_of_a_command() {
+        unsafe { std::env::set_var("ZEREN_TEST_SECRET_9F3A", "leaked") };
+        let ran = run("echo \"[${ZEREN_TEST_SECRET_9F3A:-}]\"", DEFAULT_TIMEOUT).await;
         assert_eq!(ran.output, "[]\n");
     }
 
@@ -1124,15 +1124,15 @@ mod tests {
                 .is_err()
         );
         let script = ShellKind::PowerShell.script("git status", true);
-        assert!(script.contains("\ngit status\n$__zeronOk = $?"), "{script}");
+        assert!(script.contains("\ngit status\n$__zerenOk = $?"), "{script}");
         assert!(
-            script.contains("WriteAllText($env:ZERON_COMMAND_FOLDER_FILE,"),
+            script.contains("WriteAllText($env:ZEREN_COMMAND_FOLDER_FILE,"),
             "{script}"
         );
-        assert!(script.contains("exit $__zeronCode"), "{script}");
+        assert!(script.contains("exit $__zerenCode"), "{script}");
         let posix = ShellKind::Posix.script("ls", true);
         assert!(
-            posix.contains("pwd -P >| \"$ZERON_COMMAND_FOLDER_FILE\""),
+            posix.contains("pwd -P >| \"$ZEREN_COMMAND_FOLDER_FILE\""),
             "{posix}"
         );
         assert_eq!(ShellKind::Posix.script("ls", false), "ls");

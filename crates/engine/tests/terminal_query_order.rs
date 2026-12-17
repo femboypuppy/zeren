@@ -6,8 +6,8 @@ use std::time::{Duration, Instant};
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use serde_json::{Value, json};
-use zeron_engine::EngineCore;
-use zeron_rpc::methods;
+use zeren_engine::EngineCore;
+use zeren_rpc::methods;
 
 const ROUNDS: usize = 300;
 const QUERY: &[u8] = b"\x1b]11;?\x1b\\\x1b[6n";
@@ -86,8 +86,8 @@ async fn a_self_answering_viewer_s_answers_reach_the_program_in_order() {
     std::fs::create_dir_all(&data).expect("data dir");
     let core = EngineCore::assemble(
         &data,
-        Arc::new(zeron_engine::HarnessRegistry::new()),
-        zeron_proto::HarnessId::Mock,
+        Arc::new(zeren_engine::HarnessRegistry::new()),
+        zeren_proto::HarnessId::Mock,
         None,
     )
     .expect("engine assembles");
@@ -97,7 +97,7 @@ async fn a_self_answering_viewer_s_answers_reach_the_program_in_order() {
         .terminals
         .open_with_shell(&tmp.path().to_string_lossy(), 80, 24, Some("/bin/sh"))
         .expect("open sh");
-    struct Close<'a>(&'a zeron_engine::Terminals, String);
+    struct Close<'a>(&'a zeren_engine::Terminals, String);
     impl Drop for Close<'_> {
         fn drop(&mut self) {
             let _ = self.0.close(&self.1);
@@ -107,7 +107,7 @@ async fn a_self_answering_viewer_s_answers_reach_the_program_in_order() {
 
     let (to_server, server_in) = tokio::sync::mpsc::channel::<String>(1024);
     let (server_out, mut from_server) = tokio::sync::mpsc::channel::<String>(1024);
-    tokio::spawn(zeron_rpc::serve_connection(
+    tokio::spawn(zeren_rpc::serve_connection(
         core.rpc_service(),
         server_out,
         server_in,

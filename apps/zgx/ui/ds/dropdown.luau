@@ -101,7 +101,7 @@ end
 
 local VIEW, INSET, GUTTER = 220, 4, ROW
 local function gap(): number
-	return (ui.theme.get("zeron.list.gap") :: number?) or 2
+	return (ui.theme.get("zeren.list.gap") :: number?) or 2
 end
 local function step(): number
 	return ROW + gap()
@@ -114,7 +114,7 @@ local function tall_row(): number
 		local v = ui.theme.get(name)
 		return if type(v) == "number" then v else default
 	end
-	return token("space.2", 8) * 2 + token("font.line.md", 20) + token("zeron.space.hair", 2) + token("font.line.sm", 16)
+	return token("space.2", 8) * 2 + token("font.line.md", 20) + token("zeren.space.hair", 2) + token("font.line.sm", 16)
 end
 local EMPTY_H = 128
 
@@ -157,7 +157,7 @@ local function tile(item: Item): Node
 		h = 18,
 		shrink = 0,
 		rounded = "$radius.sm",
-		bg = "$zeron.secondary.bg",
+		bg = "$zeren.secondary.bg",
 		items = "center",
 		justify = "center",
 		ui.text {
@@ -177,18 +177,18 @@ local TRIGGER = {
 		gap = "$space.1",
 		rounded = "$radius.md",
 		text_size = "$font.size.sm",
-		bg = "$zeron.secondary.bg",
+		bg = "$zeren.secondary.bg",
 		color = "$text.secondary",
-		hover = { bg = "$zeron.secondary.hover", color = "$text.primary" },
-		active = { bg = "$zeron.secondary.active", color = "$text.primary" },
+		hover = { bg = "$zeren.secondary.hover", color = "$text.primary" },
+		active = { bg = "$zeren.secondary.active", color = "$text.primary" },
 		label = "$text.primary",
 		detail = "$text.tertiary",
 		glyph = 14,
 	},
 	ghost = {
 		h = 32,
-		px = "$zeron.space.tight",
-		gap = "$zeron.space.tight",
+		px = "$zeren.space.tight",
+		gap = "$zeren.space.tight",
 		rounded = "$radius.md",
 		text_size = "$font.size.sm",
 		bg = "#00000000",
@@ -201,11 +201,11 @@ local TRIGGER = {
 	},
 	chip = {
 		h = 24,
-		px = "$zeron.space.tight",
-		gap = "$zeron.space.tight",
+		px = "$zeren.space.tight",
+		gap = "$zeren.space.tight",
 		rounded = "$radius.lg",
 		text_size = "$font.size.sm",
-		lift = "$zeron.space.hair",
+		lift = "$zeren.space.hair",
 		bg = "#00000000",
 		color = "$text.tertiary",
 		hover = { bg = "$hover", color = "$text.secondary" },
@@ -984,7 +984,7 @@ return ui.component(function(props: Props): Node
 		open = open,
 		anchor = trigger,
 		placement = props.placement or { side = "bottom", align = "start", offset = 6 },
-		w = props.width or "$zeron.menu.width",
+		w = props.width or "$zeren.menu.width",
 		build = function()
 			local search_el: any = nil
 			local function keys(e): boolean
@@ -1041,7 +1041,7 @@ return ui.component(function(props: Props): Node
 						table.insert(top, gated(rule()))
 					end
 				end
-				local head = if props.head then ui.column { w_full = true, p = "$space.1", gap = "$zeron.list.gap", props.head } else nil
+				local head = if props.head then ui.column { w_full = true, p = "$space.1", gap = "$zeren.list.gap", props.head } else nil
 				if head and not bottom_up then
 					section(head, true)
 				end
@@ -1128,7 +1128,7 @@ return ui.component(function(props: Props): Node
 								return if under:get() == item.value then "$hover" else "#00000000"
 							end
 							if value:get() == item.value then
-								return "$zeron.menu.selected"
+								return "$zeren.menu.selected"
 							end
 							return if hi:get() == item.value then "$hover" else "#00000000"
 						end,
@@ -1166,7 +1166,7 @@ return ui.component(function(props: Props): Node
 							then ui.column {
 								grow = 1,
 								min_w = 0,
-								gap = "$zeron.space.hair",
+								gap = "$zeren.space.hair",
 								if item.private
 									then PrivateText {
 										item_label,
@@ -1256,7 +1256,7 @@ return ui.component(function(props: Props): Node
 							return #shown:get() == 0 and props.loading ~= nil and props.loading()
 						end, ui.column {
 							w_full = true,
-							gap = "$zeron.list.gap",
+							gap = "$zeren.list.gap",
 							Skeleton.Bar { w_full = true, h = ROW, rounded = Menu.row_radius() },
 							Skeleton.Bar { w_full = true, h = ROW, rounded = Menu.row_radius() },
 							Skeleton.Bar { w_full = true, h = ROW, rounded = Menu.row_radius() },
@@ -1275,7 +1275,7 @@ return ui.component(function(props: Props): Node
 							rounded = Menu.row_radius(),
 							fade = { 16, 16 },
 							px = "$space.4",
-							gap = "$zeron.space.tight",
+							gap = "$zeren.space.tight",
 							items = "center",
 							justify = "center",
 							ui.div {
@@ -1326,13 +1326,13 @@ return ui.component(function(props: Props): Node
 							end,
 							ui.each(shown, function(item: Item)
 								return item_row(item, false)
-							end, { key = key_of, w_full = true, gap = "$zeron.list.gap" })
+							end, { key = key_of, w_full = true, gap = "$zeren.list.gap" })
 						),
 					}
 					for _, node in nothing() do
 						table.insert(items, node)
 					end
-					table.insert(rows, gated(ui.column { w_full = true, p = "$space.1", gap = "$zeron.list.gap", table.unpack(items) }))
+					table.insert(rows, gated(ui.column { w_full = true, p = "$space.1", gap = "$zeren.list.gap", table.unpack(items) }))
 				else
 					local h = if props.expanded then view_h else list_height
 					local list = ui.show(
@@ -1380,7 +1380,7 @@ return ui.component(function(props: Props): Node
 								w_full = true,
 								shrink = 0,
 								p = "$space.1",
-								gap = "$zeron.list.gap",
+								gap = "$zeren.list.gap",
 								ui.div { w_full = true },
 								table.unpack(nothing()),
 							},
@@ -1465,7 +1465,7 @@ return ui.component(function(props: Props): Node
 								w_full = true,
 								gap = 0,
 								rule(),
-								ui.column { w_full = true, p = "$space.1", gap = "$zeron.list.gap", table.unpack(acts) },
+								ui.column { w_full = true, p = "$space.1", gap = "$zeren.list.gap", table.unpack(acts) },
 							}
 						)
 					)
@@ -1480,7 +1480,7 @@ return ui.component(function(props: Props): Node
 				table.insert(rows, row)
 			end
 			if props.extra then
-				local foot = ui.column { w_full = true, rule(), ui.column { w_full = true, p = "$space.1", gap = "$zeron.list.gap", props.extra } }
+				local foot = ui.column { w_full = true, rule(), ui.column { w_full = true, p = "$space.1", gap = "$zeren.list.gap", props.extra } }
 				table.insert(rows, if props.extra_when then ui.show(props.extra_when, foot) else foot)
 			end
 			local function finish(col: { [any]: any }): Node

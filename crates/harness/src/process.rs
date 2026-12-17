@@ -1269,8 +1269,8 @@ mod unexpected_descendants_tests {
         assert!(started_as(&npx, "npx", &argv(&["-y", "server"])));
         assert!(!started_as(&npx, "npx", &argv(&["-y", "other"])));
         assert!(started_as(
-            &argv(&["/x/zeron-engine", "mcp-proxy"]),
-            "/x/zeron-engine",
+            &argv(&["/x/zeren-engine", "mcp-proxy"]),
+            "/x/zeren-engine",
             &argv(&["mcp-proxy"])
         ));
         assert!(!started_as(

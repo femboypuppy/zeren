@@ -61,14 +61,14 @@ jobs:
       - name: Build tests and the binaries
         run: |
           cargo nextest run --config-file scripts/ci/nextest.toml --no-run --locked \
-            -p zeron-update -p zeron-preview -p zeron-text -p zeron \
+            -p zeren-update -p zeren-preview -p zeren-text -p zeren \
             --lib --bins --tests
       - name: Updater, preview, CoreText and command-line tests
         run: |
           cargo nextest run --config-file scripts/ci/nextest.toml --no-fail-fast --locked \
-            -p zeron-update -p zeron-preview -p zeron-text -p zeron \
+            -p zeren-update -p zeren-preview -p zeren-text -p zeren \
             --lib --bins --tests \
-            -E 'package(zeron-update) | package(zeron-preview) | binary_id(zeron-text::coretext) | binary_id(zeron::cli)'
+            -E 'package(zeren-update) | package(zeren-preview) | binary_id(zeren-text::coretext) | binary_id(zeren::cli)'
       - name: Compiler cache stats
         if: always()
         run: sccache --show-stats || true
@@ -97,17 +97,17 @@ jobs:
           cache-on-failure: true
       - name: Rust mobile core tests
         if: ${{ !inputs.build-only }}
-        run: cargo test --locked -p zeron-text -p zeron-markdown -p zeron-client -p zeron-mobile
+        run: cargo test --locked -p zeren-text -p zeren-markdown -p zeren-client -p zeren-mobile
       - name: Generated bindings are current
         if: ${{ !contains(fromJSON(inputs.skip), 'ios-tests') }}
         run: |
-          cargo build --locked -p zeron-mobile --lib
-          cargo build --locked -p zeron-mobile --bin uniffi-bindgen --features bindgen
-          target/debug/uniffi-bindgen generate --library target/debug/libzeron_mobile.so \
+          cargo build --locked -p zeren-mobile --lib
+          cargo build --locked -p zeren-mobile --bin uniffi-bindgen --features bindgen
+          target/debug/uniffi-bindgen generate --library target/debug/libzeren_mobile.so \
             --language swift --out-dir "$RUNNER_TEMP/gen" >/dev/null
-          diff -u apps/ios/Zeron/Core/Generated/zeron_core.swift "$RUNNER_TEMP/gen/zeron_core.swift"
-          diff -u apps/ios/CoreFFI/zeron_coreFFI.h "$RUNNER_TEMP/gen/zeron_coreFFI.h"
-          diff -u apps/ios/CoreFFI/module.modulemap "$RUNNER_TEMP/gen/zeron_coreFFI.modulemap"
+          diff -u apps/ios/Zeren/Core/Generated/zeren_core.swift "$RUNNER_TEMP/gen/zeren_core.swift"
+          diff -u apps/ios/CoreFFI/zeren_coreFFI.h "$RUNNER_TEMP/gen/zeren_coreFFI.h"
+          diff -u apps/ios/CoreFFI/module.modulemap "$RUNNER_TEMP/gen/zeren_coreFFI.modulemap"
       - name: Compiler cache stats
         if: always()
         run: sccache --show-stats || true
@@ -155,21 +155,21 @@ jobs:
           cache-on-failure: true
       - name: Build the Rust core for the simulator
         run: |
-          IPHONEOS_DEPLOYMENT_TARGET=26.0 cargo build --locked -p zeron-mobile --lib --target aarch64-apple-ios-sim
+          IPHONEOS_DEPLOYMENT_TARGET=26.0 cargo build --locked -p zeren-mobile --lib --target aarch64-apple-ios-sim
           mkdir -p target/ios-core/iphonesimulator/include
-          cp target/aarch64-apple-ios-sim/debug/libzeron_mobile.a target/ios-core/iphonesimulator/
-          cp apps/ios/CoreFFI/zeron_coreFFI.h target/ios-core/iphonesimulator/include/zeron_coreFFI.h
+          cp target/aarch64-apple-ios-sim/debug/libzeren_mobile.a target/ios-core/iphonesimulator/
+          cp apps/ios/CoreFFI/zeren_coreFFI.h target/ios-core/iphonesimulator/include/zeren_coreFFI.h
           cp apps/ios/CoreFFI/module.modulemap target/ios-core/iphonesimulator/include/module.modulemap
       - name: Run iOS unit tests
         if: ${{ !inputs.build-only }}
         working-directory: apps/ios
         env:
-          ZERON_SKIP_CORE: 1
+          ZEREN_SKIP_CORE: 1
         run: |
-          xcodebuild -project Zeron.xcodeproj -scheme Zeron \
+          xcodebuild -project Zeren.xcodeproj -scheme Zeren \
             -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_ID" \
             -resultBundlePath "$RUNNER_TEMP/ios-tests.xcresult" \
-            -only-testing:ZeronTests CODE_SIGNING_ALLOWED=NO test
+            -only-testing:ZerenTests CODE_SIGNING_ALLOWED=NO test
       - name: Upload iOS test results
         if: always() && !inputs.build-only
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -181,9 +181,9 @@ jobs:
         if: inputs.build-only
         working-directory: apps/ios
         env:
-          ZERON_SKIP_CORE: 1
+          ZEREN_SKIP_CORE: 1
         run: >-
-          xcodebuild -project Zeron.xcodeproj -scheme Zeron
+          xcodebuild -project Zeren.xcodeproj -scheme Zeren
           -destination "platform=iOS Simulator,id=$IOS_SIMULATOR_ID"
           CODE_SIGNING_ALLOWED=NO build
       - name: Compiler cache stats

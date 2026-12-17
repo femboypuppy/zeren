@@ -23,7 +23,7 @@ pub const ELEMENTS: &[Element] = &[
     e("#titlebar-actions", "the title bar", "The title bar's actions, at its end.", &[]),
     e("#rail", "the sidebar's rail", "The collapsed sidebar's rail.", &[]),
     e("#chat-home", "a new chat", "A new chat, before it's sent: no session here.", &[]),
-    e("#new-chat-background", "a new chat's background", "Behind a new chat, under Zeron's effect: replace it to draw the background. `pointer` is { x, y }, 0 to 1 (0.5 at rest).", &["pointer"]),
+    e("#new-chat-background", "a new chat's background", "Behind a new chat, under Zeren's effect: replace it to draw the background. `pointer` is { x, y }, 0 to 1 (0.5 at rest).", &["pointer"]),
     e("#chat-session", "a chat", "A session's page: everything in it has its session.", &["session"]),
     e("#session-header", "a chat's header", "A session page's header.", &[]),
     e("#transcript", "a chat", "A session's transcript.", &[]),
@@ -102,7 +102,7 @@ pub fn place(selector: &str) -> &'static str {
         .iter()
         .find(|e| e.selector == last || last.starts_with(e.selector))
         .map(|e| e.place)
-        .unwrap_or("part of Zeron")
+        .unwrap_or("part of Zeren")
 }
 
 pub fn from_report(report: &zgx_script::ElementsReport) -> (BTreeSet<String>, BTreeSet<String>, serde_json::Value) {
@@ -173,10 +173,10 @@ pub fn describe(ids: &BTreeSet<String>, classes: &BTreeSet<String>, tree: serde_
         "elements": elements,
         "everywhere": ["appearance", "route"],
         "window": tree,
-        "stable": "Elements marked stable keep their names across Zeron's updates, and every template keeps them: place by these where you can. Others may move.",
-        "how": "Place a node by selector: zeron.place { at = \".session-row\", after = function() return ui.text { … } end }. \
+        "stable": "Elements marked stable keep their names across Zeren's updates, and every template keeps them: place by these where you can. Others may move.",
+        "how": "Place a node by selector: zeren.place { at = \".session-row\", after = function() return ui.text { … } end }. \
                 Selectors: #id, .class, `#a >> .b` (inside), role:button \"Send\". What's built at a place reads what it gives \
-                with zeron.context(name) (nil where absent) or zeron.need(name) (draws nothing there, and Settings says why). \
+                with zeren.context(name) (nil where absent) or zeren.need(name) (draws nothing there, and Settings says why). \
                 Records carry only what the plugin was allowed: sessions.read, messages.read, profile.read, account.email, files.read.",
     })
 }
@@ -202,7 +202,7 @@ mod tests {
     fn places_are_told_in_words() {
         assert_eq!(place("#titlebar-actions"), "the title bar");
         assert_eq!(place("#sidebar >> .session-row"), "a sidebar row");
-        assert_eq!(place("#nowhere"), "part of Zeron");
+        assert_eq!(place("#nowhere"), "part of Zeren");
         assert_eq!(place("#transcript >> .md-code.lang-mermaid"), "a reply's code block");
     }
 

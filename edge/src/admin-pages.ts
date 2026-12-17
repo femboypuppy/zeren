@@ -1,5 +1,5 @@
 /**
- * Zeron Admin Pages domain layer and HTTP API (`/api/pages/*`, `/pages-kit/v1/*`)
+ * Zeren Admin Pages domain layer and HTTP API (`/api/pages/*`, `/pages-kit/v1/*`)
  * served exclusively on `admin.zeron.sh` (and `admin-staging.zeron.sh`, `admin.localhost`).
  *
  * Metadata, version history, and audit trail live in D1 (`ERRORS_DB`,
@@ -1909,7 +1909,7 @@ const buildSandboxBridgeSnippet = (previewMeta?: {
   readonly nonce?: string;
 }): string => {
   const readyPayload = JSON.stringify({
-    type: "zeron-page-ready",
+    type: "zeren-page-ready",
     ...(previewMeta
       ? {
           pageId: previewMeta.pageId,
@@ -1918,7 +1918,7 @@ const buildSandboxBridgeSnippet = (previewMeta?: {
         }
       : {})
   }).replace(/</g, "\\u003c");
-  return `<script>(function(){document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var h=a.getAttribute("href")||"";if(h.startsWith("#"))return;if(/^https?:\\/\\//i.test(h)){a.setAttribute("target","_blank");a.setAttribute("rel","noopener noreferrer");}},true);window.addEventListener("message",function(e){var d=e&&e.data;if(!d||typeof d!=="object"||d.type!=="zeron-page-theme")return;if(d.theme!=="light"&&d.theme!=="dark")return;var r=document.documentElement;r.dataset.theme=d.theme;r.style.colorScheme=d.theme;if(d.hostToggle)r.dataset.hostTheme="1";try{window.dispatchEvent(new CustomEvent("zeron-theme-change",{detail:{theme:d.theme}}));}catch(_){}});try{if(window.parent&&window.parent!==window){window.parent.postMessage(${readyPayload},"*");}}catch(_){}})();</script>`;
+  return `<script>(function(){document.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[href]"):null;if(!a)return;var h=a.getAttribute("href")||"";if(h.startsWith("#"))return;if(/^https?:\\/\\//i.test(h)){a.setAttribute("target","_blank");a.setAttribute("rel","noopener noreferrer");}},true);window.addEventListener("message",function(e){var d=e&&e.data;if(!d||typeof d!=="object"||d.type!=="zeren-page-theme")return;if(d.theme!=="light"&&d.theme!=="dark")return;var r=document.documentElement;r.dataset.theme=d.theme;r.style.colorScheme=d.theme;if(d.hostToggle)r.dataset.hostTheme="1";try{window.dispatchEvent(new CustomEvent("zeren-theme-change",{detail:{theme:d.theme}}));}catch(_){}});try{if(window.parent&&window.parent!==window){window.parent.postMessage(${readyPayload},"*");}}catch(_){}})();</script>`;
 };
 
 /**

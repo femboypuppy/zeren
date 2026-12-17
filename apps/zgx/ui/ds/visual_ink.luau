@@ -69,7 +69,7 @@ local function series_tokens(): { string }
 	local out = { "$accent" }
 	for i, hue in HUES do
 		if i ~= skip and #out < 6 then
-			table.insert(out, `$zeron.visual.series.{hue.name}`)
+			table.insert(out, `$zeren.visual.series.{hue.name}`)
 		end
 	end
 	return out
@@ -217,7 +217,7 @@ end
 
 function M.size(name: string?): (string, string)
 	local n = if name == "2xl" then "xxl" else (name or "body")
-	return `$zeron.visual.text.{n}.size`, `$zeron.visual.text.{n}.line`
+	return `$zeren.visual.text.{n}.size`, `$zeren.visual.text.{n}.line`
 end
 
 M.WEIGHTS = {

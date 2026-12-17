@@ -106,7 +106,7 @@ pub(super) fn unsupported_login(harness: HarnessId, provider: &str) -> EngineErr
                 .to_string()
         }
         _ => format!(
-            "zeron can't add a {provider} login for {} — sign in with `{}` itself.",
+            "zeren can't add a {provider} login for {} — sign in with `{}` itself.",
             cli_name(harness),
             cli_name(harness)
         ),
@@ -532,7 +532,7 @@ pub(super) fn merge_json_entry_with(
         return Ok(());
     }
     Err(EngineError::Other(format!(
-        "{} kept changing while zeron was switching — try again in a moment.",
+        "{} kept changing while zeren was switching — try again in a moment.",
         file.display()
     )))
 }
@@ -708,7 +708,7 @@ impl AgentAccounts {
         let file = self.keyed_file(harness);
         match harness {
             HarnessId::Pi => StoreLock::Dir(lock_path(&file)),
-            _ => StoreLock::File(file.with_file_name("auth.json.zeron-lock")),
+            _ => StoreLock::File(file.with_file_name("auth.json.zeren-lock")),
         }
     }
 
@@ -912,7 +912,7 @@ impl AgentAccounts {
             .get(format!("{base}/user"))
             .header("Authorization", format!("token {github_token}"))
             .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "zeron")
+            .header("User-Agent", "zeren")
             .send()
             .await
             .ok()
@@ -1048,13 +1048,13 @@ impl AgentAccounts {
         &self,
         harness: HarnessId,
         args: &[&str],
-    ) -> Result<zeron_harness::process::Command, EngineError> {
+    ) -> Result<zeren_harness::process::Command, EngineError> {
         let acp = self
             .acp_harness(harness)
             .ok_or_else(|| EngineError::Other(format!("{harness:?} has no CLI sign-in")))?;
         acp.cli_command(args).await.map_err(|err| {
             EngineError::Other(match err {
-                zeron_harness::HarnessError::NotInstalled(hint) => format!(
+                zeren_harness::HarnessError::NotInstalled(hint) => format!(
                     "The `{}` CLI was not found on this device — install it first. ({hint})",
                     cli_name(harness)
                 ),
@@ -1164,14 +1164,14 @@ impl AgentAccounts {
         let browser = ensure_recording_browser(&self.inner.config.root_dir());
         #[cfg(not(unix))]
         let browser = None;
-        let options = zeron_harness::acp::SignInOptions {
+        let options = zeren_harness::acp::SignInOptions {
             browser,
             method: Some("devin-browser".into()),
             env: vec![
                 ("XDG_DATA_HOME".into(), data.clone().into()),
                 ("XDG_CONFIG_HOME".into(), config.into()),
                 ("XDG_CACHE_HOME".into(), cache.into()),
-                ("ZERON_LOGIN_URL_FILE".into(), url_file.clone().into()),
+                ("ZEREN_LOGIN_URL_FILE".into(), url_file.clone().into()),
             ],
             url_filter: Some(devin_login_url),
         };
@@ -1200,7 +1200,7 @@ impl AgentAccounts {
             let progress_state = task_state.clone();
             let signed_in = acp
                 .sign_in_with(options, move |progress| {
-                    if let zeron_harness::acp::SignInProgress::OpenBrowser(url) = progress {
+                    if let zeren_harness::acp::SignInProgress::OpenBrowser(url) = progress {
                         let mut state = lock(&progress_state);
                         if state.url.is_none() {
                             state.url = Some(url);
@@ -1294,7 +1294,7 @@ fn hermes_env_secret(var: &str, hermes_home: &Path) -> bool {
         !value.is_empty()
     };
     let env_file = hermes_home.join(".env");
-    if let Ok(text) = zeron_harness::bounded_file::read_to_string(&env_file, 1 << 20) {
+    if let Ok(text) = zeren_harness::bounded_file::read_to_string(&env_file, 1 << 20) {
         for line in text.lines() {
             let line = line.trim();
             let line = line.strip_prefix("export ").unwrap_or(line);
@@ -1342,7 +1342,7 @@ fn hermes_profile(provider: &str, entry: &serde_json::Value, ix: usize) -> SlotP
             .filter(|label| !from_env && !is_hermes_default_key_label(label));
         let key = access_key(entry).filter(|key| api_keys::valid_key(key));
         let (title, line) = api_keys::key_rows(
-            &zeron_proto::providers::account_group_label(HarnessId::Hermes, provider),
+            &zeren_proto::providers::account_group_label(HarnessId::Hermes, provider),
             key.as_deref(),
             named.as_deref(),
             from_env,

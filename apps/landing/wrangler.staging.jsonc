@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
-  "name": "zeron-landing-staging",
+  "name": "zeren-landing-staging",
   "compatibility_date": "2026-07-01",
   "routes": [{ "pattern": "site-staging.zeron.sh", "custom_domain": true }],
   "workers_dev": true,

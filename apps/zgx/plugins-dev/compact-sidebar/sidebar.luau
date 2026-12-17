@@ -71,7 +71,7 @@ function M.Sidebar(props: any): Node
 		h_full = true,
 		pt = ui.raw(props.top or 0, "the title bar's height, the shell's"),
 		px = "$space.2",
-		gap = "$zeron.list.gap",
+		gap = "$zeren.list.gap",
 		ui.show(function(): boolean
 			return not props.collapsed:get()
 		end, ui.scroll {
@@ -82,7 +82,7 @@ function M.Sidebar(props: any): Node
 					return chat.id
 				end,
 				w_full = true,
-				gap = "$zeron.list.gap",
+				gap = "$zeren.list.gap",
 			}),
 		}),
 	}

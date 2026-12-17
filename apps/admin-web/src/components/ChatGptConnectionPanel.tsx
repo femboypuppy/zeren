@@ -203,7 +203,7 @@ export function ChatGptConnectionPanel(props: ChatGptConnectionPanelProps) {
       props.onNotify(
         "default",
         "Opened official Sign in with ChatGPT",
-        "Approve Zeron Admin, then paste the redirected 127.0.0.1 callback URL below.",
+        "Approve Zeren Admin, then paste the redirected 127.0.0.1 callback URL below.",
       );
     } catch (err) {
       props.onNotify(
@@ -538,7 +538,7 @@ export function ChatGptConnectionPanel(props: ChatGptConnectionPanelProps) {
             <h4 class="card-title">ChatGPT &amp; OpenAI Review Pool</h4>
             <p class="card-desc">
               PR reviews automatically load-balance (least-recently-used + failover) across all
-              connected ChatGPT accounts from every Zeron Admin. Tokens are encrypted with
+              connected ChatGPT accounts from every Zeren Admin. Tokens are encrypted with
               AES-256-GCM and refreshed automatically.
             </p>
           </div>

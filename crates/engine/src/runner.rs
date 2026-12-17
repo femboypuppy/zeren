@@ -34,11 +34,11 @@ impl CloudSession {
                 .filter(|v| !v.is_empty())
         };
         Some(Self {
-            account: get("ZERON_CLOUD_ACCOUNT")?,
-            chat_id: get("ZERON_CLOUD_CHAT")?,
-            repo: get("ZERON_CLOUD_REPO"),
-            path: get("ZERON_CLOUD_PATH"),
-            branch: get("ZERON_CLOUD_BRANCH"),
+            account: get("ZEREN_CLOUD_ACCOUNT")?,
+            chat_id: get("ZEREN_CLOUD_CHAT")?,
+            repo: get("ZEREN_CLOUD_REPO"),
+            path: get("ZEREN_CLOUD_PATH"),
+            branch: get("ZEREN_CLOUD_BRANCH"),
         })
     }
 
@@ -72,7 +72,7 @@ impl CloudSession {
             .filter(char::is_ascii_alphanumeric)
             .take(12)
             .collect();
-        format!("zeron/cloud-{short}")
+        format!("zeren/cloud-{short}")
     }
 
     pub fn github_repo(&self) -> Option<String> {
@@ -135,7 +135,7 @@ async fn prepare_checkout_with(
     if path.join(".git").exists() {
         record_setup("wake", "Woke the machine".into());
         if let Some(version) = crate::wake_trace::updated_to() {
-            record_setup("update", format!("Updated Zeron to {version}"));
+            record_setup("update", format!("Updated Zeren to {version}"));
         }
         return Ok(());
     }
@@ -457,7 +457,7 @@ pub fn mark_setup_shown() {
 pub fn setup_snapshot(
     scope: &str,
     waited: Option<Duration>,
-) -> (Vec<zeron_doc::MessagePart>, bool) {
+) -> (Vec<zeren_doc::MessagePart>, bool) {
     let setup = SETUP.lock().unwrap_or_else(PoisonError::into_inner);
     (setup_parts(scope, &setup.steps, waited), setup.done)
 }
@@ -466,11 +466,11 @@ fn setup_parts(
     scope: &str,
     steps: &[SetupStep],
     waited: Option<Duration>,
-) -> Vec<zeron_doc::MessagePart> {
+) -> Vec<zeren_doc::MessagePart> {
     steps
         .iter()
         .map(|step| {
-            let mut input = serde_json::json!({ zeron_proto::CLOUD_SETUP_KEY: step.step });
+            let mut input = serde_json::json!({ zeren_proto::CLOUD_SETUP_KEY: step.step });
             if let Some(command) = &step.command {
                 input["command"] = serde_json::Value::String(command.clone());
             }
@@ -484,9 +484,9 @@ fn setup_parts(
                 "start" | "wake" => "machine",
                 other => other,
             };
-            zeron_doc::MessagePart::Tool {
-                id: zeron_proto::cloud_setup_part_id(scope, slot),
-                call: zeron_proto::ToolCall::Unknown {
+            zeren_doc::MessagePart::Tool {
+                id: zeren_proto::cloud_setup_part_id(scope, slot),
+                call: zeren_proto::ToolCall::Unknown {
                     name: step.name.clone(),
                     input: Some(input),
                 },
@@ -525,8 +525,8 @@ fn format_wait(waited: Duration) -> String {
 
 pub const RUNNER_FILE: &str = "runner.json";
 pub const RUNNER_KEY_FILE: &str = "runner-key";
-pub const ENROLL_ENV: &str = "ZERON_RUNNER_ENROLL";
-pub const PLATFORM_ENV: &str = "ZERON_DEVICE_PLATFORM";
+pub const ENROLL_ENV: &str = "ZEREN_RUNNER_ENROLL";
+pub const PLATFORM_ENV: &str = "ZEREN_DEVICE_PLATFORM";
 pub const HEARTBEAT_INTERVAL: Duration = Duration::from_secs(60);
 pub const CLOUD_BOOT_SETTLE: Duration = Duration::from_secs(120);
 pub const HEARTBEAT_BUSY_INTERVAL: Duration = Duration::from_secs(15);
@@ -550,7 +550,7 @@ fn platform_from(value: Option<String>) -> String {
 }
 
 pub fn is_cloud_platform() -> bool {
-    device_platform() == zeron_proto::CLOUD_PLATFORM
+    device_platform() == zeren_proto::CLOUD_PLATFORM
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -817,7 +817,7 @@ pub struct GrantsRequest {
 pub(crate) fn http_client() -> reqwest::Client {
     reqwest::Client::builder()
         .timeout(HTTP_TIMEOUT)
-        .user_agent(concat!("zeron/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("zeren/", env!("CARGO_PKG_VERSION")))
         .build()
         .unwrap_or_else(|_| reqwest::Client::new())
 }
@@ -1106,7 +1106,7 @@ pub struct RelayActivity {
 }
 
 impl RelayActivity {
-    pub fn wrap(&self, inner: Arc<dyn zeron_rpc::RpcService>) -> Arc<dyn zeron_rpc::RpcService> {
+    pub fn wrap(&self, inner: Arc<dyn zeren_rpc::RpcService>) -> Arc<dyn zeren_rpc::RpcService> {
         Arc::new(CountingService {
             inner,
             activity: self.clone(),
@@ -1129,18 +1129,18 @@ impl RelayActivity {
 }
 
 struct CountingService {
-    inner: Arc<dyn zeron_rpc::RpcService>,
+    inner: Arc<dyn zeren_rpc::RpcService>,
     activity: RelayActivity,
 }
 
 #[async_trait::async_trait]
-impl zeron_rpc::RpcService for CountingService {
+impl zeren_rpc::RpcService for CountingService {
     async fn handle(
         &self,
         method: &str,
         params: serde_json::Value,
-    ) -> Result<zeron_rpc::RpcReply, zeron_rpc::RpcError> {
-        if !zeron_rpc::is_liveness_probe(method, &params) && !passive(method) {
+    ) -> Result<zeren_rpc::RpcReply, zeren_rpc::RpcError> {
+        if !zeren_rpc::is_liveness_probe(method, &params) && !passive(method) {
             self.activity.note();
         }
         self.inner.handle(method, params).await
@@ -1169,12 +1169,12 @@ pub fn passive(method: &str) -> bool {
         "UpdateStatus",
     ];
     LOOKS.iter().any(|prefix| method.starts_with(prefix))
-        || method == zeron_rpc::methods::SET_VIEWPORT_FOCUS
+        || method == zeren_rpc::methods::SET_VIEWPORT_FOCUS
 }
 
 pub fn spawn_heartbeat(
     edge_url: &str,
-    tokens: Arc<dyn zeron_rpc::TokenSource>,
+    tokens: Arc<dyn zeren_rpc::TokenSource>,
     active_runs: ActiveRuns,
     disk: DiskReader,
     activity: RelayActivity,
@@ -1312,11 +1312,11 @@ mod tests {
 
     fn session_vars(name: &str) -> Option<String> {
         match name {
-            "ZERON_CLOUD_ACCOUNT" => Some("cloud-acct".into()),
-            "ZERON_CLOUD_CHAT" => Some("0123456789abcdef".into()),
-            "ZERON_CLOUD_REPO" => Some("https://github.com/acme/app.git".into()),
-            "ZERON_CLOUD_PATH" => Some("/home/user/app".into()),
-            "ZERON_CLOUD_BRANCH" => Some("main".into()),
+            "ZEREN_CLOUD_ACCOUNT" => Some("cloud-acct".into()),
+            "ZEREN_CLOUD_CHAT" => Some("0123456789abcdef".into()),
+            "ZEREN_CLOUD_REPO" => Some("https://github.com/acme/app.git".into()),
+            "ZEREN_CLOUD_PATH" => Some("/home/user/app".into()),
+            "ZEREN_CLOUD_BRANCH" => Some("main".into()),
             _ => None,
         }
     }
@@ -1326,7 +1326,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let session = CloudSession::resolve_with(dir.path(), session_vars).unwrap();
         assert_eq!(session.chat_id, "0123456789abcdef");
-        assert_eq!(session.session_branch(), "zeron/cloud-0123456789ab");
+        assert_eq!(session.session_branch(), "zeren/cloud-0123456789ab");
         assert_eq!(
             CloudSession::resolve_with(dir.path(), |_| None),
             Some(session)
@@ -1334,7 +1334,7 @@ mod tests {
         let laptop = tempfile::tempdir().unwrap();
         assert_eq!(CloudSession::resolve_with(laptop.path(), |_| None), None);
         assert_eq!(
-            CloudSession::resolve_with(laptop.path(), |name| (name == "ZERON_CLOUD_CHAT")
+            CloudSession::resolve_with(laptop.path(), |name| (name == "ZEREN_CLOUD_CHAT")
                 .then(|| "c".into())),
             None
         );
@@ -1382,15 +1382,15 @@ mod tests {
             ),
             step(
                 "branch",
-                "Couldn't check out zeron/cloud-x",
-                Some("git checkout -B zeron/cloud-x"),
+                "Couldn't check out zeren/cloud-x",
+                Some("git checkout -B zeren/cloud-x"),
                 Some("fatal: nope"),
                 false,
                 false,
             ),
             step(
                 "branch",
-                "Checking out zeron/cloud-y",
+                "Checking out zeren/cloud-y",
                 None,
                 None,
                 true,
@@ -1401,7 +1401,7 @@ mod tests {
         let summary: Vec<(String, String, Option<String>, bool, bool, Option<String>)> = parts
             .iter()
             .map(|part| match part {
-                zeron_doc::MessagePart::Tool {
+                zeren_doc::MessagePart::Tool {
                     id,
                     call,
                     output,
@@ -1409,13 +1409,13 @@ mod tests {
                     resolved,
                     ..
                 } => {
-                    let zeron_proto::ToolCall::Unknown { name, .. } = call else {
+                    let zeren_proto::ToolCall::Unknown { name, .. } = call else {
                         panic!("{call:?}")
                     };
                     (
                         id.clone(),
                         name.clone(),
-                        zeron_proto::cloud_setup_step(call).map(str::to_string),
+                        zeren_proto::cloud_setup_step(call).map(str::to_string),
                         *is_error,
                         *resolved,
                         output.clone(),
@@ -1455,7 +1455,7 @@ mod tests {
                 ),
                 row(
                     "m1.cloud-branch",
-                    "Couldn't check out zeron/cloud-x",
+                    "Couldn't check out zeren/cloud-x",
                     "branch",
                     true,
                     true,
@@ -1463,7 +1463,7 @@ mod tests {
                 ),
                 row(
                     "m1.cloud-branch",
-                    "Checking out zeron/cloud-y",
+                    "Checking out zeren/cloud-y",
                     "branch",
                     false,
                     false,
@@ -1553,7 +1553,7 @@ mod tests {
             .unwrap();
         assert_eq!(
             String::from_utf8_lossy(&head.stdout).trim(),
-            "zeron/cloud-abcdef0123"
+            "zeren/cloud-abcdef0123"
         );
         std::fs::write(path.join("notes.txt"), "work in progress").unwrap();
         prepare_checkout(&session, None).await.unwrap();
@@ -1561,14 +1561,14 @@ mod tests {
             std::fs::read_to_string(path.join("notes.txt")).unwrap(),
             "work in progress"
         );
-        assert_eq!(pushed_session_branch(&path, "zeron/cloud-abcdef0123").await, None);
-        git(&origin, &["branch", "zeron/cloud-abcdef0123"]);
+        assert_eq!(pushed_session_branch(&path, "zeren/cloud-abcdef0123").await, None);
+        git(&origin, &["branch", "zeren/cloud-abcdef0123"]);
         git(&path, &["fetch", "-q", "origin"]);
         assert_eq!(
-            pushed_session_branch(&path, "zeron/cloud-abcdef0123")
+            pushed_session_branch(&path, "zeren/cloud-abcdef0123")
                 .await
                 .as_deref(),
-            Some("origin/zeron/cloud-abcdef0123")
+            Some("origin/zeren/cloud-abcdef0123")
         );
         let broken = CloudSession {
             repo: Some(dir.path().join("missing").to_string_lossy().into_owned()),
@@ -1586,8 +1586,8 @@ mod tests {
         let steps: Vec<(String, bool, bool)> = parts
             .iter()
             .map(|part| match part {
-                zeron_doc::MessagePart::Tool {
-                    call: zeron_proto::ToolCall::Unknown { name, .. },
+                zeren_doc::MessagePart::Tool {
+                    call: zeren_proto::ToolCall::Unknown { name, .. },
                     is_error,
                     resolved,
                     ..
@@ -1602,7 +1602,7 @@ mod tests {
             [
                 step("Started a machine", false),
                 step(&format!("Cloned {origin_name}"), false),
-                step("Checked out zeron/cloud-abcdef0123", false),
+                step("Checked out zeren/cloud-abcdef0123", false),
                 step("Woke the machine", false),
                 step("Started a machine", false),
                 step(
@@ -1709,7 +1709,7 @@ mod tests {
 
     #[test]
     fn only_doing_something_keeps_a_cloud_machine_awake() {
-        use zeron_rpc::methods;
+        use zeren_rpc::methods;
         for method in [
             methods::LIST_REFS,
             methods::WATCH_DOC_MESSAGES,

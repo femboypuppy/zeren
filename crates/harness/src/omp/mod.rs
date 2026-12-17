@@ -18,12 +18,12 @@ use std::{
     time::Duration,
 };
 use tokio::sync::mpsc;
-use zeron_proto::{AgentEvent, HarnessId, Model, ReasoningLevel, RunRequest, SteeringMode};
+use zeren_proto::{AgentEvent, HarnessId, Model, ReasoningLevel, RunRequest, SteeringMode};
 
 const LABEL: &str = "Oh My Pi";
 const MIN_VERSION: semver::Version = semver::Version::new(18, 11, 0);
 const INPUT_LIMIT: usize = 64 * 1024 * 1024;
-const FORM_NOTICE: &str = "\nOh My Pi asked a question that Zeron cannot show yet. The form's default answers were used.\n";
+const FORM_NOTICE: &str = "\nOh My Pi asked a question that Zeren cannot show yet. The form's default answers were used.\n";
 
 pub struct OmpHarness {
     models_cache: crate::catalog::Catalog,
@@ -107,8 +107,8 @@ impl OmpHarness {
         &self,
         cwd: &Path,
         args: &[String],
-        mcp: Option<&zeron_proto::McpServer>,
-        extra_mcp: &[zeron_proto::McpServer],
+        mcp: Option<&zeren_proto::McpServer>,
+        extra_mcp: &[zeren_proto::McpServer],
         run_env: &std::collections::BTreeMap<String, String>,
     ) -> Result<Process, HarnessError> {
         let exe = self.resolve_executable()?;
@@ -302,13 +302,13 @@ impl Harness for OmpHarness {
             )
             .await
     }
-    async fn commands(&self) -> Result<Vec<zeron_proto::SlashCommand>, HarnessError> {
+    async fn commands(&self) -> Result<Vec<zeren_proto::SlashCommand>, HarnessError> {
         self.commands_for(&std::env::current_dir()?).await
     }
     async fn commands_for(
         &self,
         cwd: &Path,
-    ) -> Result<Vec<zeron_proto::SlashCommand>, HarnessError> {
+    ) -> Result<Vec<zeren_proto::SlashCommand>, HarnessError> {
         self.workspace_commands
             .get(cwd, async {
                 Ok(catalog::commands(&self.probe_commands(cwd).await?))
@@ -318,7 +318,7 @@ impl Harness for OmpHarness {
     async fn skills(
         &self,
         cwd: &Path,
-    ) -> Result<Option<Vec<zeron_proto::invocation::Skill>>, HarnessError> {
+    ) -> Result<Option<Vec<zeren_proto::invocation::Skill>>, HarnessError> {
         let mut skills = crate::skills::discover(HarnessId::Omp, cwd).await?;
         let commands = self.commands_for(cwd).await?;
         crate::skills::attach_advertised_commands(HarnessId::Omp, &mut skills, &commands);
@@ -478,7 +478,7 @@ impl Runner {
         self.process.dialogs.cancel(&self.process.transport.client);
         self.emit(AgentEvent::Done {
             status: if self.interrupted {
-                zeron_proto::DoneStatus::Interrupted
+                zeren_proto::DoneStatus::Interrupted
             } else {
                 self.norm.status()
             },
@@ -844,7 +844,7 @@ impl Runner {
             "response" => {
                 if frame["id"].is_null() && frame["command"] == "parse" {
                     return Err(HarnessError::Protocol(format!(
-                        "Oh My Pi could not read a message from Zeron: {}",
+                        "Oh My Pi could not read a message from Zeren: {}",
                         frame["error"].as_str().unwrap_or("parse failure")
                     )));
                 }

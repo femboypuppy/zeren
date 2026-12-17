@@ -1,4 +1,4 @@
--- A chat's links' context menus where they aren't the web's (ds/markdown's `link_menu`; ds/links makes the entries): a chat mentioned   Open, Copy link (its Zeron
+-- A chat's links' context menus where they aren't the web's (ds/markdown's `link_menu`; ds/links makes the entries): a chat mentioned   Open, Copy link (its Zeren
 
 local ds = require("@ds")
 local Links = require("@ds/links")
@@ -12,7 +12,7 @@ end
 
 return function(open: (target: string) -> (), session: () -> any?): (target: string) -> { Links.Entry }?
 	return function(target: string): { Links.Entry }?
-		local chat = string.match(target, "^zeron%-chat:([%w%-_]+)$")
+		local chat = string.match(target, "^zeren%-chat:([%w%-_]+)$")
 		if chat then
 			return Links.chat {
 				open = function()

@@ -8,9 +8,9 @@ export const RIG_DIR = dirname(fileURLToPath(import.meta.url));
 export const REPO = resolve(RIG_DIR, "../../../..");
 
 export const STATE =
-  process.env.ZERON_RIG_STATE || join(tmpdir(), "zeron-rig");
+  process.env.ZEREN_RIG_STATE || join(tmpdir(), "zeren-rig");
 
-export const BIN = process.env.ZERON_RIG_BIN || join(REPO, "target/debug/zeron-engine");
+export const BIN = process.env.ZEREN_RIG_BIN || join(REPO, "target/debug/zeren-engine");
 
 export const STAGING = {
   edge: "https://staging.zeron.sh",
@@ -30,7 +30,7 @@ export const ENGINES = [
 ].map((e) => {
   const root = join(STATE, e.name.toLowerCase());
   let port = e.port;
-  const override = Number(process.env[`ZERON_RIG_PORT_${e.name}`]);
+  const override = Number(process.env[`ZEREN_RIG_PORT_${e.name}`]);
   if (override) port = override;
   else {
     try {
@@ -41,7 +41,7 @@ export const ENGINES = [
 });
 
 const PRODUCTION_PORT = 27654;
-const PRODUCTION_DATA = [join(homedir(), ".comet-native"), join(homedir(), ".zeron")];
+const PRODUCTION_DATA = [join(homedir(), ".comet-native"), join(homedir(), ".zeren")];
 
 export function guard(port, data) {
   if (Number(port) === PRODUCTION_PORT) throw new Error(`port ${PRODUCTION_PORT} is the production engine's`);
@@ -98,7 +98,7 @@ export function commandOf(pid) {
 export function ourPid(engine) {
   const pid = readPid(engine);
   if (!pid || !alive(pid)) return null;
-  return commandOf(pid).includes("zeron-engine") ? pid : null;
+  return commandOf(pid).includes("zeren-engine") ? pid : null;
 }
 
 export function listeners(port) {

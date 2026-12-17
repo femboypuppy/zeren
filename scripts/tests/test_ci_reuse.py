@@ -179,8 +179,8 @@ class RealWorkspaceTests(unittest.TestCase):
     def test_core_does_not_read_the_app(self):
         ws = reuse.Workspace(str(ROOT))
         core = ws.closure(reuse.SUITE_PACKAGES["core"])
-        self.assertNotIn("apps/zeron", core)
-        self.assertIn("apps/zeron", ws.closure(reuse.SUITE_PACKAGES["windows"]))
+        self.assertNotIn("apps/zeren", core)
+        self.assertIn("apps/zeren", ws.closure(reuse.SUITE_PACKAGES["windows"]))
 
     def test_mobile_reads_the_shared_fonts(self):
         if not reuse.exists("assets/fonts", reuse.tree_index(str(ROOT))):

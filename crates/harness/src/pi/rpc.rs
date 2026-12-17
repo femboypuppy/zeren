@@ -26,7 +26,7 @@ impl Client {
             .map_err(|_| HarnessError::Protocol(format!("{} stdin closed", self.label)))
     }
     pub fn request(&self, mut frame: Value) -> Result<String, HarnessError> {
-        let id = format!("zeron-{}", self.next_id.fetch_add(1, Ordering::Relaxed));
+        let id = format!("zeren-{}", self.next_id.fetch_add(1, Ordering::Relaxed));
         frame["id"] = Value::String(id.clone());
         self.send(frame)?;
         Ok(id)
@@ -122,7 +122,7 @@ impl Transport {
                 }
                 if bytes.len() + count > max_frame {
                     tracing::warn!(
-                        target: "zeron_harness::pi",
+                        target: "zeren_harness::pi",
                         "{label} RPC frame over {} MiB dropped",
                         max_frame / (1024 * 1024)
                     );
@@ -149,7 +149,7 @@ impl Transport {
                             break;
                         }
                         None => tracing::warn!(
-                            target: "zeron_harness::pi",
+                            target: "zeren_harness::pi",
                             "unparseable {label} RPC line skipped"
                         ),
                     }

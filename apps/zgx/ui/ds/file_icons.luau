@@ -62,8 +62,8 @@ local function component(props: Props): Node
 		shrink = 0,
 		relative = true,
 		aria_hidden = true,
-		svg("light", "$zeron.files.light"),
-		svg("dark", "$zeron.files.dark"),
+		svg("light", "$zeren.files.light"),
+		svg("dark", "$zeren.files.dark"),
 	}
 end
 

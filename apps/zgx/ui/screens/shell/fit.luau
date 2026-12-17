@@ -1,4 +1,4 @@
--- Which columns the window has room for, Zeron's way (crates/ui shell/panel_layout.rs `horizontal_panel_fit`, shell.rs `content_split`, `right_pane_max_width`, th
+-- Which columns the window has room for, Zeren's way (crates/ui shell/panel_layout.rs `horizontal_panel_fit`, shell.rs `content_split`, `right_pane_max_width`, th
 
 local route = require("@app/screens/shell/route")
 local view = require("@app/screens/shell/view")

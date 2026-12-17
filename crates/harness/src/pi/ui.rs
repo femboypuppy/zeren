@@ -8,7 +8,7 @@ use tokio::{
     sync::oneshot,
     task::{AbortHandle, JoinSet},
 };
-use zeron_proto::{UserInputAnswer, UserInputQuestion};
+use zeren_proto::{UserInputAnswer, UserInputQuestion};
 pub(crate) type Input =
     dyn Fn(Vec<UserInputQuestion>) -> oneshot::Receiver<Vec<UserInputAnswer>> + Send + Sync;
 pub(crate) struct Dialogs {

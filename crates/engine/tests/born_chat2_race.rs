@@ -5,10 +5,10 @@ use async_trait::async_trait;
 use futures::StreamExt;
 use futures::stream::BoxStream;
 
-use zeron_doc::{MessageRole, MessageStatus, SessionCommandPayload, SessionMessageEntry};
-use zeron_engine::{EngineCore, HarnessRegistry};
-use zeron_harness::{Harness, HarnessError, RunControls};
-use zeron_proto::{
+use zeren_doc::{MessageRole, MessageStatus, SessionCommandPayload, SessionMessageEntry};
+use zeren_engine::{EngineCore, HarnessRegistry};
+use zeren_harness::{Harness, HarnessError, RunControls};
+use zeren_proto::{
     AgentEvent, DoneStatus, HarnessId, Model, ReasoningLevel, RunRequest, SandboxLevel,
     SteeringMode,
 };
@@ -114,10 +114,10 @@ async fn transcript_survives_open_racing_create_chat() {
         watch_holder = handle.watch_messages();
         let live_writer_ref = handle.doc_arc();
 
-        let client = zeron_rpc::memory_client(core.rpc_service());
+        let client = zeren_rpc::memory_client(core.rpc_service());
         client
             .call(
-                zeron_rpc::methods::MUTATE,
+                zeren_rpc::methods::MUTATE,
                 serde_json::json!({
                     "op": "createChat",
                     "chatId": CHAT,
@@ -147,7 +147,7 @@ async fn transcript_survives_open_racing_create_chat() {
                         access: Default::default(),
                         plan: false,
                         code_mode: false,
-                        zeron_mcp_only: false,
+                        zeren_mcp_only: false,
                         attachments: Vec::new(),
                         worktree: None,
                         resume: None,

@@ -11,7 +11,7 @@ local Draft = require("@ds/draft_text")
 local prefs = require("@app/screens/settings/prefs")
 local Invocations = require("@app/screens/chat/invocations")
 local store = require("@app/screens/chat/store")
-local ZeronCommands = require("@app/screens/chat/zeron_commands")
+local ZerenCommands = require("@app/screens/chat/zeren_commands")
 
 local M = {}
 
@@ -159,7 +159,7 @@ function M.bind(b: Bind): { [string]: any }
 				table.insert(slash, skill)
 			end
 		end
-		for _, row in ZeronCommands.rows(taken, b.in_chat()) do
+		for _, row in ZerenCommands.rows(taken, b.in_chat()) do
 			table.insert(slash, row)
 		end
 		given["/"] = slash
@@ -256,8 +256,8 @@ function M.bind(b: Bind): { [string]: any }
 		lists = lists,
 		sections = { ["@"] = sections },
 		on_mention = function(item: any, trigger: string, token: string)
-			if item.zeron then
-				b.run(item.zeron)
+			if item.zeren then
+				b.run(item.zeren)
 			elseif trigger == "@" then
 				Invocations.remember(item, trigger, token)
 			else
@@ -279,7 +279,7 @@ function M.bind(b: Bind): { [string]: any }
 			end,
 		}) :: any,
 		command_of = function(draft: string): string?
-			return ZeronCommands.of_text(draft, (lists:peek() or {})["/"] or {})
+			return ZerenCommands.of_text(draft, (lists:peek() or {})["/"] or {})
 		end,
 	}
 end

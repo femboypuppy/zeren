@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use zeron_proto::HarnessId;
+use zeren_proto::HarnessId;
 
 const MISE_WRAPPER_MAX_BYTES: u64 = 16 * 1024;
 
@@ -66,7 +66,7 @@ fn real(path: &Path) -> PathBuf {
 }
 
 pub(super) fn real_target(resolved: &Path) -> PathBuf {
-    match zeron_harness::process::npm_shim_target(resolved) {
+    match zeren_harness::process::npm_shim_target(resolved) {
         Some(target) if target.exists() => real(&target),
         _ => real(resolved),
     }
@@ -311,7 +311,7 @@ fn find_program(name: &str, near: &[PathBuf]) -> Option<PathBuf> {
     let mut dirs: Vec<PathBuf> = near.to_vec();
     for path in [
         std::env::var_os("PATH"),
-        zeron_harness::shell_env::login_shell_path().map(|p| p.to_os_string()),
+        zeren_harness::shell_env::login_shell_path().map(|p| p.to_os_string()),
     ]
     .into_iter()
     .flatten()
@@ -379,7 +379,7 @@ mod tests {
             Some(PackageOwner::Project)
         );
         assert_eq!(owner("/home/u/.local/bin/claude"), None);
-        assert_eq!(owner("/usr/local/bin/zeron-test-no-such-cli"), None);
+        assert_eq!(owner("/usr/local/bin/zeren-test-no-such-cli"), None);
     }
 
     #[cfg(unix)]

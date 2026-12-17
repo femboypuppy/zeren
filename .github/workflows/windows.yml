@@ -22,7 +22,7 @@ defaults:
 
 env:
   NEXTEST_PROFILE: ${{ github.event_name == 'schedule' && 'default' || 'ci' }}
-  ZERON_STRESS_ROUNDS: ${{ github.event_name == 'schedule' && '100' || '14' }}
+  ZEREN_STRESS_ROUNDS: ${{ github.event_name == 'schedule' && '100' || '14' }}
 
 jobs:
   tests:
@@ -39,8 +39,8 @@ jobs:
       - name: Build tests
         run: >-
           cargo nextest run --config-file scripts/ci/nextest.toml --no-run --release --locked
-          -p zeron-harness -p zeron -p zeron-update -p zeron-proto -p zeron-engine -p zeron-voice-media
-          --features zeron-harness/native-fixture
+          -p zeren-harness -p zeren -p zeren-update -p zeren-proto -p zeren-engine -p zeren-voice-media
+          --features zeren-harness/native-fixture
           --lib --bins
           --test codex_availability --test windows_native --test opencode --test cursor_shim --test pi_rpc
           --test background_engine --test noop_browser
@@ -50,13 +50,13 @@ jobs:
           RUST_BACKTRACE: '1'
         run: >-
           cargo nextest run --config-file scripts/ci/nextest.toml --release --locked --no-fail-fast
-          -p zeron-harness -p zeron -p zeron-update -p zeron-proto -p zeron-engine -p zeron-voice-media
-          --features zeron-harness/native-fixture
+          -p zeren-harness -p zeren -p zeren-update -p zeren-proto -p zeren-engine -p zeren-voice-media
+          --features zeren-harness/native-fixture
           --lib --bins
           --test codex_availability --test windows_native --test opencode --test cursor_shim --test pi_rpc
           --test background_engine --test noop_browser
           --test worktree_on_run --test codex_catalog --test codex_login_resolution --test auth
-          -E "package(zeron-harness) | package(zeron) | package(zeron-update) | (package(zeron-voice-media) & kind(lib)) | (package(zeron-proto) & test(device_paths)) | (package(zeron-engine) & (kind(lib) | binary_id(zeron-engine::codex_catalog) | binary_id(zeron-engine::codex_login_resolution) | binary_id(zeron-engine::auth) | (binary_id(zeron-engine::worktree_on_run) & test(worktree_location_))))"
+          -E "package(zeren-harness) | package(zeren) | package(zeren-update) | (package(zeren-voice-media) & kind(lib)) | (package(zeren-proto) & test(device_paths)) | (package(zeren-engine) & (kind(lib) | binary_id(zeren-engine::codex_catalog) | binary_id(zeren-engine::codex_login_resolution) | binary_id(zeren-engine::auth) | (binary_id(zeren-engine::worktree_on_run) & test(worktree_location_))))"
       - name: Compiler cache stats
         if: always()
         run: |
@@ -79,10 +79,10 @@ jobs:
       - uses: ./.github/actions/windows-ci-setup
         with:
           sccache-write-token: ${{ secrets.CI_CACHE_WRITE_TOKEN }}
-      - name: Build the zeron binary
+      - name: Build the zeren binary
         env:
           LUAU_CXXFLAGS: -DNDEBUG
-        run: cargo build --release --locked -p zeron
+        run: cargo build --release --locked -p zeren
       - name: Verify portable and installer packaging
         run: ./scripts/package-windows.ps1 -ReleasesUrl "https://github.com/$env:GITHUB_REPOSITORY/releases/latest/download"
       - name: Installer install/uninstall
@@ -90,13 +90,13 @@ jobs:
       - name: CLI startup without HOME
         run: |
           $env:HOME = $null
-          $env:ZERON_DATA_DIR = $null
-          $env:ZERON_EDGE_TOKEN = $null
-          $env:ZERON_IPC_PORT = '0'
-          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "zeron smoke O'Brien 日本語"
-          $expected = Join-Path $env:LOCALAPPDATA 'Zeron'
+          $env:ZEREN_DATA_DIR = $null
+          $env:ZEREN_EDGE_TOKEN = $null
+          $env:ZEREN_IPC_PORT = '0'
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP "zeren smoke O'Brien 日本語"
+          $expected = Join-Path $env:LOCALAPPDATA 'Zeren'
           $probe = [Diagnostics.ProcessStartInfo]::new()
-          $probe.FileName = (Resolve-Path -LiteralPath './target/release/zeron.exe').Path
+          $probe.FileName = (Resolve-Path -LiteralPath './target/release/zeren.exe').Path
           $probe.Arguments = 'status'
           $probe.UseShellExecute = $false
           $probe.CreateNoWindow = $true
@@ -115,7 +115,7 @@ jobs:
           } finally { $process.Dispose() }
           $output
           if (-not ($output -contains "Data dir: $expected")) {
-            throw 'Windows startup did not select LOCALAPPDATA/Zeron'
+            throw 'Windows startup did not select LOCALAPPDATA/Zeren'
           }
           if (-not ($output -match '^Mode:\s+local only$')) {
             throw 'An isolated Windows startup must select local-only mode'

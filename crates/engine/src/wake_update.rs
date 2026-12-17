@@ -2,7 +2,7 @@ use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use zeron_update::{BootCheck, BootSkipReason, Manifest, PreparedBootUpdate, Updater};
+use zeren_update::{BootCheck, BootSkipReason, Manifest, PreparedBootUpdate, Updater};
 
 use crate::wake_trace::{self, Stage};
 use crate::{EngineCore, doc_host::DocHost, sessions::SessionsEngine, terminals::Terminals};
@@ -16,8 +16,8 @@ static ARMED: AtomicBool = AtomicBool::new(false);
 
 pub fn arm() {
     let armed = crate::runner::session().is_some()
-        && !zeron_update::transaction::in_trial()
-        && zeron_update::can_update_at_boot();
+        && !zeren_update::transaction::in_trial()
+        && zeren_update::can_update_at_boot();
     ARMED.store(armed, Ordering::SeqCst);
 }
 
@@ -164,7 +164,7 @@ impl Steps for RealSteps {
     }
 
     fn install_failed(&self, version: &str) {
-        zeron_update::note_boot_update_failed(version);
+        zeren_update::note_boot_update_failed(version);
     }
 
     async fn restart(&self, trial_limit: Duration) -> anyhow::Result<()> {

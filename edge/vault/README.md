@@ -1,4 +1,4 @@
-# zeron-vault
+# zeren-vault
 
 The credential vault Worker (design: `docs/design/cloud-device.md`, "Credential vault"). It
 holds users' provider credentials encrypted, refreshes them, and hands enrolled devices
@@ -59,8 +59,8 @@ cd edge/vault
 openssl rand -base64 32 | npx wrangler secret put VAULT_KEK   # the KEK, see below
 npx wrangler secret put GITHUB_APP_CLIENT_ID      # GitHub App (device flow + refresh; App JWT iss)
 npx wrangler secret put GITHUB_APP_CLIENT_SECRET
-npx wrangler secret put GITHUB_APP_PRIVATE_KEY < zeron.private-key.pem   # installation tokens
-npx wrangler secret put GITHUB_APP_SLUG           # e.g. zeron, for the install link
+npx wrangler secret put GITHUB_APP_PRIVATE_KEY < zeren.private-key.pem   # installation tokens
+npx wrangler secret put GITHUB_APP_SLUG           # e.g. zeren, for the install link
 npx wrangler secret put CANARY_USER_ID            # optional, see Canary
 ```
 
@@ -146,7 +146,7 @@ return HTTP 200 with a JSON object under 64 KiB.
 
 ```json
 {
-  "schema": "zeron.claude-usage.v1",
+  "schema": "zeren.claude-usage.v1",
   "active_key": "Key 2",
   "keys": [{
     "label": "Key 2",

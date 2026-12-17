@@ -33,7 +33,7 @@ local function glow(sky: string): Node
 			w_full = true,
 			h_full = true,
 			blur = GLOW_BLUR,
-			opacity = "$zeron.card.glow",
+			opacity = "$zeren.card.glow",
 			ui.image { src = sky, w_full = true, h_full = true, fit = "cover" },
 		},
 	}
