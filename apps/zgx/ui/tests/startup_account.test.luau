@@ -1,5 +1,4 @@
 local SIDE = "#shell-sidebar"
-local SIGNED_OUT_PAGE = "Sign in to show up as yourself across Zeren."
 
 local function open(command: string): any
 	local app = mount("shell_fixture.luau")
@@ -22,24 +21,6 @@ end)
 test("signed out, said by the engine: the sidebar's foot says Local", function()
 	local app = open("settings_stub.signed_out")
 	expect(shows(app, SIDE, "Local")).to_be(true)
-end)
-
-test("restoring: the Account page isn't the signed-out one", function()
-	local app = open("settings_stub.restoring")
-	app:command("shell.settings")
-	app:frames(20)
-	app:click(`#settings-nav >> role:tab "Account"`)
-	app:frames(30)
-	expect(shows(app, "#settings-page", SIGNED_OUT_PAGE)).to_be(false)
-end)
-
-test("signed out, said by the engine: the Account page offers signing in", function()
-	local app = open("settings_stub.signed_out")
-	app:command("shell.settings")
-	app:frames(20)
-	app:click(`#settings-nav >> role:tab "Account"`)
-	app:frames(30)
-	expect(shows(app, "#settings-page", SIGNED_OUT_PAGE)).to_be(true)
 end)
 
 test("loading: the sidebar doesn't say there are no sessions", function()

@@ -89,7 +89,22 @@ local invitations = {
 	{ id = "inv_1", email = "edsger@example.net", state = "pending", created_at = "2026-10-30T10:00:00Z" },
 	{ id = "inv_2", email = "barbara@example.net", state = "expired", created_at = "2026-10-01T10:00:00Z" },
 }
+local function spent(input: number, output: number, cost: number, turns: number): any
+	return { inputTokens = input, outputTokens = output, cachedTokens = 0, cacheWriteTokens = 0, costUsd = cost, activeMs = turns * 60000, turns = turns, reportedTurns = turns }
+end
 local engine: { [string]: any } = {
+	GetUsageReport = {
+		totals = spent(1200000, 300000, 12.5, 42),
+		sessions = 3,
+		byProvider = { { label = "Claude Code", totals = spent(1000000, 250000, 11, 30) }, { label = "Codex", totals = spent(200000, 50000, 1.5, 12) } },
+		byModel = { { label = "claude-opus-5-5", totals = spent(900000, 200000, 10, 25) }, { label = "claude-sonnet-5-5", totals = spent(300000, 100000, 2.5, 17) } },
+		days = { { label = "2026-12-16", totals = spent(500000, 100000, 5, 20) }, { label = "2026-12-15", totals = spent(700000, 200000, 7.5, 22) } },
+		recent = {},
+		peakDayTokens = 900000,
+		longestTaskMs = 0,
+		longestStreak = 2,
+		currentStreak = 2,
+	},
 	GetCommitCredit = { enabled = false, cloud = false },
 	GetWorktreeSettings = {
 		settings = { useCustomDirectory = false },
@@ -305,6 +320,9 @@ local answers: { [string]: (arg: any) -> any } = {
 				engine[get] = { supported = cur.supported, enabled = enabled }
 			end
 			return settled(engine[get])
+		end
+		if m == "GetUsageReport" then
+			log(`settings.engine:GetUsageReport:{(arg.params and arg.params.days) or "all"}`)
 		end
 		return settled(engine[m])
 	end,

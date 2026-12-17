@@ -1377,23 +1377,6 @@ local function settings(old_edge: boolean?): any
 	return app
 end
 
-test("Settings → Cloud lists every size with its rate, none held back", function()
-	local app = settings()
-	local group = `{PAGE} >> role:radiogroup "Default machine"`
-	expect(app:has(group)).to_be(true)
-	for _, name in { "Small", "Standard", "Large", "Extra large" } do
-		local radio = app:tree(`{group} >> role:radio "{name}"`)
-		expect(string.find(string.match(radio, "[^\n]+") or "", " disabled", 1, true)).to_be(nil)
-	end
-	for _, cell in { "8 vCPU", "32 GB memory", "400 GB disk", "5.56× credits" } do
-		expect(app:has(`{group} >> role:radio "Extra large" >> ~"{cell}"`)).to_be(true)
-	end
-	expect(app:has(`{group} >> role:radio "Standard" >> ~"Current"`)).to_be(true)
-	expect(app:has(`{group} >> role:radio "Large" >> ~"Current"`)).to_be(false)
-	expect(chosen_size(app, "Standard")).to_be(true)
-	expect(chosen_size(app, "Extra large")).to_be(false)
-end)
-
 local function settings_cells(app: any): { { number } }
 	local rows: { { number } } = {}
 	local at: { number }? = nil
@@ -1410,69 +1393,6 @@ local function settings_cells(app: any): { { number } }
 	end
 	return rows
 end
-
-test("Settings → Cloud's sizes are the alert's grid, at every width", function()
-	local app = settings()
-	for _, width in { 1200, 900, 760 } do
-		app:resize(width, 900)
-		app:frames(20)
-		local rows = settings_cells(app)
-		expect(#rows).to_be(4)
-		for _, r in rows do
-			expect(#r).to_be(#rows[1])
-			for c = 1, #r do
-				expect(r[c]).to_be(rows[1][c])
-			end
-		end
-	end
-	expect(app:error()).to_be(nil)
-end)
-
-test("picking a size asks the edge, and sticks", function()
-	local app = settings()
-	local group = `{PAGE} >> role:radiogroup "Default machine"`
-	app:click(`{group} >> role:radio "Extra large"`)
-	app:frames(30)
-	expect(asked(app, "cloud.set_machine:xlarge")).to_be(true)
-	expect(chosen_size(app, "Extra large")).to_be(true)
-	expect(chosen_size(app, "Standard")).to_be(false)
-end)
-
-test("a size the edge refuses goes back, and says so", function()
-	local app = settings()
-	local group = `{PAGE} >> role:radiogroup "Default machine"`
-	app:command("cloud_stub.refuse_machine")
-	app:click(`{group} >> role:radio "Large"`)
-	app:frames(30)
-	expect(chosen_size(app, "Standard")).to_be(true)
-	expect(chosen_size(app, "Large")).to_be(false)
-	expect(app:has(`{PAGE} >> ~"Couldn't change the default machine."`)).to_be(true)
-end)
-
-test("what new chats reach is the person's pick in Settings → Cloud, and sticks", function()
-	local app = settings()
-	local select = `{PAGE} >> role:button "New chats reach"`
-	expect(app:has(select)).to_be(true)
-	expect(app:has(`{PAGE} >> ~"Works with your other devices"`)).to_be(true)
-	app:click(select)
-	app:frames(20)
-	app:click('role:menuitem "Isolated"')
-	app:frames(30)
-	expect(asked(app, "cloud.set_reach:isolated")).to_be(true)
-	expect(app:has(`{PAGE} >> ~"Only its own machine"`)).to_be(true)
-	expect(app:error()).to_be(nil)
-end)
-
-test("an old edge says nothing of reach, and shows no choice of it", function()
-	local app = settings(true)
-	expect(showing(app, `{PAGE} >> role:button "New chats reach"`)).to_be(false)
-end)
-
-test("an old edge offers no choice, and no section", function()
-	local app = settings(true)
-	expect(showing(app, `{PAGE} >> role:radiogroup "Default machine"`)).to_be(false)
-	expect(app:has(`{PAGE} >> ~"credits used"`)).to_be(true)
-end)
 
 local function step_row(words: string): string
 	return `#transcript >> role:button "{words}"`

@@ -35,9 +35,13 @@ local function load()
 	end)
 end
 
+local loaded_for = range:peek()
 ui.effect(function()
-	range:get()
-	ui.after(0, load)
+	local days = range:get()
+	if days ~= loaded_for then
+		loaded_for = days
+		ui.after(0, load)
+	end
 end)
 
 local function short(n: number): string
