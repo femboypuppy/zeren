@@ -28,6 +28,7 @@ pub struct RelayedCallback {
     pub location: Option<String>,
 }
 
+mod antigravity;
 mod api_keys;
 mod muse;
 mod pins;
@@ -112,6 +113,7 @@ pub struct AgentAccountsConfig {
     pub claude_keychain_service: Option<String>,
     pub antigravity_home: Option<PathBuf>,
     pub antigravity_keychain: bool,
+    pub antigravity_cli_keychain: bool,
     pub grok_home: PathBuf,
     pub devin_credentials_file: PathBuf,
     pub opencode_auth_file: PathBuf,
@@ -145,6 +147,7 @@ impl AgentAccountsConfig {
             antigravity_keychain: keychain
                 && std::env::var_os("AGY_ACP_FORCE_FILE_STORAGE")
                     .is_none_or(|v| !matches!(v.to_str(), Some("1" | "true"))),
+            antigravity_cli_keychain: cfg!(windows),
             grok_home: stores::default_grok_home(),
             devin_credentials_file: stores::default_devin_credentials_file(),
             opencode_auth_file: stores::default_opencode_auth_file(),
@@ -168,6 +171,7 @@ impl AgentAccountsConfig {
             claude_keychain_service: None,
             antigravity_home: Some(root.join("gemini")),
             antigravity_keychain: false,
+            antigravity_cli_keychain: false,
             grok_home: root.join("grok"),
             devin_credentials_file: root.join("devin").join("credentials.toml"),
             opencode_auth_file: root.join("opencode").join("auth.json"),
@@ -1029,7 +1033,32 @@ impl AgentAccounts {
             }
         }
         if let Some(login) = antigravity {
-            accounts.push(login.account());
+            let mut account = login.account();
+            if login.method == "cli-oauth" {
+                if force_usage {
+                    self.refresh_antigravity_usage().await;
+                }
+                let usage = lock(&self.inner.usage);
+                if let Some(entry) = usage.get(&usage_key(HarnessId::Antigravity, "cli-oauth")) {
+                    account.usage_windows = entry
+                        .usage
+                        .as_ref()
+                        .map(|usage| usage.windows.clone())
+                        .unwrap_or_default();
+                    account.usage_fetched_at = entry.fetched_at;
+                    account.usage_error = entry.error.as_ref().and_then(|error| {
+                        usage_error_message(
+                            HarnessId::Antigravity,
+                            None,
+                            true,
+                            error,
+                            entry,
+                            now_ms(),
+                        )
+                    });
+                }
+            }
+            accounts.push(account);
         }
         Ok(AgentAccountsSnapshot { accounts, warnings })
     }
@@ -2648,6 +2677,14 @@ impl AgentAccounts {
         &self,
         requester: Option<&str>,
     ) -> Result<AgentLoginStart, EngineError> {
+        #[cfg(windows)]
+        if self.inner.config.antigravity_cli_keychain
+            && zeren_harness::AgyCliHarness::new()
+                .resolve_executable()
+                .is_ok()
+        {
+            return Ok(self.start_native_antigravity_login(requester));
+        }
         if let Some(home) = &self.inner.config.antigravity_home
             && zeren_harness::acp::antigravity_saved_auth_method(home)
                 .is_some_and(|method| method != "oauth-personal")
@@ -4043,6 +4080,11 @@ impl AgentAccounts {
     }
 
     async fn detect_antigravity(&self) -> Option<AntigravityLogin> {
+        if self.inner.config.antigravity_cli_keychain && antigravity_cli_keychain_item() {
+            return Some(AntigravityLogin {
+                method: "cli-oauth".into(),
+            });
+        }
         let home = self.inner.config.antigravity_home.as_deref()?;
         detect_antigravity_login(home, self.inner.config.antigravity_keychain).await
     }
@@ -4809,7 +4851,8 @@ impl AgentAccounts {
             .iter()
             .map(|(harness, slot, _)| usage_key(*harness, &slot.account_key))
             .collect();
-        usage.retain(|key, _| live.contains(key));
+        let native_agy = usage_key(HarnessId::Antigravity, "cli-oauth");
+        usage.retain(|key, _| live.contains(key) || key == &native_agy);
         self.persist_usage(&usage);
     }
 
@@ -5957,6 +6000,7 @@ struct AntigravityLogin {
 impl AntigravityLogin {
     fn account(&self) -> AgentAccount {
         let (label, plan, kind) = match self.method.as_str() {
+            "cli-oauth" => ("Antigravity CLI account", None, AgentAuthKind::Oauth),
             "oauth-personal" => ("Google account", None, AgentAuthKind::Oauth),
             "oauth-business" => (
                 "Google account",
@@ -6265,6 +6309,26 @@ async fn antigravity_keychain_item(account: &str) -> bool {
 
 #[cfg(not(target_os = "macos"))]
 async fn antigravity_keychain_item(_account: &str) -> bool {
+    false
+}
+
+#[cfg(windows)]
+fn antigravity_cli_keychain_item() -> bool {
+    use windows_sys::Win32::Security::Credentials::{
+        CRED_TYPE_GENERIC, CREDENTIALW, CredFree, CredReadW,
+    };
+
+    let target: Vec<u16> = "gemini:antigravity".encode_utf16().chain(Some(0)).collect();
+    let mut credential: *mut CREDENTIALW = std::ptr::null_mut();
+    let found = unsafe { CredReadW(target.as_ptr(), CRED_TYPE_GENERIC, 0, &mut credential) != 0 };
+    if !credential.is_null() {
+        unsafe { CredFree(credential.cast()) };
+    }
+    found
+}
+
+#[cfg(not(windows))]
+fn antigravity_cli_keychain_item() -> bool {
     false
 }
 
@@ -11175,6 +11239,17 @@ mod login_tests {
                 .await
                 .is_err()
         );
+    }
+
+    #[test]
+    fn native_antigravity_login_is_a_single_active_cli_row() {
+        let row = AntigravityLogin {
+            method: "cli-oauth".into(),
+        }
+        .account();
+        assert_eq!(row.display_name.as_deref(), Some("Antigravity CLI account"));
+        assert_eq!(row.auth_kind, Some(AgentAuthKind::Oauth));
+        assert!(row.active && !row.switchable);
     }
 
     async fn token_server() -> (String, tokio::task::JoinHandle<()>) {

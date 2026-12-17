@@ -46,6 +46,13 @@ struct ChatParams {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
+struct CooldownResumeParams {
+    chat_id: String,
+    enabled: Option<bool>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
 struct ListModelsParams {
     harness: HarnessId,
     #[serde(default)]
@@ -351,6 +358,27 @@ struct RunProjectActionParams {
 struct ListFoldersParams {
     #[serde(default)]
     path: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ListAgentSessionsParams {
+    harness: zeren_proto::HarnessId,
+    path: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ForkChatParams {
+    chat_id: String,
+    message_id: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AgentSessionParams {
+    harness: zeren_proto::HarnessId,
+    session_id: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -1623,7 +1651,7 @@ impl EngineRpc {
                         {
                             self.cancel_remote_login(target, &login_id).await;
                             return RpcReply::value(&AgentLoginPoll {
-            code: None,
+                                code: None,
                                 status: AgentLoginStatus::Error,
                                 message: Some(error.to_string()),
                                 url: None,
@@ -1664,7 +1692,10 @@ impl EngineRpc {
     ) -> Result<RpcReply, RpcError> {
         const RETRY: std::time::Duration = std::time::Duration::from_millis(500);
         const ASK_AGAIN: std::time::Duration = std::time::Duration::from_secs(30);
-        let first = match self.forward(&target, methods::UPDATE_STATUS, params.clone()).await? {
+        let first = match self
+            .forward(&target, methods::UPDATE_STATUS, params.clone())
+            .await?
+        {
             RpcReply::Stream(stream) => stream,
             value @ RpcReply::Value(_) => return Ok(value),
         };
@@ -1692,8 +1723,9 @@ impl EngineRpc {
                     } else {
                         tokio::time::sleep(RETRY).await;
                     }
-                    if let Ok(RpcReply::Stream(stream)) =
-                        rpc.forward(&target, methods::UPDATE_STATUS, params.clone()).await
+                    if let Ok(RpcReply::Stream(stream)) = rpc
+                        .forward(&target, methods::UPDATE_STATUS, params.clone())
+                        .await
                     {
                         current = Some(stream);
                     }
@@ -2443,6 +2475,7 @@ fn forward_deadline(method: &str) -> std::time::Duration {
         methods::CREATE_WORKTREE => Duration::from_secs(120),
         methods::RUN_COMMAND => crate::commands::MAX_TIMEOUT + Duration::from_secs(30),
         methods::LIST_MODELS | methods::LIST_COMMANDS => Duration::from_secs(100),
+        methods::INSTALL_SKILLS => Duration::from_secs(120),
         _ => Duration::from_secs(30),
     }
 }
@@ -2525,6 +2558,10 @@ fn forwardable(method: &str) -> bool {
             | methods::SET_HARNESS_ENABLED
             | methods::LIST_MODELS
             | methods::LIST_SKILLS
+            | methods::LIST_INSTALLED_SKILLS
+            | methods::INSTALL_SKILLS
+            | methods::CHANGE_INSTALLED_SKILL
+            | methods::GET_USAGE_REPORT
             | methods::LIST_COMMANDS
             | methods::QUEUE_COMMAND
             | methods::TAKE_PROJECT_ACTION_SETUP
@@ -2555,6 +2592,14 @@ fn forwardable(method: &str) -> bool {
             | methods::GET_WORKTREE_SETTINGS
             | methods::SET_WORKTREE_SETTINGS
             | methods::LIST_DRIVES
+            | methods::LIST_AGENT_PROJECTS
+            | methods::LIST_AGENT_SESSIONS
+            | methods::PREVIEW_AGENT_SESSION
+            // The conversation (and the chat that resumes it) lives on the
+            // device whose agent recorded it.
+            | methods::IMPORT_AGENT_SESSION
+            // A fork is created on the chat's host, where its doc lives.
+            | methods::FORK_CHAT
             | methods::SEARCH_HOME_FOLDERS
             | methods::RELEASE_HOME_FOLDER_SEARCH
             | methods::SEARCH_FILES
@@ -2605,6 +2650,7 @@ fn forwardable(method: &str) -> bool {
             | methods::LIST_BACKGROUND_COMMANDS
             | methods::WATCH_BACKGROUND_COMMANDS
             | methods::LIST_AGENT_ACCOUNTS
+            | methods::COOLDOWN_RESUME
             | methods::ACTIVATE_AGENT_ACCOUNT
             | methods::FORGET_AGENT_ACCOUNT
             | methods::RENAME_AGENT_ACCOUNT
@@ -3069,7 +3115,11 @@ impl RpcService for AuthRpc {
                             "error": error.code(),
                             "message": error.to_string(),
                         });
-                        if let crate::auth::DeleteAccountError::Refused { organization: Some(org), .. } = &error {
+                        if let crate::auth::DeleteAccountError::Refused {
+                            organization: Some(org),
+                            ..
+                        } = &error
+                        {
                             reply["organization"] = serde_json::json!(org);
                         }
                         RpcReply::value(&reply)
@@ -3285,7 +3335,8 @@ impl RpcService for EngineRpc {
             let target = target.to_string();
             if method == methods::INSTALL_PLUGIN && params.get("path").is_some_and(|p| !p.is_null()) {
                 return Err(RpcError::BadParams(
-                    "Another device installs a plugin from a link (url), not a file on this one".into(),
+                    "Another device installs a plugin from a link (url), not a file on this one"
+                        .into(),
                 ));
             }
             if zeren_rpc::peer_refused(method, &params) {
@@ -3574,6 +3625,67 @@ impl RpcService for EngineRpc {
                     .map_err(|e| RpcError::Failed(e.to_string()))?;
                 RpcReply::value(&skills)
             }
+            methods::LIST_INSTALLED_SKILLS => {
+                let skills = tokio::task::spawn_blocking(|| {
+                    crate::skill_library::list_at(&crate::skill_library::root())
+                })
+                .await
+                .map_err(|error| RpcError::Failed(error.to_string()))?
+                .map_err(|error| RpcError::Failed(error.to_string()))?;
+                RpcReply::value(&skills)
+            }
+            methods::INSTALL_SKILLS => {
+                #[derive(Deserialize)]
+                struct Params {
+                    source: String,
+                }
+                let p: Params = parse_params(params)?;
+                let skills = crate::skill_library::install(&p.source)
+                    .await
+                    .map_err(|error| RpcError::Failed(error.to_string()))?;
+                RpcReply::value(&skills)
+            }
+            methods::CHANGE_INSTALLED_SKILL => {
+                #[derive(Deserialize)]
+                struct Params {
+                    name: String,
+                    #[serde(default)]
+                    enabled: Option<bool>,
+                }
+                let p: Params = parse_params(params)?;
+                let skills = tokio::task::spawn_blocking(move || {
+                    crate::skill_library::change_at(
+                        &crate::skill_library::root(),
+                        &p.name,
+                        p.enabled,
+                    )
+                })
+                .await
+                .map_err(|error| RpcError::Failed(error.to_string()))?
+                .map_err(|error| RpcError::Failed(error.to_string()))?;
+                RpcReply::value(&skills)
+            }
+            methods::GET_USAGE_REPORT => {
+                #[derive(Deserialize)]
+                #[serde(rename_all = "camelCase")]
+                struct Params {
+                    #[serde(default)]
+                    days: Option<u32>,
+                    #[serde(default)]
+                    harness: Option<HarnessId>,
+                    #[serde(default)]
+                    chat_id: Option<String>,
+                }
+                let p: Params = parse_params(params)?;
+                let sessions = self.sessions.clone();
+                let report = tokio::task::spawn_blocking(move || {
+                    sessions.usage_report(p.days, p.harness, p.chat_id.as_deref())
+                })
+                .await
+                .map_err(|error| RpcError::Failed(error.to_string()))?
+                .map_err(RpcError::Failed)?;
+                RpcReply::value(&report)
+            }
             methods::LIST_COMMANDS => {
                 #[derive(Deserialize)]
                 #[serde(rename_all = "camelCase")]
@@ -3819,9 +3931,19 @@ impl RpcService for EngineRpc {
                     session: Option<String>,
                 }
                 let p: Params = parse_params(params)?;
-                let title: String = p.title.lines().next().unwrap_or_default().trim().chars().take(120).collect();
+                let title: String = p
+                    .title
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .trim()
+                    .chars()
+                    .take(120)
+                    .collect();
                 if title.is_empty() || p.source.is_empty() {
-                    return Err(RpcError::BadParams("A notification needs a title and who asked".into()));
+                    return Err(RpcError::BadParams(
+                        "A notification needs a title and who asked".into(),
+                    ));
                 }
                 let outcome = crate::desktop_notify::post_for(
                     self.repos.data_dir(),
@@ -4673,7 +4795,9 @@ impl RpcService for EngineRpc {
                     ));
                 }
                 if !crate::source_control::valid_comment_body(&p.body) {
-                    return Err(RpcError::BadParams("Comment must contain 1–60000 bytes".into()));
+                    return Err(RpcError::BadParams(
+                        "Comment must contain 1–60000 bytes".into(),
+                    ));
                 }
                 let comment = self
                     .github
@@ -4698,7 +4822,9 @@ impl RpcService for EngineRpc {
                 }
                 if method == methods::REPLY_CHANGE_REQUEST_THREAD {
                     if !crate::source_control::valid_comment_body(&p.body) {
-                        return Err(RpcError::BadParams("Comment must contain 1–60000 bytes".into()));
+                        return Err(RpcError::BadParams(
+                            "Comment must contain 1–60000 bytes".into(),
+                        ));
                     }
                     let comment = self
                         .github
@@ -4707,7 +4833,9 @@ impl RpcService for EngineRpc {
                         .map_err(change_request_rpc_error)?;
                     return RpcReply::value(&comment);
                 }
-                let resolved = p.resolved.ok_or_else(|| RpcError::BadParams("resolved: true or false".into()))?;
+                let resolved = p
+                    .resolved
+                    .ok_or_else(|| RpcError::BadParams("resolved: true or false".into()))?;
                 let now = self
                     .github
                     .set_thread_resolved(&p.url, &p.thread, resolved)
@@ -5308,6 +5436,49 @@ impl RpcService for EngineRpc {
                     .map_err(|e| RpcError::Failed(e.to_string()))?;
                 RpcReply::value(&zeren_proto::DriveListing { drives })
             }
+            methods::LIST_AGENT_PROJECTS => {
+                let sources = crate::agent_projects::list_agent_projects()
+                    .await
+                    .map_err(|e| RpcError::Failed(e.to_string()))?;
+                RpcReply::value(&zeren_proto::AgentProjectListing { sources })
+            }
+            methods::LIST_AGENT_SESSIONS => {
+                let p: ListAgentSessionsParams = parse_params(params)?;
+                let sessions = crate::agent_sessions::list_sessions(p.harness, p.path)
+                    .await
+                    .map_err(|e| RpcError::Failed(e.to_string()))?;
+                RpcReply::value(&zeren_proto::AgentSessionListing { sessions })
+            }
+            methods::PREVIEW_AGENT_SESSION => {
+                let p: AgentSessionParams = parse_params(params)?;
+                let preview = crate::agent_sessions::preview_session(p.harness, p.session_id)
+                    .await
+                    .map_err(|e| RpcError::Failed(e.to_string()))?;
+                RpcReply::value(&preview)
+            }
+            methods::FORK_CHAT => {
+                let p: ForkChatParams = parse_params(params)?;
+                let (doc_host, workspace) = (self.doc_host.clone(), self.workspace.clone());
+                let forked = tokio::task::spawn_blocking(move || {
+                    crate::rewind::fork_chat(&doc_host, &workspace, &p.chat_id, &p.message_id)
+                })
+                .await
+                .map_err(|e| RpcError::Failed(e.to_string()))?
+                .map_err(|e| RpcError::Failed(e.to_string()))?;
+                RpcReply::value(&forked)
+            }
+            methods::IMPORT_AGENT_SESSION => {
+                let p: AgentSessionParams = parse_params(params)?;
+                let imported = crate::agent_sessions::import_session(
+                    self.doc_host.clone(),
+                    self.workspace.clone(),
+                    p.harness,
+                    p.session_id,
+                )
+                .await
+                .map_err(|e| RpcError::Failed(e.to_string()))?;
+                RpcReply::value(&imported)
+            }
             methods::SEARCH_FILES => {
                 let p: FileSearchParams = parse_params(params)?;
                 if p.query.chars().count() > 256 {
@@ -5771,6 +5942,15 @@ impl RpcService for EngineRpc {
                     .map_err(|e| RpcError::Failed(e.to_string()))?;
                 RpcReply::value(&snapshot)
             }
+            methods::COOLDOWN_RESUME => {
+                let p: CooldownResumeParams = parse_params(params)?;
+                let state = self
+                    .sessions
+                    .cooldown_resume(&p.chat_id, p.enabled, self.agent_accounts.clone())
+                    .await
+                    .map_err(|error| RpcError::Failed(error.to_string()))?;
+                RpcReply::value(&state)
+            }
             methods::ACTIVATE_AGENT_ACCOUNT => {
                 self.voice.retire();
                 let p: AgentAccountParams = parse_params(params)?;
@@ -5951,12 +6131,13 @@ impl RpcService for EngineRpc {
                     .await
                     .map_err(|e| match e {
                         E::NotACommand | E::BadOffset => RpcError::BadParams(e.to_string()),
-                        E::NotAvailable => RpcError::Capability(
-                            capability_errors::TOOL_OUTPUT_UNAVAILABLE.into(),
-                        ),
-                        E::NotFinished => RpcError::Capability(
-                            capability_errors::TOOL_OUTPUT_NOT_FINISHED.into(),
-                        ),
+                        // Stable codes: a client words these for its reader.
+                        E::NotAvailable => {
+                            RpcError::Capability(capability_errors::TOOL_OUTPUT_UNAVAILABLE.into())
+                        }
+                        E::NotFinished => {
+                            RpcError::Capability(capability_errors::TOOL_OUTPUT_NOT_FINISHED.into())
+                        }
                         E::Journal(err) => RpcError::Failed(err.to_string()),
                     })?;
                 RpcReply::value(&chunk)
@@ -6235,7 +6416,12 @@ mod tests {
         let rpc = core.rpc_service();
         use zeren_proto::ChildKind;
         for (chat, parent, kind, expected) in [
-            ("sub", Some("main"), Some("subagent"), Some(ChildKind::Subagent)),
+            (
+                "sub",
+                Some("main"),
+                Some("subagent"),
+                Some(ChildKind::Subagent),
+            ),
             ("side", Some("main"), Some("side"), Some(ChildKind::Side)),
             ("plain-side", Some("main"), None, None),
             ("future", Some("main"), Some("orbit"), None),

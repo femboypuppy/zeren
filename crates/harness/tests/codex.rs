@@ -807,7 +807,10 @@ async fn auto_accept_edits_applies_file_changes_and_asks_before_the_rest() {
     let asked = asked.lock().unwrap();
     let headers: Vec<&str> = asked.iter().map(|q| q.header.as_str()).collect();
     assert_eq!(headers, ["Approve command", "Approve permissions"]);
-    assert_eq!(asked[0].question, "Codex wants to run `git push`. Allow it?");
+    assert_eq!(
+        asked[0].question,
+        "Codex wants to run `git push`. Allow it?"
+    );
 }
 
 #[tokio::test]
@@ -1240,8 +1243,22 @@ async fn models_discovers_visible_catalog_with_pagination() {
         .models()
         .await
         .expect("fallback models");
-    assert_eq!(fallback.len(), 9);
-    assert_eq!(fallback[0].id, "gpt-6-astra");
+    assert_eq!(fallback.len(), 13);
+    assert_eq!(fallback[0].id, "gpt-6.2-astra");
+    assert!(
+        fallback[0]
+            .reasoning_levels
+            .contains(&ReasoningLevel::Ultra)
+    );
+    assert_eq!(fallback[1].id, "gpt-6.2-sol");
+    assert_eq!(fallback[2].id, "gpt-6-astra");
+    assert_eq!(fallback[3].id, "gpt-6.1-sol");
+    assert_eq!(fallback[4].id, "gpt-6.1-terra");
+    assert!(
+        fallback[4]
+            .reasoning_levels
+            .contains(&ReasoningLevel::Ultra)
+    );
 
     let missing = CodexHarness::new().with_executable("/nonexistent/codex-nowhere");
     assert_eq!(missing.id(), HarnessId::Codex);
@@ -2021,7 +2038,15 @@ async fn native_commands_use_rpc_operations_and_render_results() {
             }
         }
         assert_eq!(completions, 1, "{prompt}");
-        assert_eq!(text, expected, "{prompt}");
+        assert_eq!(
+            text,
+            format!(
+                "{expected}
+
+"
+            ),
+            "{prompt}: a paragraph of its own"
+        );
     }
 }
 
@@ -2179,7 +2204,9 @@ async fn ordinary_followup_cannot_overtake_a_queued_native_command() {
             "working",
             "done",
             "steered",
-            "Queued review result",
+            // Native results end in a paragraph break so the next reply
+            // starts on its own line.
+            "Queued review result\n\n",
             "done",
             "steered",
             "followup",

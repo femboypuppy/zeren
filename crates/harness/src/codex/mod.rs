@@ -1646,7 +1646,13 @@ async fn run_session(session: Session) {
             effort: thread["reasoningEffort"].as_str().map(str::to_owned),
             plan: thread.pointer("/collaborationMode/mode") == Some(&json!("plan")),
         };
-        Ok::<_, HarnessError>((thread_id, children, voice_context, restore_notice, thread_mode))
+        Ok::<_, HarnessError>((
+            thread_id,
+            children,
+            voice_context,
+            restore_notice,
+            thread_mode,
+        ))
     };
     let (thread_id, mut children, voice_context, restore_notice, thread_mode) = tokio::select! {
         res = setup => match res {
@@ -1781,6 +1787,9 @@ async fn run_session(session: Session) {
     let mut streamed_text: HashSet<String> = HashSet::new();
     let mut reasoning_streams: HashMap<String, ReasoningStream> = HashMap::new();
     let mut pending_usage: Option<AgentEvent> = None;
+    let mut pending_usage_details: Option<AgentEvent> = None;
+    // The turn's last final `error` notification, reported by its end (see
+    // [`settle_turn_error`]): never as an error part AND the Done's error.
     let mut held_error: Option<String> = None;
     let mut rate_limits: Option<Value> = None;
     let request_slots = Arc::new(tokio::sync::Semaphore::new(MAX_PENDING_SERVER_REQUESTS));
@@ -1944,9 +1953,14 @@ async fn run_session(session: Session) {
                         if phase == Phase::Completed {
                             let output = match item_type(item) {
                                 "exitedReviewMode" => {
-                                    item.get("review").and_then(Value::as_str).map(str::to_owned)
+                                    item.get("review").and_then(Value::as_str)
+                                        .map(|text| format!("{}\n\n", text.trim_end()))
                                 }
-                                "contextCompaction" => Some("Context compacted.".to_owned()),
+                                "contextCompaction" => Some("Context compacted.\n\n".to_owned()),
+                                // Plan mode's proposed plan: Codex lifts it
+                                // out of the agent message into its own item
+                                // (the completed one is authoritative, its
+                                // `item/plan/delta`s may not add up to it).
                                 "plan" => item.get("text").and_then(Value::as_str)
                                     .filter(|text| !text.trim().is_empty())
                                     .map(|text| format!("{}\n\n", text.trim_end())),
@@ -2002,6 +2016,7 @@ async fn run_session(session: Session) {
                             && !send(&event_tx, usage).await { break 'main; }
                         if let Some(usage) = usage_event(&params) {
                             pending_usage = Some(usage);
+                            pending_usage_details = normalize::usage_details_event(&params);
                         }
                     }
 
@@ -2046,6 +2061,8 @@ async fn run_session(session: Session) {
                         {
                             break 'main;
                         }
+                        if let Some(details) = pending_usage_details.take()
+                            && !send(&event_tx, details).await { break 'main; }
                         let (error, notice) =
                             settle_turn_error(&params, held_error.take(), rate_limits.as_ref());
                         let status = if interrupted || stopping {
@@ -2124,6 +2141,8 @@ async fn run_session(session: Session) {
                         {
                             break 'main;
                         }
+                        if let Some(details) = pending_usage_details.take()
+                            && !send(&event_tx, details).await { break 'main; }
                         done_current = true;
                         if std::mem::take(&mut stopping) && !interrupted {
                             if !send(&event_tx, AgentEvent::Done {
@@ -2993,7 +3012,11 @@ mod tests {
         };
         assert_eq!(
             wire(AccessMode::FullAccess, false),
-            ("never", "danger-full-access", json!({"type": "dangerFullAccess"}))
+            (
+                "never",
+                "danger-full-access",
+                json!({"type": "dangerFullAccess"})
+            )
         );
         assert_eq!(
             wire(AccessMode::AutoAcceptEdits, false),
@@ -3042,9 +3065,8 @@ mod tests {
             "item/commandExecution/requestApproval",
             "item/permissions/requestApproval",
         ];
-        let allowed = |access| {
-            methods.map(|method| allowed_without_asking(access, approval_action(method)))
-        };
+        let allowed =
+            |access| methods.map(|method| allowed_without_asking(access, approval_action(method)));
         assert_eq!(allowed(AccessMode::FullAccess), [true, true, true]);
         assert_eq!(allowed(AccessMode::AutoAcceptEdits), [true, false, false]);
         assert_eq!(allowed(AccessMode::Supervised), [false, false, false]);

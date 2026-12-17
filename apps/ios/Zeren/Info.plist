@@ -26,10 +26,11 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>sh.zeron.ios.auth</string>
+			<string>sh.zeren.ios.auth</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>zeren</string>
+				<string>zeron</string>
 			</array>
 		</dict>
 	</array>

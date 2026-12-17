@@ -1024,7 +1024,11 @@ impl WorkspaceHost {
         Ok(self.mutate(|doc| doc.rename_space(space_id, name))?)
     }
 
-    pub fn set_space_icon(&self, space_id: &str, icon: Option<&zeren_proto::SpaceIcon>) -> Result<bool, EngineError> {
+    pub fn set_space_icon(
+        &self,
+        space_id: &str,
+        icon: Option<&zeren_proto::SpaceIcon>,
+    ) -> Result<bool, EngineError> {
         Ok(self.mutate(|doc| doc.set_space_icon(space_id, icon))?)
     }
 

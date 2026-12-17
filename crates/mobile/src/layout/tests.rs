@@ -33,14 +33,24 @@ pub(crate) fn text_system() -> Arc<TextSystem> {
         (FaceRole::Mono, "GeistMono"),
     ]
     .into_iter()
-    .map(|(role, name)| FaceData { role, bytes: font(name) })
+    .map(|(role, name)| FaceData {
+        role,
+        bytes: font(name),
+    })
     .collect();
     TextSystem::new(faces, Some(Arc::new(FixedFallback)))
 }
 
 fn worker(width: f32) -> Worker {
     let ts = text_system();
-    let mut w = Worker::new(&ts, Arc::new(Shared { frame: Mutex::new(Arc::new(LayoutFrame::empty())) }), Arc::new(Quiet), None);
+    let mut w = Worker::new(
+        &ts,
+        Arc::new(Shared {
+            frame: Mutex::new(Arc::new(LayoutFrame::empty())),
+        }),
+        Arc::new(Quiet),
+        None,
+    );
     w.width = width;
     w
 }
@@ -84,9 +94,14 @@ fn paint_matches_measure_at_many_widths() {
             for run in &d.runs {
                 assert!(run.start + run.len <= units, "run slices the row text");
                 if run.scroller.is_none() {
-                    assert!(run.x >= 0.0 && run.x + run.width <= width + 0.5, "run inside width {width}: {run:?}");
+                    assert!(
+                        run.x >= 0.0 && run.x + run.width <= width + 0.5,
+                        "run inside width {width}: {run:?}"
+                    );
                 }
-                assert!(run.baseline > 0.0 && run.baseline <= d.height + 0.5 || run.scroller.is_some());
+                assert!(
+                    run.baseline > 0.0 && run.baseline <= d.height + 0.5 || run.scroller.is_some()
+                );
             }
         }
     }
@@ -101,13 +116,26 @@ fn streaming_converges_to_full_parse() {
     for chunk in chars.chunks(7) {
         shown.extend(chunk);
         w.input = debug_input(
-            vec![DebugEntry { id: "a".into(), user: false, text: shown.clone(), streaming: true }],
+            vec![DebugEntry {
+                id: "a".into(),
+                user: false,
+                text: shown.clone(),
+                streaming: true,
+            }],
             true,
         );
         last = Some(w.pass());
     }
     let _ = last;
-    w.input = debug_input(vec![DebugEntry { id: "a".into(), user: false, text: shown, streaming: false }], false);
+    w.input = debug_input(
+        vec![DebugEntry {
+            id: "a".into(),
+            user: false,
+            text: shown,
+            streaming: false,
+        }],
+        false,
+    );
     let streamed = w.pass();
     let mut fresh = worker(390.0);
     fresh.input = transcript_one(RICH);
@@ -116,7 +144,12 @@ fn streaming_converges_to_full_parse() {
     for i in 0..full.row_count() {
         let (a, b) = (streamed.placement(i).unwrap(), full.placement(i).unwrap());
         assert_eq!(a.key, b.key);
-        assert!((a.height - b.height).abs() < 0.01, "row {i}: {} vs {}", a.height, b.height);
+        assert!(
+            (a.height - b.height).abs() < 0.01,
+            "row {i}: {} vs {}",
+            a.height,
+            b.height
+        );
     }
 }
 
@@ -124,11 +157,27 @@ fn streaming_converges_to_full_parse() {
 fn agent_messages_show_their_sender_over_the_bubble() {
     let mut w = worker(390.0);
     let id = "cd27c5c2-0000-4000-8000-000000000000";
-    let text = zeren_proto::agent_messages::agent_message("Windows lane (cd27c5c2)", id, "Windows lane: done.");
-    w.input = debug_input(vec![DebugEntry { id: "u".into(), user: true, text, streaming: false }], false);
+    let text = zeren_proto::agent_messages::agent_message(
+        "Windows lane (cd27c5c2)",
+        id,
+        "Windows lane: done.",
+    );
+    w.input = debug_input(
+        vec![DebugEntry {
+            id: "u".into(),
+            user: true,
+            text,
+            streaming: false,
+        }],
+        false,
+    );
     let frame = w.pass();
     let d = frame.display(0).unwrap();
-    assert!(d.text.starts_with("Message from \u{2060} Windows lane"), "{}", d.text);
+    assert!(
+        d.text.starts_with("Message from \u{2060} Windows lane"),
+        "{}",
+        d.text
+    );
     assert!(d.text.contains("Windows lane: done."), "{}", d.text);
     assert!(!d.text.contains("send_message") && !d.text.contains("cd27c5c2"), "{}", d.text);
     assert_eq!(frame.message_text(0).as_deref(), Some("Windows lane: done."));
@@ -178,7 +227,11 @@ fn a_wake_shows_nothing_and_its_reply_reads_on() {
 fn messages_the_agent_sent_show_as_one_line_naming_the_recipient() {
     let tool = |id: &str, name: &str, input: serde_json::Value| MessagePart::Tool {
         id: id.into(),
-        call: zeren_proto::ToolCall::Mcp { server: "zeren".into(), tool: name.into(), input: Some(input) },
+        call: zeren_proto::ToolCall::Mcp {
+            server: "zeren".into(),
+            tool: name.into(),
+            input: Some(input),
+        },
         is_error: false,
         resolved: true,
         output: None,
@@ -206,8 +259,16 @@ fn messages_the_agent_sent_show_as_one_line_naming_the_recipient() {
             role: MessageRole::Assistant,
             parts: vec![
                 tool("k1", "list_chats", serde_json::json!({})),
-                tool("k2", "send_message", serde_json::json!({ "chat": "Windows lane", "text": "Run the matrix." })),
-                tool("k3", "send_messages", serde_json::json!({ "requests": [{ "chat": "a", "text": "one" }, { "chat": "b", "text": "two" }] })),
+                tool(
+                    "k2",
+                    "send_message",
+                    serde_json::json!({ "chat": "Windows lane", "text": "Run the matrix." }),
+                ),
+                tool(
+                    "k3",
+                    "send_messages",
+                    serde_json::json!({ "requests": [{ "chat": "a", "text": "one" }, { "chat": "b", "text": "two" }] }),
+                ),
             ],
             created_at: 0,
             device_id: String::new(),
@@ -311,7 +372,15 @@ fn work_handed_over_says_how_each_chat_stands() {
 }
 
 fn transcript_one(text: &str) -> TranscriptInput {
-    debug_input(vec![DebugEntry { id: "a".into(), user: false, text: text.into(), streaming: false }], false)
+    debug_input(
+        vec![DebugEntry {
+            id: "a".into(),
+            user: false,
+            text: text.into(),
+            streaming: false,
+        }],
+        false,
+    )
 }
 
 #[test]
@@ -326,13 +395,21 @@ fn question_chip_reads_what_was_answered() {
         prefill: None,
         multiline: false,
     };
-    let chip = |questions: Vec<zeren_proto::UserInputQuestion>, resolved: bool, answers: Option<Vec<zeren_proto::UserInputAnswer>>| {
+    let chip = |questions: Vec<zeren_proto::UserInputQuestion>,
+                resolved: bool,
+                answers: Option<Vec<zeren_proto::UserInputAnswer>>| {
         let mut w = worker(390.0);
         w.input = TranscriptInput {
             entries: vec![Arc::new(SessionMessageEntry {
                 id: "a".into(),
                 role: MessageRole::Assistant,
-                parts: vec![MessagePart::Input { id: "r1".into(), request_id: "r1".into(), questions, resolved, answers }],
+                parts: vec![MessagePart::Input {
+                    id: "r1".into(),
+                    request_id: "r1".into(),
+                    questions,
+                    resolved,
+                    answers,
+                }],
                 created_at: 0,
                 device_id: String::new(),
                 status: Some(MessageStatus::Complete),
@@ -345,11 +422,21 @@ fn question_chip_reads_what_was_answered() {
         let row = frame.display(0).unwrap();
         (row.copy_text, row.height)
     };
-    let picked = |id: &str, label: &str| zeren_proto::UserInputAnswer { question_id: id.into(), labels: vec![label.into()] };
-    assert_eq!(chip(vec![question("q", "Recherche")], true, None).0, "Answered a question");
+    let picked = |id: &str, label: &str| zeren_proto::UserInputAnswer {
+        question_id: id.into(),
+        labels: vec![label.into()],
+    };
+    assert_eq!(
+        chip(vec![question("q", "Recherche")], true, None).0,
+        "Answered a question"
+    );
     let (closed, one_line) = chip(vec![question("q", "Recherche")], true, Some(vec![]));
     assert_eq!(closed, "Recherche → Not answered");
-    let (answered, two_lines) = chip(vec![question("a", "Recherche"), question("b", "Format")], true, Some(vec![picked("a", "Deep dive"), picked("b", "Charts")]));
+    let (answered, two_lines) = chip(
+        vec![question("a", "Recherche"), question("b", "Format")],
+        true,
+        Some(vec![picked("a", "Deep dive"), picked("b", "Charts")]),
+    );
     assert_eq!(answered, "Recherche → Deep dive\nFormat → “Charts”");
     assert!(two_lines > one_line, "{two_lines} vs {one_line}");
 }
@@ -358,21 +445,54 @@ fn question_chip_reads_what_was_answered() {
 fn stable_prefix_rows_are_reused_while_streaming() {
     let mut w = worker(390.0);
     let base = "# Title\n\nFirst paragraph.\n\nSecond paragraph that keeps growing";
-    w.input = debug_input(vec![DebugEntry { id: "a".into(), user: false, text: base.into(), streaming: true }], true);
+    w.input = debug_input(
+        vec![DebugEntry {
+            id: "a".into(),
+            user: false,
+            text: base.into(),
+            streaming: true,
+        }],
+        true,
+    );
     let f1 = w.pass();
-    w.input = debug_input(vec![DebugEntry { id: "a".into(), user: false, text: format!("{base} with more words"), streaming: true }], true);
+    w.input = debug_input(
+        vec![DebugEntry {
+            id: "a".into(),
+            user: false,
+            text: format!("{base} with more words"),
+            streaming: true,
+        }],
+        true,
+    );
     let f2 = w.pass();
     for i in 0..2 {
-        assert_eq!(f1.placement(i).unwrap().version, f2.placement(i).unwrap().version);
+        assert_eq!(
+            f1.placement(i).unwrap().version,
+            f2.placement(i).unwrap().version
+        );
     }
-    assert_ne!(f1.placement(2).unwrap().version, f2.placement(2).unwrap().version);
+    assert_ne!(
+        f1.placement(2).unwrap().version,
+        f2.placement(2).unwrap().version
+    );
 }
 
 #[test]
 fn toggles_expand_tool_groups_and_long_user_messages() {
     let mut w = worker(390.0);
-    let long = (0..40).map(|i| format!("line {i} of a long pasted prompt")).collect::<Vec<_>>().join("\n");
-    w.input = debug_input(vec![DebugEntry { id: "u".into(), user: true, text: long, streaming: false }], false);
+    let long = (0..40)
+        .map(|i| format!("line {i} of a long pasted prompt"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    w.input = debug_input(
+        vec![DebugEntry {
+            id: "u".into(),
+            user: true,
+            text: long,
+            streaming: false,
+        }],
+        false,
+    );
     let folded = w.pass();
     let key = folded.placement(0).unwrap().key;
     w.builder.expanded.insert(key);
@@ -399,7 +519,10 @@ fn thinking_renders_styled_markdown_not_markers() {
         entries: vec![Arc::new(SessionMessageEntry {
             id: "a".into(),
             role: MessageRole::Assistant,
-            parts: vec![MessagePart::Reasoning { id: "r0".into(), text: reasoning.into() }],
+            parts: vec![MessagePart::Reasoning {
+                id: "r0".into(),
+                text: reasoning.into(),
+            }],
             created_at: 0,
             device_id: String::new(),
             status: Some(MessageStatus::Complete),
@@ -422,14 +545,33 @@ fn thinking_renders_styled_markdown_not_markers() {
     assert!(d.text.contains("• point one"), "{}", d.text);
     assert!(d.text.contains("let x = 1;"), "{}", d.text);
     assert!(d.text.contains("│ quoted text"), "{}", d.text);
-    assert!(d.runs.iter().any(|r| r.decoration == display::Decoration::Underline), "{:?}", d.runs);
+    assert!(
+        d.runs
+            .iter()
+            .any(|r| r.decoration == display::Decoration::Underline),
+        "{:?}",
+        d.runs
+    );
     assert!(d.links.is_empty(), "thought links must not be clickable");
     assert!(d.runs.iter().any(|r| r.color == display::ColorRole::TextFaint));
     let slice = |r: &display::TextRun| -> String {
-        d.text.encode_utf16().skip(r.start as usize).take(r.len as usize).filter_map(|u| char::from_u32(u as u32)).collect()
+        d.text
+            .encode_utf16()
+            .skip(r.start as usize)
+            .take(r.len as usize)
+            .filter_map(|u| char::from_u32(u as u32))
+            .collect()
     };
-    let planning = d.runs.iter().find(|r| slice(r) == "Planning").expect("a Planning run");
-    let regular = d.runs.iter().find(|r| slice(r) == " the ").expect("a regular run");
+    let planning = d
+        .runs
+        .iter()
+        .find(|r| slice(r) == "Planning")
+        .expect("a Planning run");
+    let regular = d
+        .runs
+        .iter()
+        .find(|r| slice(r) == " the ")
+        .expect("a regular run");
     assert_ne!(planning.style, regular.style, "bold uses the semibold face");
     for width in [280.0, 320.0, 430.0, 744.0, 1024.0] {
         let mut w = worker(width);
@@ -437,7 +579,10 @@ fn thinking_renders_styled_markdown_not_markers() {
             entries: vec![Arc::new(SessionMessageEntry {
                 id: "a".into(),
                 role: MessageRole::Assistant,
-                parts: vec![MessagePart::Reasoning { id: "r0".into(), text: reasoning.into() }],
+                parts: vec![MessagePart::Reasoning {
+                    id: "r0".into(),
+                    text: reasoning.into(),
+                }],
                 created_at: 0,
                 device_id: String::new(),
                 status: Some(MessageStatus::Complete),
@@ -454,7 +599,10 @@ fn thinking_renders_styled_markdown_not_markers() {
         let d = frame.display(0).unwrap();
         assert!(d.text.contains("• point one"), "width {width}: {}", d.text);
         for run in &d.runs {
-            assert!(run.x >= -0.5 && run.x + run.width <= width + 0.5, "width {width}: {run:?}");
+            assert!(
+                run.x >= -0.5 && run.x + run.width <= width + 0.5,
+                "width {width}: {run:?}"
+            );
         }
     }
 }
@@ -468,7 +616,10 @@ fn streaming_thought_markdown_settles_to_the_fresh_parse() {
         Arc::new(SessionMessageEntry {
             id: "a".into(),
             role: MessageRole::Assistant,
-            parts: vec![MessagePart::Reasoning { id: "r0".into(), text: text.to_owned() }],
+            parts: vec![MessagePart::Reasoning {
+                id: "r0".into(),
+                text: text.to_owned(),
+            }],
             created_at: 0,
             device_id: String::new(),
             status: Some(status),
@@ -481,24 +632,41 @@ fn streaming_thought_markdown_settles_to_the_fresh_parse() {
     let mut key = 0;
     for chunk in text.chars().collect::<Vec<_>>().chunks(5) {
         shown.extend(chunk);
-        live.input = TranscriptInput { entries: vec![entry(MessageStatus::Streaming, &shown)], ..Default::default() };
+        live.input = TranscriptInput {
+            entries: vec![entry(MessageStatus::Streaming, &shown)],
+            ..Default::default()
+        };
         let frame = live.pass();
         key = frame.placement(0).unwrap().key;
-        assert!(!frame.display(0).unwrap().text.contains("**"), "mend holds while streaming");
+        assert!(
+            !frame.display(0).unwrap().text.contains("**"),
+            "mend holds while streaming"
+        );
     }
     live.builder.expanded.insert(key);
-    live.builder.detail_open.insert(rows::row_key("a#g0/r0"), true);
+    live.builder
+        .detail_open
+        .insert(rows::row_key("a#g0/r0"), true);
     live.builder.invalidate(key);
-    live.input = TranscriptInput { entries: vec![entry(MessageStatus::Complete, text)], ..Default::default() };
+    live.input = TranscriptInput {
+        entries: vec![entry(MessageStatus::Complete, text)],
+        ..Default::default()
+    };
     let streamed = live.pass();
 
     let mut fresh = worker(390.0);
-    fresh.input = TranscriptInput { entries: vec![entry(MessageStatus::Complete, text)], ..Default::default() };
+    fresh.input = TranscriptInput {
+        entries: vec![entry(MessageStatus::Complete, text)],
+        ..Default::default()
+    };
     let folded = fresh.pass();
     let fresh_key = folded.placement(0).unwrap().key;
     assert_eq!(key, fresh_key);
     fresh.builder.expanded.insert(fresh_key);
-    fresh.builder.detail_open.insert(rows::row_key("a#g0/r0"), true);
+    fresh
+        .builder
+        .detail_open
+        .insert(rows::row_key("a#g0/r0"), true);
     fresh.builder.invalidate(fresh_key);
     let settled = fresh.pass();
 
@@ -518,10 +686,17 @@ fn thought_input(text: &str, streaming: bool) -> TranscriptInput {
         entries: vec![Arc::new(SessionMessageEntry {
             id: "a".into(),
             role: MessageRole::Assistant,
-            parts: vec![MessagePart::Reasoning { id: "r0".into(), text: text.to_owned() }],
+            parts: vec![MessagePart::Reasoning {
+                id: "r0".into(),
+                text: text.to_owned(),
+            }],
             created_at: 0,
             device_id: String::new(),
-            status: Some(if streaming { MessageStatus::Streaming } else { MessageStatus::Complete }),
+            status: Some(if streaming {
+                MessageStatus::Streaming
+            } else {
+                MessageStatus::Complete
+            }),
             continuation_of: None,
             duration_ms: None,
         })],
@@ -540,22 +715,44 @@ fn open_thought(width: f32, text: &str) -> RowDisplay {
 }
 
 fn run_text(d: &RowDisplay, r: &display::TextRun) -> String {
-    String::from_utf16_lossy(&d.text.encode_utf16().skip(r.start as usize).take(r.len as usize).collect::<Vec<_>>())
+    String::from_utf16_lossy(
+        &d.text
+            .encode_utf16()
+            .skip(r.start as usize)
+            .take(r.len as usize)
+            .collect::<Vec<_>>(),
+    )
 }
 
 #[test]
 fn thought_code_indents_and_wrapped_lines_hang() {
     let alpha = "alpha ".repeat(20);
     let omega = "omega ".repeat(20);
-    let text = format!("```\nfn f() {{\n    let x = 1;\n}}\n```\n\n- top\n  - nested\n- {alpha}\n\n> {omega}");
+    let text = format!(
+        "```\nfn f() {{\n    let x = 1;\n}}\n```\n\n- top\n  - nested\n- {alpha}\n\n> {omega}"
+    );
     for width in [280.0, 320.0, 390.0] {
         let d = open_thought(width, &text);
-        assert!(d.text.contains("    let x = 1;"), "code indentation survives: {}", d.text);
-        let x_of = |needle: &str| d.runs.iter().find(|r| run_text(&d, r) == needle).unwrap_or_else(|| panic!("{needle}: {:?}", d.runs)).x;
+        assert!(
+            d.text.contains("    let x = 1;"),
+            "code indentation survives: {}",
+            d.text
+        );
+        let x_of = |needle: &str| {
+            d.runs
+                .iter()
+                .find(|r| run_text(&d, r) == needle)
+                .unwrap_or_else(|| panic!("{needle}: {:?}", d.runs))
+                .x
+        };
         let top = x_of("top");
         assert!(x_of("nested") > top + 1.0, "nested item indents");
         let lines = |word: &str| {
-            let runs: Vec<_> = d.runs.iter().filter(|r| run_text(&d, r).contains(word)).collect();
+            let runs: Vec<_> = d
+                .runs
+                .iter()
+                .filter(|r| run_text(&d, r).contains(word))
+                .collect();
             let mut baselines: Vec<f32> = runs.iter().map(|r| r.baseline).collect();
             baselines.dedup_by(|a, b| (*a - *b).abs() < 0.5);
             (runs, baselines.len())
@@ -563,18 +760,31 @@ fn thought_code_indents_and_wrapped_lines_hang() {
         let (alpha_runs, alpha_lines) = lines("alpha");
         assert!(alpha_lines > 1, "width {width}: the long item wraps");
         for r in &alpha_runs {
-            assert!((r.x - top).abs() < 0.5, "width {width}: wrapped item hangs under its text: {r:?}");
+            assert!(
+                (r.x - top).abs() < 0.5,
+                "width {width}: wrapped item hangs under its text: {r:?}"
+            );
         }
         let (omega_runs, omega_lines) = lines("omega");
         assert!(omega_lines > 1, "width {width}: the long quote wraps");
         let bar_x = omega_runs[0].x;
         for r in &omega_runs {
-            assert!((r.x - bar_x).abs() < 0.5, "width {width}: wrapped quote hangs: {r:?}");
+            assert!(
+                (r.x - bar_x).abs() < 0.5,
+                "width {width}: wrapped quote hangs: {r:?}"
+            );
         }
-        let bars = d.runs.iter().filter(|r| run_text(&d, r).contains('│')).count();
+        let bars = d
+            .runs
+            .iter()
+            .filter(|r| run_text(&d, r).contains('│'))
+            .count();
         assert_eq!(bars, omega_lines, "width {width}: one bar per quoted line");
         for run in &d.runs {
-            assert!(run.x >= -0.5 && run.x + run.width <= width + 0.5, "width {width}: {run:?}");
+            assert!(
+                run.x >= -0.5 && run.x + run.width <= width + 0.5,
+                "width {width}: {run:?}"
+            );
         }
     }
 }
@@ -592,15 +802,31 @@ fn long_streaming_thought_is_capped_and_reuses_its_body() {
         let d = frame.display(0).unwrap();
         assert!(!d.text.contains("**"));
         heights.push(d.height);
-        bodies.push(w.builder.thought_body_for_test("a#r0").expect("thought prepared"));
+        bodies.push(
+            w.builder
+                .thought_body_for_test("a#r0")
+                .expect("thought prepared"),
+        );
         if i == 79 {
-            assert!(d.fades.iter().any(|f| f.edge == display::FadeEdge::Bottom), "cut thought fades");
+            assert!(
+                d.fades.iter().any(|f| f.edge == display::FadeEdge::Bottom),
+                "cut thought fades"
+            );
         }
     }
     let settled = heights[heights.len() - 1];
-    assert!(heights[..5].windows(2).all(|p| p[1] > p[0]), "grows while short: {heights:?}");
-    assert!(heights[40..].iter().all(|h| (h - settled).abs() < 0.01), "capped: {heights:?}");
-    assert!(bodies[40..].windows(2).all(|p| Arc::ptr_eq(&p[0], &p[1])), "past the cap, deltas reuse the prepared body");
+    assert!(
+        heights[..5].windows(2).all(|p| p[1] > p[0]),
+        "grows while short: {heights:?}"
+    );
+    assert!(
+        heights[40..].iter().all(|h| (h - settled).abs() < 0.01),
+        "capped: {heights:?}"
+    );
+    assert!(
+        bodies[40..].windows(2).all(|p| Arc::ptr_eq(&p[0], &p[1])),
+        "past the cap, deltas reuse the prepared body"
+    );
 }
 
 #[test]
@@ -614,12 +840,22 @@ fn huge_single_paragraph_thought_stops_reshaping() {
         w.input = thought_input(&text, true);
         let frame = w.pass();
         heights.push(frame.display(0).unwrap().height);
-        bodies.push(w.builder.thought_body_for_test("a#r0").expect("thought prepared"));
+        bodies.push(
+            w.builder
+                .thought_body_for_test("a#r0")
+                .expect("thought prepared"),
+        );
     }
     assert!(text.len() > 25_000);
     let settled = heights[heights.len() - 1];
-    assert!(heights[80..].iter().all(|h| (h - settled).abs() < 0.01), "capped: {heights:?}");
-    assert!(bodies[80..].windows(2).all(|p| Arc::ptr_eq(&p[0], &p[1])), "past the budget, deltas reuse the prepared body");
+    assert!(
+        heights[80..].iter().all(|h| (h - settled).abs() < 0.01),
+        "capped: {heights:?}"
+    );
+    assert!(
+        bodies[80..].windows(2).all(|p| Arc::ptr_eq(&p[0], &p[1])),
+        "past the budget, deltas reuse the prepared body"
+    );
 }
 
 #[test]
@@ -649,14 +885,24 @@ fn bench_layout_passes() {
         e.push(Arc::new(SessionMessageEntry {
             id: "live".into(),
             role: MessageRole::Assistant,
-            parts: vec![MessagePart::Text { id: "t0".into(), text: text.clone() }],
+            parts: vec![MessagePart::Text {
+                id: "t0".into(),
+                text: text.clone(),
+            }],
             created_at: 0,
             device_id: String::new(),
             status: Some(MessageStatus::Streaming),
             continuation_of: None,
             duration_ms: None,
         }));
-        w.input = TranscriptInput { entries: e, pending: vec![], working: true, working_since_ms: None, streaming: true, workspace: None };
+        w.input = TranscriptInput {
+            entries: e,
+            pending: vec![],
+            working: true,
+            working_since_ms: None,
+            streaming: true,
+            workspace: None,
+        };
         let t = Instant::now();
         w.pass();
         total += t.elapsed();
@@ -676,15 +922,31 @@ fn bench_layout_passes() {
 #[test]
 fn user_mentions_render_as_chips() {
     let mut w = worker(390.0);
-    let skill = zeren_proto::invocation::Invocation::Skill { name: "review".into(), path: "/repo/SKILL.md".into(), command: None };
+    let skill = zeren_proto::invocation::Invocation::Skill {
+        name: "review".into(),
+        path: "/repo/SKILL.md".into(),
+        command: None,
+    };
     let text = format!(
         "Look at [mod.rs](zeren-file:crates/mobile/src/layout/mod.rs) in [layout](zeren-file:crates/mobile/src/layout/) with {}",
         skill.link()
     );
-    w.input = debug_input(vec![DebugEntry { id: "u".into(), user: true, text, streaming: false }], false);
+    w.input = debug_input(
+        vec![DebugEntry {
+            id: "u".into(),
+            user: true,
+            text,
+            streaming: false,
+        }],
+        false,
+    );
     let frame = w.pass();
     let d = frame.display(0).unwrap();
-    assert!(d.text.contains("mod.rs") && !d.text.contains("@mod.rs"), "{}", d.text);
+    assert!(
+        d.text.contains("mod.rs") && !d.text.contains("@mod.rs"),
+        "{}",
+        d.text
+    );
     assert!(!d.text.contains("zeren-"), "{}", d.text);
     assert!(d.runs.iter().all(|r| r.color != display::ColorRole::Link));
     let icons: Vec<&str> = d
@@ -695,15 +957,36 @@ fn user_mentions_render_as_chips() {
             _ => None,
         })
         .collect();
-    assert_eq!(icons, ["fileicon-files-rust", "fileicon-folders-folder", "wand.and.stars"]);
-    assert_eq!(d.boxes.iter().filter(|b| b.color == display::ColorRole::ToolBadge).count(), 3);
+    assert_eq!(
+        icons,
+        [
+            "fileicon-files-rust",
+            "fileicon-folders-folder",
+            "wand.and.stars"
+        ]
+    );
+    assert_eq!(
+        d.boxes
+            .iter()
+            .filter(|b| b.color == display::ColorRole::ToolBadge)
+            .count(),
+        3
+    );
 }
 
 #[test]
 fn user_attachments_render_as_images_not_trailer_text() {
     let mut w = worker(390.0);
     let text = "Fix the header spacing\n\nAttached images (local files — open them to view):\n- /tmp/uploads/a/shot.png".to_owned();
-    w.input = debug_input(vec![DebugEntry { id: "u".into(), user: true, text, streaming: false }], false);
+    w.input = debug_input(
+        vec![DebugEntry {
+            id: "u".into(),
+            user: true,
+            text,
+            streaming: false,
+        }],
+        false,
+    );
     let frame = w.pass();
     let d = frame.display(0).unwrap();
     assert!(!d.text.contains("Attached images"), "{}", d.text);
@@ -715,10 +998,22 @@ fn user_attachments_render_as_images_not_trailer_text() {
 fn synced_file_attachments_render_as_chips_and_name_pills() {
     let mut w = worker(390.0);
     let text = "Compare [Image 1](zeren-image:1) with [notes.zip](zeren-attachment:2)\n\nAttached images (local files — open them to view):\n- /tmp/uploads/ab12cd34-Image_1.png\n- /tmp/uploads/ab12cd34-notes.zip\n- pending://up-3/logs.zip".to_owned();
-    w.input = debug_input(vec![DebugEntry { id: "u".into(), user: true, text, streaming: false }], false);
+    w.input = debug_input(
+        vec![DebugEntry {
+            id: "u".into(),
+            user: true,
+            text,
+            streaming: false,
+        }],
+        false,
+    );
     let frame = w.pass();
     let d = frame.display(0).unwrap();
-    assert!(!d.widgets.iter().any(|w| matches!(&w.kind, display::WidgetKind::Image { .. })));
+    assert!(
+        !d.widgets
+            .iter()
+            .any(|w| matches!(&w.kind, display::WidgetKind::Image { .. }))
+    );
     let icons: Vec<&str> = d
         .widgets
         .iter()
@@ -732,14 +1027,28 @@ fn synced_file_attachments_render_as_chips_and_name_pills() {
     assert!(d.text.contains("logs.zip") && !d.text.contains("ab12cd34-"), "{}", d.text);
     assert!(!d.text.contains("zeren-image") && !d.text.contains("zeren-attachment"), "{}", d.text);
     let links: Vec<&str> = d.links.iter().map(|l| l.url.as_str()).collect();
-    assert_eq!(links, ["zeren-preview://image?ref=%2Ftmp%2Fuploads%2Fab12cd34-Image_1.png"]);
+    assert_eq!(
+        links,
+        ["zeren-preview://image?ref=%2Ftmp%2Fuploads%2Fab12cd34-Image_1.png"]
+    );
 }
 
 #[test]
 fn folded_user_message_fades_its_last_line() {
     let mut w = worker(390.0);
-    let long = (0..40).map(|i| format!("line {i} of a long pasted prompt")).collect::<Vec<_>>().join("\n");
-    w.input = debug_input(vec![DebugEntry { id: "u".into(), user: true, text: long, streaming: false }], false);
+    let long = (0..40)
+        .map(|i| format!("line {i} of a long pasted prompt"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    w.input = debug_input(
+        vec![DebugEntry {
+            id: "u".into(),
+            user: true,
+            text: long,
+            streaming: false,
+        }],
+        false,
+    );
     let frame = w.pass();
     let d = frame.display(0).unwrap();
     let fade = d.fades.iter().find(|f| f.edge == display::FadeEdge::Bottom).expect("bottom fade");
@@ -754,7 +1063,10 @@ fn running_subagent_shows_a_spinner_after_its_spawn_resolves() {
     use zeren_doc::schema::{MessageRole, SessionMessageEntry};
     let spawn = |status: SubagentStatus| MessagePart::Tool {
         id: "k1".into(),
-        call: zeren_proto::ToolCall::Unknown { name: "Agent: scan the repo".into(), input: None },
+        call: zeren_proto::ToolCall::Unknown {
+            name: "Agent: scan the repo".into(),
+            input: None,
+        },
         is_error: false,
         resolved: true,
         output: None,
@@ -792,15 +1104,35 @@ fn running_subagent_shows_a_spinner_after_its_spawn_resolves() {
         };
         w.pass()
     };
-    let spinners = |f: &LayoutFrame| f.display(0).unwrap().widgets.iter().filter(|w| matches!(w.kind, display::WidgetKind::Spinner)).count();
-    assert_eq!(spinners(&frame_for(SubagentStatus::Running)), 1, "running subagent spins");
-    assert_eq!(spinners(&frame_for(SubagentStatus::Done)), 0, "finished subagent is quiet");
+    let spinners = |f: &LayoutFrame| {
+        f.display(0)
+            .unwrap()
+            .widgets
+            .iter()
+            .filter(|w| matches!(w.kind, display::WidgetKind::Spinner))
+            .count()
+    };
+    assert_eq!(
+        spinners(&frame_for(SubagentStatus::Running)),
+        1,
+        "running subagent spins"
+    );
+    assert_eq!(
+        spinners(&frame_for(SubagentStatus::Done)),
+        0,
+        "finished subagent is quiet"
+    );
     let failed = frame_for(SubagentStatus::Failed);
     assert!(failed.display(0).unwrap().runs.iter().any(|r| r.color == display::ColorRole::Danger), "failed subagent is tinted danger");
     let done = frame_for(SubagentStatus::Done);
     let display = done.display(0).unwrap();
     let card = display.widgets.iter().find_map(|w| match &w.kind {
-        display::WidgetKind::Subagent { doc_id, title, running, .. } => Some((doc_id.clone(), title.clone(), *running, w.w)),
+        display::WidgetKind::Subagent {
+            doc_id,
+            title,
+            running,
+            ..
+        } => Some((doc_id.clone(), title.clone(), *running, w.w)),
         _ => None,
     });
     let (doc, title, running, width) = card.expect("the card is a tap target");
@@ -823,7 +1155,9 @@ fn links_get_hit_regions() {
         w.input = transcript_one(md);
         w.pass();
         let frame = w.shared.frame.lock().unwrap().clone();
-        let links: Vec<_> = (0..frame.row_count()).flat_map(|i| frame.display(i).unwrap().links).collect();
+        let links: Vec<_> = (0..frame.row_count())
+            .flat_map(|i| frame.display(i).unwrap().links)
+            .collect();
         assert!(!links.is_empty(), "no link hits for {md:?}");
     }
 }
@@ -839,13 +1173,22 @@ fn visual_rows_take_the_height_their_worker_measures() {
     let (tx, frames) = mpsc::channel();
     let view = TranscriptView::new(text_system(), Arc::new(Ping(Mutex::new(tx))));
     let script = r#"return ui.column { gap = 10, ui.text "Hello", ui.canvas { height = 200, draw = function(g) end } }"#;
-    view.visuals.set_fetch(Arc::new(move |path: &str| (path == "up/v1-visual.luau").then(|| script.as_bytes().to_vec())), 2.0);
+    view.visuals.set_fetch(
+        Arc::new(move |path: &str| {
+            (path == "up/v1-visual.luau").then(|| script.as_bytes().to_vec())
+        }),
+        2.0,
+    );
     view.set_viewport(390.0, 1.0);
     view.set_input(TranscriptInput {
         entries: vec![Arc::new(SessionMessageEntry {
             id: "a1".into(),
             role: MessageRole::Assistant,
-            parts: vec![MessagePart::Visual { id: "v1".into(), path: "up/v1-visual.luau".into(), title: "Chart".into() }],
+            parts: vec![MessagePart::Visual {
+                id: "v1".into(),
+                path: "up/v1-visual.luau".into(),
+                title: "Chart".into(),
+            }],
             created_at: 0,
             device_id: String::new(),
             status: Some(MessageStatus::Complete),
@@ -856,15 +1199,27 @@ fn visual_rows_take_the_height_their_worker_measures() {
     });
     let deadline = Instant::now() + std::time::Duration::from_secs(10);
     let (frame, row) = loop {
-        let _ = frames.recv_timeout(deadline.saturating_duration_since(Instant::now())).expect("a frame");
+        let _ = frames
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .expect("a frame");
         let frame = view.frame();
-        if let Some(row) = frame.placement(0).filter(|p| p.kind == RowKind::Visual && p.height > 200.0) {
+        if let Some(row) = frame
+            .placement(0)
+            .filter(|p| p.kind == RowKind::Visual && p.height > 200.0)
+        {
             break (frame, row);
         }
     };
     let display = frame.display(row.index).unwrap();
-    let widget = display.widgets.iter().find(|w| matches!(&w.kind, display::WidgetKind::Visual { id } if id == "v1")).expect("a visual widget");
-    assert!((widget.y + widget.h - row.height).abs() < 0.5, "the widget fills the row below its gap");
+    let widget = display
+        .widgets
+        .iter()
+        .find(|w| matches!(&w.kind, display::WidgetKind::Visual { id } if id == "v1"))
+        .expect("a visual widget");
+    assert!(
+        (widget.y + widget.h - row.height).abs() < 0.5,
+        "the widget fills the row below its gap"
+    );
     assert!(view.visual("v1".into()).is_some());
     view.close();
 }
@@ -873,7 +1228,9 @@ fn rows_of(md: &str, width: f32) -> Vec<RowDisplay> {
     let mut w = worker(width);
     w.input = transcript_one(md);
     let frame = w.pass();
-    (0..frame.row_count()).map(|i| frame.display(i).unwrap()).collect()
+    (0..frame.row_count())
+        .map(|i| frame.display(i).unwrap())
+        .collect()
 }
 
 #[test]
@@ -887,11 +1244,27 @@ fn inline_math_paints_glyphs_and_grows_its_line() {
     assert!(d.height > plain.height + 1.0, "{} vs {}", d.height, plain.height);
     let baseline = d.runs[0].baseline;
     assert!(d.runs.iter().all(|r| (r.baseline - baseline).abs() < 0.01));
-    let text_end = d.runs.iter().find(|r| run_text(&d, r).starts_with("A fraction")).map(|r| r.x + r.width).unwrap();
-    let tail = d.runs.iter().find(|r| run_text(&d, r).contains("on one line")).unwrap();
+    let text_end = d
+        .runs
+        .iter()
+        .find(|r| run_text(&d, r).starts_with("A fraction"))
+        .map(|r| r.x + r.width)
+        .unwrap();
+    let tail = d
+        .runs
+        .iter()
+        .find(|r| run_text(&d, r).contains("on one line"))
+        .unwrap();
     for g in &d.glyphs {
-        assert!(g.x > text_end - 0.5 && g.x < tail.x, "glyph between the words: {g:?}");
-        assert!(g.y > 0.0 && g.y <= d.height + 0.01 && g.scroller.is_none(), "{g:?} in {}", d.height);
+        assert!(
+            g.x > text_end - 0.5 && g.x < tail.x,
+            "glyph between the words: {g:?}"
+        );
+        assert!(
+            g.y > 0.0 && g.y <= d.height + 0.01 && g.scroller.is_none(),
+            "{g:?} in {}",
+            d.height
+        );
         assert_eq!(g.color, display::ColorRole::Text);
     }
     let units: Vec<u16> = d.text.encode_utf16().collect();
@@ -917,8 +1290,16 @@ fn math_paint_matches_measure_at_many_widths() {
         "- ## Head $\\frac{a^2}{b^2}$ tall\n\n",
         r"~~struck $\frac{x}{y}$ math~~",
     );
-    let settings = zatex::bundled::Face::ALL.map(|f| (f, 100)).into_iter().chain([(zatex::bundled::Face::Fira, 150), (zatex::bundled::Face::ComputerModern, 150)]);
-    for ((face, size), width) in settings.flat_map(|f| [120.0, 200.0, 280.0, 320.0, 390.0, 744.0, 1024.0].map(|w| (f, w))) {
+    let settings = zatex::bundled::Face::ALL
+        .map(|f| (f, 100))
+        .into_iter()
+        .chain([
+            (zatex::bundled::Face::Fira, 150),
+            (zatex::bundled::Face::ComputerModern, 150),
+        ]);
+    for ((face, size), width) in
+        settings.flat_map(|f| [120.0, 200.0, 280.0, 320.0, 390.0, 744.0, 1024.0].map(|w| (f, w)))
+    {
         let mut w = worker(width);
         w.math = MathSettings::new(true, face, size);
         w.input = transcript_one(md);
@@ -929,11 +1310,18 @@ fn math_paint_matches_measure_at_many_widths() {
             let d = frame.display(i).unwrap();
             assert!((d.height - p.height).abs() < 0.01);
             for g in &d.glyphs {
-                assert!(g.y > 0.0 && g.y < d.height + 0.5, "{face:?} width {width}: {g:?} in {}", d.height);
+                assert!(
+                    g.y > 0.0 && g.y < d.height + 0.5,
+                    "{face:?} width {width}: {g:?} in {}",
+                    d.height
+                );
                 match g.scroller {
                     Some(s) => {
                         let s = &d.scrollers[s as usize];
-                        assert!(g.x >= -0.5 && g.x <= s.content_width + 0.5, "{face:?} width {width}: {g:?}");
+                        assert!(
+                            g.x >= -0.5 && g.x <= s.content_width + 0.5,
+                            "{face:?} width {width}: {g:?}"
+                        );
                     }
                     None => assert!(g.x >= 0.0 && g.x <= width, "{face:?} width {width}: {g:?}"),
                 }
@@ -948,18 +1336,34 @@ fn math_paint_matches_measure_at_many_widths() {
 fn display_math_centers_and_scrolls_when_wide() {
     let tex = r"\int_0^1 x^2\,dx = \frac{1}{3}";
     let d = rows_of(&format!("$${tex}$$"), 390.0).remove(0);
-    let f = zatex::bundled::layout(tex, zatex::bundled::Face::Fira, &zatex::Options::display(style::TYPE.body.0)).unwrap();
+    let f = zatex::bundled::layout(
+        tex,
+        zatex::bundled::Face::Fira,
+        &zatex::Options::display(style::TYPE.body.0),
+    )
+    .unwrap();
     let gap = rows::Gap::First.px(Px(1.0));
     let pad = markdown::geom::MATH_PAD_Y;
-    assert!((d.height - (gap + f.height() + pad * 2.0)).abs() < 0.01, "{} vs {}", d.height, f.height());
+    assert!(
+        (d.height - (gap + f.height() + pad * 2.0)).abs() < 0.01,
+        "{} vs {}",
+        d.height,
+        f.height()
+    );
     assert!(d.scrollers.is_empty() && d.runs.is_empty());
     let left = d.glyphs.iter().map(|g| g.x).fold(f32::INFINITY, f32::min);
     let column = rows::column_width(Px(1.0), 390.0);
     let x0 = (390.0 - column) / 2.0;
-    assert!((left - (x0 + (column - f.width) / 2.0)).abs() < 1.0, "centered: {left}");
+    assert!(
+        (left - (x0 + (column - f.width) / 2.0)).abs() < 1.0,
+        "centered: {left}"
+    );
     assert_eq!(d.copy_text, format!("$${tex}$$"));
 
-    let wide = format!("$${}$$", r"a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13}");
+    let wide = format!(
+        "$${}$$",
+        r"a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13}"
+    );
     let d = rows_of(&wide, 320.0).remove(0);
     assert_eq!(d.scrollers.len(), 1);
     assert!(d.scrollers[0].content_width > d.scrollers[0].w);
@@ -971,15 +1375,27 @@ fn invalid_math_falls_back_to_source() {
     let d = rows_of(r"Unknown $\foo{x}$ here.", 390.0).remove(0);
     assert!(d.glyphs.is_empty());
     assert!(d.text.contains(r"$\foo{x}$"), "{}", d.text);
-    let chip = d.runs.iter().find(|r| run_text(&d, r).contains("foo")).unwrap();
+    let chip = d
+        .runs
+        .iter()
+        .find(|r| run_text(&d, r).contains("foo"))
+        .unwrap();
     assert_eq!(chip.color, display::ColorRole::InlineCodeText);
-    assert!(d.boxes.iter().any(|b| b.color == display::ColorRole::InlineCodeBackground));
+    assert!(
+        d.boxes
+            .iter()
+            .any(|b| b.color == display::ColorRole::InlineCodeBackground)
+    );
 
     let d = rows_of(r"$$\frac{a}$$", 390.0).remove(0);
     assert!(d.glyphs.is_empty());
     assert!(d.text.contains(r"\frac{a}"), "{}", d.text);
     assert!(d.text.contains("math"), "labelled a math block: {}", d.text);
-    assert!(d.boxes.iter().any(|b| b.color == display::ColorRole::CodeBackground));
+    assert!(
+        d.boxes
+            .iter()
+            .any(|b| b.color == display::ColorRole::CodeBackground)
+    );
 }
 
 #[test]
@@ -1005,7 +1421,11 @@ fn runaway_math_falls_back_to_a_bounded_row() {
     let d = rows_of(&format!("$${tex}$$"), 390.0).remove(0);
     assert!(d.scrollers.iter().all(|s| s.content_width < 5_000.0), "{:?}", d.scrollers.iter().map(|s| s.content_width).collect::<Vec<_>>());
     let d = rows_of(r"$$\foo{x}$$", 390.0).remove(0);
-    assert!(d.text.contains("math") && d.text.contains(r"\foo{x}") && !d.text.contains("$$"), "{}", d.text);
+    assert!(
+        d.text.contains("math") && d.text.contains(r"\foo{x}") && !d.text.contains("$$"),
+        "{}",
+        d.text
+    );
 }
 
 #[test]
@@ -1046,7 +1466,15 @@ fn streaming_math_converges_to_full_parse() {
     let mut shown = String::new();
     for c in md.chars() {
         shown.push(c);
-        w.input = debug_input(vec![DebugEntry { id: "a".into(), user: false, text: shown.clone(), streaming: true }], true);
+        w.input = debug_input(
+            vec![DebugEntry {
+                id: "a".into(),
+                user: false,
+                text: shown.clone(),
+                streaming: true,
+            }],
+            true,
+        );
         let frame = w.pass();
         for i in 0..frame.row_count() {
             frame.display(i).unwrap();
@@ -1063,9 +1491,17 @@ fn streaming_math_converges_to_full_parse() {
         assert_eq!(a.key, b.key);
         assert_eq!(a.text, b.text, "row {i}");
         assert_eq!(a.glyphs, b.glyphs, "row {i}");
-        assert!((a.height - b.height).abs() < 0.01, "row {i}: {} vs {}", a.height, b.height);
+        assert!(
+            (a.height - b.height).abs() < 0.01,
+            "row {i}: {} vs {}",
+            a.height,
+            b.height
+        );
     }
-    assert!((0..full.row_count()).all(|i| !full.display(i).unwrap().glyphs.is_empty() || i == full.row_count() - 1));
+    assert!(
+        (0..full.row_count())
+            .all(|i| !full.display(i).unwrap().glyphs.is_empty() || i == full.row_count() - 1)
+    );
 }
 
 #[test]
@@ -1073,7 +1509,10 @@ fn math_fonts_cross_ffi() {
     let fonts: Vec<Vec<u8>> = (0..6).map(display::math_font_data).collect();
     for (i, data) in fonts.iter().enumerate() {
         assert!(!data.is_empty(), "font {i}");
-        assert!(fonts[..i].iter().all(|other| other != data), "font {i} is its own file");
+        assert!(
+            fonts[..i].iter().all(|other| other != data),
+            "font {i} is its own file"
+        );
     }
     assert!(display::math_font_data(6).is_empty());
     assert!(display::math_font_data(u8::MAX).is_empty());
@@ -1082,15 +1521,36 @@ fn math_fonts_cross_ffi() {
 #[test]
 fn every_math_face_lays_out() {
     use display::MathFace;
-    let faces = [MathFace::Fira, MathFace::StixTwo, MathFace::ComputerModern, MathFace::Libertinus, MathFace::Pagella, MathFace::Euler];
+    let faces = [
+        MathFace::Fira,
+        MathFace::StixTwo,
+        MathFace::ComputerModern,
+        MathFace::Libertinus,
+        MathFace::Pagella,
+        MathFace::Euler,
+    ];
     let md = r"Sum $\sum_{k=1}^{n} \frac{x_k^2}{\sqrt{y}} + \mathcal{L} = \alpha$ here.";
     for (i, face) in faces.into_iter().enumerate() {
         let zface = zatex::bundled::Face::from(face);
         assert_eq!(zface.index() as usize, i, "{face:?}");
-        let row = rows_with_math(md, MathSettings { face: zface, ..MathSettings::default() }).remove(0);
+        let row = rows_with_math(
+            md,
+            MathSettings {
+                face: zface,
+                ..MathSettings::default()
+            },
+        )
+        .remove(0);
         assert!(row.glyphs.len() > 8, "{face:?}: {:?}", row.glyphs);
-        assert!(row.glyphs.iter().all(|g| g.font == i as u8 || g.font == 1), "{face:?}: {:?}", row.glyphs);
-        assert!(row.glyphs.iter().any(|g| g.font == i as u8), "{face:?} paints from its own font");
+        assert!(
+            row.glyphs.iter().all(|g| g.font == i as u8 || g.font == 1),
+            "{face:?}: {:?}",
+            row.glyphs
+        );
+        assert!(
+            row.glyphs.iter().any(|g| g.font == i as u8),
+            "{face:?} paints from its own font"
+        );
     }
 }
 
@@ -1099,31 +1559,55 @@ fn rows_with_math(md: &str, math: MathSettings) -> Vec<RowDisplay> {
     w.math = math;
     w.input = transcript_one(md);
     let frame = w.pass();
-    (0..frame.row_count()).map(|i| frame.display(i).unwrap()).collect()
+    (0..frame.row_count())
+        .map(|i| frame.display(i).unwrap())
+        .collect()
 }
 
 #[test]
 fn math_off_shows_source() {
-    let off = MathSettings { enabled: false, ..MathSettings::default() };
+    let off = MathSettings {
+        enabled: false,
+        ..MathSettings::default()
+    };
     let d = rows_with_math(r"A fraction $\frac{a}{b}$ here.", off).remove(0);
     assert!(d.glyphs.is_empty());
     assert!(d.text.contains(r"$\frac{a}{b}$"), "{}", d.text);
-    let chip = d.runs.iter().find(|r| run_text(&d, r).contains(r"\frac")).unwrap();
+    let chip = d
+        .runs
+        .iter()
+        .find(|r| run_text(&d, r).contains(r"\frac"))
+        .unwrap();
     assert_eq!(chip.color, display::ColorRole::InlineCodeText);
-    assert!(d.boxes.iter().any(|b| b.color == display::ColorRole::InlineCodeBackground));
+    assert!(
+        d.boxes
+            .iter()
+            .any(|b| b.color == display::ColorRole::InlineCodeBackground)
+    );
 
     let d = rows_with_math(r"$$\int_0^1 x\,dx$$", off).remove(0);
     assert!(d.glyphs.is_empty());
     assert!(d.text.contains(r"\int_0^1 x\,dx"), "{}", d.text);
     assert!(d.text.contains("math"), "labelled a math block: {}", d.text);
-    assert!(d.boxes.iter().any(|b| b.color == display::ColorRole::CodeBackground));
+    assert!(
+        d.boxes
+            .iter()
+            .any(|b| b.color == display::ColorRole::CodeBackground)
+    );
 }
 
 #[test]
 fn math_face_picks_glyph_fonts() {
     use zatex::bundled::Face;
     let md = r"Loss $\mathcal{L} = x^2 + \alpha$ here.";
-    let stix = rows_with_math(md, MathSettings { face: Face::StixTwo, ..MathSettings::default() }).remove(0);
+    let stix = rows_with_math(
+        md,
+        MathSettings {
+            face: Face::StixTwo,
+            ..MathSettings::default()
+        },
+    )
+    .remove(0);
     assert!(!stix.glyphs.is_empty());
     assert!(stix.glyphs.iter().all(|g| g.font == 1), "{:?}", stix.glyphs);
 
@@ -1138,11 +1622,24 @@ fn math_face_picks_glyph_fonts() {
 #[test]
 fn math_setting_change_relayouts_and_keeps_folds() {
     let mut w = worker(390.0);
-    let long = (0..40).map(|i| format!("line {i} of a long pasted prompt")).collect::<Vec<_>>().join("\n");
+    let long = (0..40)
+        .map(|i| format!("line {i} of a long pasted prompt"))
+        .collect::<Vec<_>>()
+        .join("\n");
     w.input = debug_input(
         vec![
-            DebugEntry { id: "u".into(), user: true, text: long, streaming: false },
-            DebugEntry { id: "a".into(), user: false, text: r"Inline $x^2$ math.".into(), streaming: false },
+            DebugEntry {
+                id: "u".into(),
+                user: true,
+                text: long,
+                streaming: false,
+            },
+            DebugEntry {
+                id: "a".into(),
+                user: false,
+                text: r"Inline $x^2$ math.".into(),
+                streaming: false,
+            },
         ],
         false,
     );
@@ -1151,17 +1648,36 @@ fn math_setting_change_relayouts_and_keeps_folds() {
     w.builder.expanded.insert(key);
     w.builder.invalidate(key);
     let open = w.pass();
-    assert!(!w.set_math(MathSettings::default()), "unchanged settings are a no-op");
-    assert!(w.set_math(MathSettings { enabled: false, ..MathSettings::default() }));
+    assert!(
+        !w.set_math(MathSettings::default()),
+        "unchanged settings are a no-op"
+    );
+    assert!(w.set_math(MathSettings {
+        enabled: false,
+        ..MathSettings::default()
+    }));
     let off = w.pass();
     assert_eq!(off.row_count(), open.row_count());
     for i in 0..off.row_count() {
-        assert_ne!(off.placement(i).unwrap().version, open.placement(i).unwrap().version, "row {i}");
+        assert_ne!(
+            off.placement(i).unwrap().version,
+            open.placement(i).unwrap().version,
+            "row {i}"
+        );
     }
-    assert!((off.placement(0).unwrap().height - open.placement(0).unwrap().height).abs() < 0.01, "still unfolded");
-    let math = (0..off.row_count()).find(|&i| !open.display(i).unwrap().glyphs.is_empty()).expect("a formula row");
+    assert!(
+        (off.placement(0).unwrap().height - open.placement(0).unwrap().height).abs() < 0.01,
+        "still unfolded"
+    );
+    let math = (0..off.row_count())
+        .find(|&i| !open.display(i).unwrap().glyphs.is_empty())
+        .expect("a formula row");
     let d = off.display(math).unwrap();
-    assert!(d.glyphs.is_empty() && d.text.contains("$x^2$"), "{}", d.text);
+    assert!(
+        d.glyphs.is_empty() && d.text.contains("$x^2$"),
+        "{}",
+        d.text
+    );
 }
 
 #[test]
@@ -1169,28 +1685,59 @@ fn math_size_scales_formulas() {
     let at = |percent| MathSettings::new(true, zatex::bundled::Face::Fira, percent);
     let plain = rows_with_math("A fraction x on one line.", at(100)).remove(0);
     let md = r"A fraction $\frac{a^2}{b_k}$ on one line.";
-    let (normal, big) = (rows_with_math(md, at(100)).remove(0), rows_with_math(md, at(135)).remove(0));
+    let (normal, big) = (
+        rows_with_math(md, at(100)).remove(0),
+        rows_with_math(md, at(135)).remove(0),
+    );
     assert_eq!(normal.glyphs.len(), big.glyphs.len());
     for (a, b) in normal.glyphs.iter().zip(&big.glyphs) {
         assert!((b.size - a.size * 1.35).abs() < 0.01, "{a:?} vs {b:?}");
     }
     let box_w = |d: &RowDisplay| {
-        let before = d.runs.iter().find(|r| run_text(d, r).starts_with("A fraction")).map(|r| r.x + r.width).unwrap();
-        let after = d.runs.iter().find(|r| run_text(d, r).contains("on one line")).unwrap().x;
+        let before = d
+            .runs
+            .iter()
+            .find(|r| run_text(d, r).starts_with("A fraction"))
+            .map(|r| r.x + r.width)
+            .unwrap();
+        let after = d
+            .runs
+            .iter()
+            .find(|r| run_text(d, r).contains("on one line"))
+            .unwrap()
+            .x;
         after - before - 3.0
     };
-    assert!((box_w(&big) - box_w(&normal) * 1.35).abs() < 0.05, "{} vs {}", box_w(&big), box_w(&normal));
+    assert!(
+        (box_w(&big) - box_w(&normal) * 1.35).abs() < 0.05,
+        "{} vs {}",
+        box_w(&big),
+        box_w(&normal)
+    );
     let (grow, grow_big) = (normal.height - plain.height, big.height - plain.height);
-    assert!(grow > 1.0 && grow_big > grow + 1.0, "{grow} then {grow_big}");
+    assert!(
+        grow > 1.0 && grow_big > grow + 1.0,
+        "{grow} then {grow_big}"
+    );
 
     let tex = r"\int_0^1 x^2\,dx = \frac{1}{3}";
     let block = |percent| {
         let d = rows_with_math(&format!("$${tex}$$"), at(percent)).remove(0);
         d.height - rows::Gap::First.px(Px(1.0)) - markdown::geom::MATH_PAD_Y * 2.0
     };
-    let f = zatex::bundled::layout(tex, zatex::bundled::Face::Fira, &zatex::Options::display(style::TYPE.body.0)).unwrap();
+    let f = zatex::bundled::layout(
+        tex,
+        zatex::bundled::Face::Fira,
+        &zatex::Options::display(style::TYPE.body.0),
+    )
+    .unwrap();
     assert!((block(100) - f.height()).abs() < 0.01);
-    assert!((block(135) - f.height() * 1.35).abs() < 0.05, "{} vs {}", block(135), f.height() * 1.35);
+    assert!(
+        (block(135) - f.height() * 1.35).abs() < 0.05,
+        "{} vs {}",
+        block(135),
+        f.height() * 1.35
+    );
 
     assert_eq!(at(10).size_percent, 75);
     assert_eq!(at(1000).size_percent, 200);
@@ -1199,11 +1746,24 @@ fn math_size_scales_formulas() {
 #[test]
 fn math_size_change_relayouts_and_keeps_folds() {
     let mut w = worker(390.0);
-    let long = (0..40).map(|i| format!("line {i} of a long pasted prompt")).collect::<Vec<_>>().join("\n");
+    let long = (0..40)
+        .map(|i| format!("line {i} of a long pasted prompt"))
+        .collect::<Vec<_>>()
+        .join("\n");
     w.input = debug_input(
         vec![
-            DebugEntry { id: "u".into(), user: true, text: long, streaming: false },
-            DebugEntry { id: "a".into(), user: false, text: r"Inline $\frac{x^2}{y}$ math.".into(), streaming: false },
+            DebugEntry {
+                id: "u".into(),
+                user: true,
+                text: long,
+                streaming: false,
+            },
+            DebugEntry {
+                id: "a".into(),
+                user: false,
+                text: r"Inline $\frac{x^2}{y}$ math.".into(),
+                streaming: false,
+            },
         ],
         false,
     );
@@ -1212,14 +1772,26 @@ fn math_size_change_relayouts_and_keeps_folds() {
     w.builder.expanded.insert(key);
     w.builder.invalidate(key);
     let open = w.pass();
-    assert!(w.set_math(MathSettings { size_percent: 135, ..MathSettings::default() }));
+    assert!(w.set_math(MathSettings {
+        size_percent: 135,
+        ..MathSettings::default()
+    }));
     let big = w.pass();
     assert_eq!(big.row_count(), open.row_count());
     for i in 0..big.row_count() {
-        assert_ne!(big.placement(i).unwrap().version, open.placement(i).unwrap().version, "row {i}");
+        assert_ne!(
+            big.placement(i).unwrap().version,
+            open.placement(i).unwrap().version,
+            "row {i}"
+        );
     }
-    assert!((big.placement(0).unwrap().height - open.placement(0).unwrap().height).abs() < 0.01, "still unfolded");
-    let math = (0..big.row_count()).find(|&i| !open.display(i).unwrap().glyphs.is_empty()).expect("a formula row");
+    assert!(
+        (big.placement(0).unwrap().height - open.placement(0).unwrap().height).abs() < 0.01,
+        "still unfolded"
+    );
+    let math = (0..big.row_count())
+        .find(|&i| !open.display(i).unwrap().glyphs.is_empty())
+        .expect("a formula row");
     let (a, b) = (open.display(math).unwrap(), big.display(math).unwrap());
     assert!((b.glyphs[0].size - a.glyphs[0].size * 1.35).abs() < 0.01);
     assert!(b.height > a.height);
@@ -1233,15 +1805,26 @@ fn column_x(width: f32) -> (f32, f32) {
 #[test]
 fn overly_wide_inline_formula_shrinks_to_the_column() {
     let tex = r"a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + \frac{a_{13}}{a_{14}}";
-    let f = zatex::bundled::layout(tex, zatex::bundled::Face::Fira, &zatex::Options::inline(style::TYPE.body.0)).unwrap();
+    let f = zatex::bundled::layout(
+        tex,
+        zatex::bundled::Face::Fira,
+        &zatex::Options::inline(style::TYPE.body.0),
+    )
+    .unwrap();
     for width in [200.0, 320.0] {
         let (x0, column) = column_x(width);
         assert!(f.width > column, "the formula must overflow at {width}");
         let d = rows_of(&format!("${tex}$"), width).remove(0);
         assert!(!d.glyphs.is_empty());
         let right = x0 + column + 0.5;
-        assert!(d.glyphs.iter().all(|g| g.x >= x0 && g.x <= right), "width {width}");
-        assert!(d.glyphs.iter().all(|g| g.size < style::TYPE.body.0), "scaled glyphs");
+        assert!(
+            d.glyphs.iter().all(|g| g.x >= x0 && g.x <= right),
+            "width {width}"
+        );
+        assert!(
+            d.glyphs.iter().all(|g| g.size < style::TYPE.body.0),
+            "scaled glyphs"
+        );
         let rules: Vec<_> = d.boxes.iter().filter(|b| b.start.is_some()).collect();
         assert!(!rules.is_empty(), "the fraction bar");
         assert!(rules.iter().all(|b| b.x >= x0 && b.x + b.w <= right), "width {width}: {rules:?}");
@@ -1253,22 +1836,60 @@ fn overly_wide_inline_formula_shrinks_to_the_column() {
 #[test]
 fn table_formula_cell_does_not_overlap_the_next_column() {
     let tex = r"a_1 + a_2 + a_3 + a_4 + a_5 + a_6 + a_7 + a_8 + a_9 + a_{10} + a_{11} + a_{12} + a_{13} + a_{14} + a_{15}";
-    let d = rows_of(&format!("| f | next |\n|---|---|\n| ${tex}$ | after |\n"), 390.0).remove(0);
+    let d = rows_of(
+        &format!("| f | next |\n|---|---|\n| ${tex}$ | after |\n"),
+        390.0,
+    )
+    .remove(0);
     assert_eq!(d.scrollers.len(), 1, "the widened table scrolls");
-    let next = d.runs.iter().find(|r| run_text(&d, r) == "after").expect("next cell");
-    let f = zatex::bundled::layout(tex, zatex::bundled::Face::Fira, &zatex::Options::inline(style::TYPE.body.0)).unwrap();
+    let next = d
+        .runs
+        .iter()
+        .find(|r| run_text(&d, r) == "after")
+        .expect("next cell");
+    let f = zatex::bundled::layout(
+        tex,
+        zatex::bundled::Face::Fira,
+        &zatex::Options::inline(style::TYPE.body.0),
+    )
+    .unwrap();
     let left = d.glyphs.iter().map(|g| g.x).fold(f32::INFINITY, f32::min);
-    assert!(left + f.width <= next.x, "{left} + {} vs {}", f.width, next.x);
-    assert!(d.glyphs.iter().all(|g| (g.size - style::TYPE.body.0).abs() < 0.01 || g.size < style::TYPE.body.0), "unscaled");
-    assert!(d.glyphs.iter().any(|g| (g.size - style::TYPE.body.0).abs() < 0.01), "not shrunk");
+    assert!(
+        left + f.width <= next.x,
+        "{left} + {} vs {}",
+        f.width,
+        next.x
+    );
+    assert!(
+        d.glyphs
+            .iter()
+            .all(|g| (g.size - style::TYPE.body.0).abs() < 0.01 || g.size < style::TYPE.body.0),
+        "unscaled"
+    );
+    assert!(
+        d.glyphs
+            .iter()
+            .any(|g| (g.size - style::TYPE.body.0).abs() < 0.01),
+        "not shrunk"
+    );
 }
 
 #[test]
 fn list_marker_follows_a_heading_grown_by_a_formula() {
     let offset = |md: &str| {
         let d = rows_of(md, 390.0).remove(0);
-        let marker = d.runs.iter().find(|r| run_text(&d, r) == "•").expect("marker").baseline;
-        let head = d.runs.iter().find(|r| run_text(&d, r).starts_with("Head")).expect("heading").baseline;
+        let marker = d
+            .runs
+            .iter()
+            .find(|r| run_text(&d, r) == "•")
+            .expect("marker")
+            .baseline;
+        let head = d
+            .runs
+            .iter()
+            .find(|r| run_text(&d, r).starts_with("Head"))
+            .expect("heading")
+            .baseline;
         head - marker
     };
     let plain = offset("- ## Head tall\n");
@@ -1282,7 +1903,11 @@ fn strikethrough_crosses_a_formula() {
     assert!(!d.glyphs.is_empty());
     let start = d.glyphs[0].start;
     let baseline = d.glyphs[0].y;
-    let strike = d.boxes.iter().find(|b| b.start == Some(start) && (b.y - (baseline - 5.0)).abs() < 0.01).expect("strike line");
+    let strike = d
+        .boxes
+        .iter()
+        .find(|b| b.start == Some(start) && (b.y - (baseline - 5.0)).abs() < 0.01)
+        .expect("strike line");
     assert_eq!(strike.h, 1.0);
     assert_eq!(strike.color, display::ColorRole::Text);
     assert!(strike.w > 10.0);
@@ -1292,8 +1917,16 @@ fn strikethrough_crosses_a_formula() {
 fn formula_rules_veil_with_their_glyphs() {
     let d = rows_of("Code chip `x` and $\\frac{a}{b}$.", 390.0).remove(0);
     let start = d.glyphs[0].start;
-    assert!(d.boxes.iter().any(|b| b.start == Some(start)), "fraction bar");
-    assert!(d.boxes.iter().filter(|b| b.color == display::ColorRole::InlineCodeBackground).all(|b| b.start.is_none()));
+    assert!(
+        d.boxes.iter().any(|b| b.start == Some(start)),
+        "fraction bar"
+    );
+    assert!(
+        d.boxes
+            .iter()
+            .filter(|b| b.color == display::ColorRole::InlineCodeBackground)
+            .all(|b| b.start.is_none())
+    );
 }
 
 #[test]
@@ -1313,7 +1946,10 @@ fn laid_out_formulas_are_reused() {
     assert_eq!(w.math_failures.laid_hits, 0);
     w.rebuild();
     let again = w.pass().display(0).unwrap();
-    assert_eq!(w.math_failures.laid_hits, 2, "both formulas came from the cache");
+    assert_eq!(
+        w.math_failures.laid_hits, 2,
+        "both formulas came from the cache"
+    );
     assert_eq!(first.glyphs.len(), again.glyphs.len());
 }
 
@@ -1340,12 +1976,21 @@ fn table_cells_hold_formulas_short_and_long_derivations_render() {
     assert!(header.glyphs.is_empty(), "header cells are held short too");
     let vector = rows_of(r"| v |
 |---|
-| $\begin{pmatrix}1\\2\\3\\4\\5\end{pmatrix}$ |", 390.0).remove(0);
+| $\begin{pmatrix}1\\2\\3\\4\\5\end{pmatrix}$ |",
+        390.0,
+    )
+    .remove(0);
     assert!(!vector.glyphs.is_empty(), "a 5-row vector fits a cell");
     let prose = rows_of(&format!("so ${tall}$ here"), 390.0).remove(0);
     assert!(!prose.glyphs.is_empty(), "in prose it renders");
-    let rows: String = (0..40).map(|i| format!("a_{{{i}}} &= \\frac{{b_{i}}}{{c_{i}}} \\\\ ")).collect();
-    let d = rows_of(&format!("$$\\begin{{aligned}}{rows}\\end{{aligned}}$$"), 390.0).remove(0);
+    let rows: String = (0..40)
+        .map(|i| format!("a_{{{i}}} &= \\frac{{b_{i}}}{{c_{i}}} \\\\ "))
+        .collect();
+    let d = rows_of(
+        &format!("$$\\begin{{aligned}}{rows}\\end{{aligned}}$$"),
+        390.0,
+    )
+    .remove(0);
     assert!(!d.glyphs.is_empty(), "a 40-row derivation renders");
 }
 
@@ -1353,15 +1998,23 @@ fn table_cells_hold_formulas_short_and_long_derivations_render() {
 fn formula_cache_stays_bounded_through_compactions() {
     let mut w = worker(390.0);
     for round in 0..12 {
-        let md: String = (0..1500).map(|i| format!("$x_{{{}}}$ ", round * 1500 + i)).collect();
+        let md: String = (0..1500)
+            .map(|i| format!("$x_{{{}}}$ ", round * 1500 + i))
+            .collect();
         w.input = transcript_one(&md);
         w.pass();
         w.rebuild();
         w.pass();
     }
     let (live, uses, bytes) = w.math_failures.laid_stats();
-    assert!(live <= 4096 && bytes <= 8 << 20, "{live} formulas, {bytes} bytes");
-    assert!(uses >= live, "every live formula keeps a use: {uses} < {live}");
+    assert!(
+        live <= 4096 && bytes <= 8 << 20,
+        "{live} formulas, {bytes} bytes"
+    );
+    assert!(
+        uses >= live,
+        "every live formula keeps a use: {uses} < {live}"
+    );
 }
 
 #[test]
@@ -1382,7 +2035,11 @@ fn a_header_only_table_leaves_prose_limits_alone() {
     assert!(!alone.glyphs.is_empty());
     let rows = rows_of(&format!("| h |\n|---|\n\nso ${tall}$ here"), 390.0);
     let after = rows.last().unwrap();
-    assert_eq!(after.glyphs.len(), alone.glyphs.len(), "the paragraph after renders as on its own");
+    assert_eq!(
+        after.glyphs.len(),
+        alone.glyphs.len(),
+        "the paragraph after renders as on its own"
+    );
 }
 
 #[test]
@@ -1390,12 +2047,22 @@ fn math_tables_keep_a_bounded_canvas() {
     let wide = r"$\hspace{35em}x$";
     let tall = r"$\begin{matrix}a\\[7.5em]b\end{matrix}$";
     let header = format!("|{}|\n|{}|\n", [wide; 10].join("|"), ["---"; 10].join("|"));
-    let body: String = (0..28).map(|_| format!("|{}|\n", [tall; 10].join("|"))).collect();
+    let body: String = (0..28)
+        .map(|_| format!("|{}|\n", [tall; 10].join("|")))
+        .collect();
     let d = rows_of(&format!("{header}{body}"), 390.0).remove(0);
-    let canvas: f32 = d.scrollers.iter().map(|s| s.content_width * s.h).sum::<f32>().max(390.0 * d.height);
+    let canvas: f32 = d
+        .scrollers
+        .iter()
+        .map(|s| s.content_width * s.h)
+        .sum::<f32>()
+        .max(390.0 * d.height);
     assert!(canvas < 8e6, "table canvas {canvas} pt²");
     let small = rows_of("| a | b |\n|---|---|\n| $x^2$ | $\\frac{1}{2}$ |", 390.0).remove(0);
-    assert!(!small.glyphs.is_empty(), "a small math table renders its formulas");
+    assert!(
+        !small.glyphs.is_empty(),
+        "a small math table renders its formulas"
+    );
 }
 
 #[test]
@@ -1405,7 +2072,10 @@ fn errors_render_as_cards_with_a_log_in_button_when_signing_in_fixes_them() {
         Arc::new(SessionMessageEntry {
             id: id.into(),
             role: MessageRole::Assistant,
-            parts: vec![MessagePart::Error { id: "e".into(), message: message.into() }],
+            parts: vec![MessagePart::Error {
+                id: "e".into(),
+                message: message.into(),
+            }],
             created_at: 0,
             device_id: String::new(),
             status: Some(MessageStatus::Complete),
@@ -1416,9 +2086,18 @@ fn errors_render_as_cards_with_a_log_in_button_when_signing_in_fixes_them() {
     let mut w = worker(390.0);
     let mut input = debug_input(Vec::new(), false);
     input.entries = vec![
-        error("signed-out", "Claude Code isn't signed in on Cloud. Sign in with Claude, then send again."),
-        error("limited", "Claude usage limit reached — try again after the limit resets."),
-        error("other", "Claude is overloaded right now — try again shortly."),
+        error(
+            "signed-out",
+            "Claude Code isn't signed in on Cloud. Sign in with Claude, then send again.",
+        ),
+        error(
+            "limited",
+            "Claude usage limit reached — try again after the limit resets.",
+        ),
+        error(
+            "other",
+            "Claude is overloaded right now — try again shortly.",
+        ),
     ];
     w.input = input;
     let frame = w.pass();
@@ -1430,7 +2109,9 @@ fn errors_render_as_cards_with_a_log_in_button_when_signing_in_fixes_them() {
             .widgets
             .iter()
             .filter_map(|w| match &w.kind {
-                display::WidgetKind::Action { action, label } => Some((action.as_str(), label.as_str())),
+                display::WidgetKind::Action { action, label } => {
+                    Some((action.as_str(), label.as_str()))
+                }
                 _ => None,
             })
             .collect();
@@ -1439,7 +2120,11 @@ fn errors_render_as_cards_with_a_log_in_button_when_signing_in_fixes_them() {
             assert_eq!(actions, [("sign-in", "Log in")]);
             let button = d.widgets.iter().find(|w| matches!(w.kind, display::WidgetKind::Action { .. })).unwrap();
             let text_right = d.runs.iter().map(|r| r.x + r.width).fold(0.0, f32::max);
-            assert!(button.x > text_right, "row {i}: button at {} beside text ending {text_right}", button.x);
+            assert!(
+                button.x > text_right,
+                "row {i}: button at {} beside text ending {text_right}",
+                button.x
+            );
         }
     }
 }

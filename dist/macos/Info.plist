@@ -34,6 +34,7 @@
             <key>CFBundleURLSchemes</key>
             <array>
                 <string>zeren</string>
+                <string>zeron</string>
             </array>
         </dict>
     </array>

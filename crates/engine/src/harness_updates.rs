@@ -217,7 +217,13 @@ impl UpdatePlan {
                         Ok(())
                     }
                     HarnessId::Cursor => Ok(()),
-                    HarnessId::Grok if !real.components().any(|part| part.as_os_str() == "node_modules") => Ok(()),
+                    HarnessId::Grok
+                        if !real
+                            .components()
+                            .any(|part| part.as_os_str() == "node_modules") =>
+                    {
+                        Ok(())
+                    }
                     HarnessId::Opencode => Err("Updating replaces the program in place."),
                     _ => Err(REPLACES_FILES),
                 }
@@ -747,7 +753,10 @@ impl HarnessUpdateCoordinator {
             .into_iter()
             .filter(|descriptor| {
                 descriptor.id != HarnessId::Mock
-                    && descriptor.id.registry().is_none_or(crate::acp_registry::from_registry)
+                    && descriptor
+                        .id
+                        .registry()
+                        .is_none_or(crate::acp_registry::from_registry)
             })
             .map(|descriptor| descriptor.id)
             .collect();
@@ -1566,7 +1575,10 @@ impl HarnessUpdateCoordinator {
                 channel: current.channel.as_deref(),
             },
         )?;
-        if advisory.as_ref().is_some_and(|advisory| *advisory != plan.identity()) {
+        if advisory
+            .as_ref()
+            .is_some_and(|advisory| *advisory != plan.identity())
+        {
             return Err(self.install_changed(harness));
         }
         let advisory = advisory.unwrap_or_else(|| plan.identity());
@@ -1590,7 +1602,9 @@ impl HarnessUpdateCoordinator {
         }
         let wait_reason = match plan.while_chats_run(harness) {
             Ok(()) if !automatic => None,
-            Ok(()) => Some("Waiting for running chats to finish, as automatic updates do.".to_owned()),
+            Ok(()) => {
+                Some("Waiting for running chats to finish, as automatic updates do.".to_owned())
+            }
             Err(why) => Some(format!("Waiting for running chats to finish. {why}")),
         };
         let mut intent = UpdateIntentGuard {
@@ -1766,7 +1780,10 @@ impl HarnessUpdateCoordinator {
                     .await
             }
             UpdatePlan::Registry(agent) => match self.begin_install(harness, &cancel) {
-                Ok(()) => crate::acp_registry::install_latest(agent, current.latest_version.as_deref()).await,
+                Ok(()) => {
+                    crate::acp_registry::install_latest(agent, current.latest_version.as_deref())
+                        .await
+                }
                 Err(error) => Err(error),
             },
             UpdatePlan::Package {
@@ -1813,11 +1830,14 @@ impl HarnessUpdateCoordinator {
                 }
             }
             UpdatePlan::MuseLauncher(launcher) => match self.begin_install(harness, &cancel) {
-                Ok(()) => {
-                    run_command_output_env(&launcher, &["--version"], UPDATE_TIMEOUT, MUSE_UPDATE_ENV)
-                        .await
-                        .map(drop)
-                }
+                Ok(()) => run_command_output_env(
+                    &launcher,
+                    &["--version"],
+                    UPDATE_TIMEOUT,
+                    MUSE_UPDATE_ENV,
+                )
+                .await
+                .map(drop),
                 Err(error) => Err(error),
             },
             UpdatePlan::Homebrew(package) => match resolve_brew(&package.brew) {
@@ -1969,9 +1989,8 @@ impl HarnessUpdateCoordinator {
         let checked = lock(&self.inner.checked_binaries)
             .get(&harness)
             .map(|fingerprint| fingerprint.path.clone());
-        checked.is_none_or(|checked| {
-            std::fs::canonicalize(executable).ok().as_ref() == Some(&checked)
-        })
+        checked
+            .is_none_or(|checked| std::fs::canonicalize(executable).ok().as_ref() == Some(&checked))
     }
 
     fn install_changed(&self, harness: HarnessId) -> String {
@@ -1997,8 +2016,12 @@ impl HarnessUpdateCoordinator {
         if !matches!(provider(harness).latest, LatestSource::Hermes) {
             return Ok(false);
         }
-        let output = run_command_output(executable, &["update", "--check"], COMMAND_TIMEOUT).await?;
-        Ok(matches!(parse_hermes_update_check(&output)?, UpdateCheck::Current))
+        let output =
+            run_command_output(executable, &["update", "--check"], COMMAND_TIMEOUT).await?;
+        Ok(matches!(
+            parse_hermes_update_check(&output)?,
+            UpdateCheck::Current
+        ))
     }
 
     fn begin_install(&self, harness: HarnessId, cancel: &CancellationToken) -> Result<(), String> {
@@ -3102,7 +3125,10 @@ async fn run_version_command(
     executable: &Path,
     args: &[&str],
 ) -> Result<String, String> {
-    let output = run_command_output(executable, args, COMMAND_TIMEOUT).await?;
+    // Asking for a version needs no console; with none, a default terminal
+    // (Windows Terminal) has nothing to open a tab for.
+    let output =
+        run_command_output_inner(executable, args, COMMAND_TIMEOUT, &[], &[], true).await?;
     installed_version(harness, &output)
         .ok_or_else(|| "command returned no recognizable version".into())
 }
@@ -3218,7 +3244,27 @@ async fn run_command_output_watched(
     env: &[(&str, &str)],
     refusals: &[Refusal],
 ) -> Result<String, String> {
+    run_command_output_inner(executable, args, timeout, env, refusals, false).await
+}
+
+/// `without_console`: start the command with no console at all (Windows), for a
+/// quick query whose streams are all piped. Updaters keep a hidden console,
+/// which the tools they run in turn inherit.
+async fn run_command_output_inner(
+    executable: &Path,
+    args: &[&str],
+    timeout: Duration,
+    env: &[(&str, &str)],
+    refusals: &[Refusal],
+    without_console: bool,
+) -> Result<String, String> {
     let mut command = Command::new(executable);
+    #[cfg(windows)]
+    if without_console {
+        command.without_console();
+    }
+    #[cfg(not(windows))]
+    let _ = without_console;
     command
         .args(args)
         .stdin(Stdio::null())
@@ -3484,7 +3530,8 @@ fn is_muse_launcher(path: &Path) -> bool {
         return false;
     }
     let real = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    std::fs::metadata(&real).is_ok_and(|metadata| metadata.is_file() && metadata.len() <= 128 * 1024)
+    std::fs::metadata(&real)
+        .is_ok_and(|metadata| metadata.is_file() && metadata.len() <= 128 * 1024)
         && std::fs::read(&real).is_ok_and(|bytes| {
             let text = String::from_utf8_lossy(&bytes);
             text.contains("muse-code/launcher-") && text.contains("MUSE_SYNC_UPDATE")
@@ -5592,7 +5639,10 @@ esac
         let launcher = temp.path().join("grok");
         symlink(&first, &launcher).unwrap();
         let registry = Arc::new(HarnessRegistry::new());
-        registry.register(Arc::new(ExecutableHarness(launcher.clone(), HarnessId::Grok)));
+        registry.register(Arc::new(ExecutableHarness(
+            launcher.clone(),
+            HarnessId::Grok,
+        )));
         let coordinator = super::HarnessUpdateCoordinator::new(temp.path(), registry.clone());
         coordinator.check_one(HarnessId::Grok).await.unwrap();
         assert_eq!(
@@ -5605,7 +5655,12 @@ esac
             let coordinator = coordinator.clone();
             tokio::spawn(async move { coordinator.apply(HarnessId::Grok).await })
         };
-        wait_for_phase(&coordinator, HarnessId::Grok, HarnessUpdatePhase::WaitingForIdle).await;
+        wait_for_phase(
+            &coordinator,
+            HarnessId::Grok,
+            HarnessUpdatePhase::WaitingForIdle,
+        )
+        .await;
         std::fs::remove_file(&launcher).unwrap();
         symlink(&second, &launcher).unwrap();
         drop(session);
@@ -5662,10 +5717,7 @@ esac
         use std::os::unix::fs::PermissionsExt;
         for (updater, moved) in [
             ("exit 0", false),
-            (
-                "printf '#!/bin/sh\\necho 2026.2\\n' > \"$0\"",
-                true,
-            ),
+            ("printf '#!/bin/sh\\necho 2026.2\\n' > \"$0\"", true),
         ] {
             let temp = tempfile::tempdir().unwrap();
             let executable = temp.path().join("claude");
@@ -5710,9 +5762,7 @@ esac
             std::fs::write(&path, "").unwrap();
             path
         };
-        let keg = file(
-            "Cellar/opencode/1.2.0/libexec/lib/node_modules/opencode-ai/bin/opencode",
-        );
+        let keg = file("Cellar/opencode/1.2.0/libexec/lib/node_modules/opencode-ai/bin/opencode");
         let plain = super::PlanContext::default();
 
         assert!(super::update_plan(HarnessId::Opencode, &keg, plain).is_err());
@@ -5724,15 +5774,22 @@ esac
         file("bin/brew");
         file("bin/npm");
         let plan = super::update_plan(HarnessId::Opencode, &keg, plain).unwrap();
-        assert!(matches!(plan, super::UpdatePlan::Homebrew(_)), "{}", plan.identity());
+        assert!(
+            matches!(plan, super::UpdatePlan::Homebrew(_)),
+            "{}",
+            plan.identity()
+        );
         let cask = file("Caskroom/claude-code/2.1.100/claude");
         assert!(super::can_apply_update(HarnessId::ClaudeCode, &cask));
 
-        let node_global = file(
-            "Cellar/node@20/20.1.0/libexec/lib/node_modules/@anthropic-ai/claude-code/cli.js",
-        );
+        let node_global =
+            file("Cellar/node@20/20.1.0/libexec/lib/node_modules/@anthropic-ai/claude-code/cli.js");
         let plan = super::update_plan(HarnessId::ClaudeCode, &node_global, plain).unwrap();
-        assert!(matches!(plan, super::UpdatePlan::Package { .. }), "{}", plan.identity());
+        assert!(
+            matches!(plan, super::UpdatePlan::Package { .. }),
+            "{}",
+            plan.identity()
+        );
     }
 
     #[cfg(unix)]
@@ -5740,16 +5797,30 @@ esac
     async fn an_update_someone_asked_for_goes_ahead_under_a_running_chat() {
         let (temp, coordinator) = cli_fixture("standalone");
         coordinator.check_one(HarnessId::Grok).await.unwrap();
-        assert_eq!(coordinator.status(HarnessId::Grok).phase, HarnessUpdatePhase::Available);
-        let running = coordinator.inner.registry.execution_lease(HarnessId::Grok).await;
+        assert_eq!(
+            coordinator.status(HarnessId::Grok).phase,
+            HarnessUpdatePhase::Available
+        );
+        let running = coordinator
+            .inner
+            .registry
+            .execution_lease(HarnessId::Grok)
+            .await;
 
-        let version = tokio::time::timeout(Duration::from_secs(10), coordinator.apply(HarnessId::Grok))
-            .await
-            .expect("it must not wait for the running chat")
-            .unwrap();
+        let version =
+            tokio::time::timeout(Duration::from_secs(10), coordinator.apply(HarnessId::Grok))
+                .await
+                .expect("it must not wait for the running chat")
+                .unwrap();
         assert_eq!(version, "2.0.0");
-        assert_eq!(std::fs::read_to_string(temp.path().join("version")).unwrap(), "2.0.0\n");
-        assert_eq!(coordinator.status(HarnessId::Grok).phase, HarnessUpdatePhase::Updated);
+        assert_eq!(
+            std::fs::read_to_string(temp.path().join("version")).unwrap(),
+            "2.0.0\n"
+        );
+        assert_eq!(
+            coordinator.status(HarnessId::Grok).phase,
+            HarnessUpdatePhase::Updated
+        );
         assert_eq!(coordinator.status(HarnessId::Grok).wait_reason, None);
         assert!(!coordinator.inner.registry.update_pending(HarnessId::Grok));
         let another = tokio::time::timeout(
@@ -5768,12 +5839,24 @@ esac
         use zeren_proto::HarnessUpdatePolicy;
         let (temp, coordinator) = cli_fixture("standalone");
         coordinator.check_one(HarnessId::Grok).await.unwrap();
-        let running = coordinator.inner.registry.execution_lease(HarnessId::Grok).await;
+        let running = coordinator
+            .inner
+            .registry
+            .execution_lease(HarnessId::Grok)
+            .await;
         coordinator.set_policy(HarnessId::Grok, HarnessUpdatePolicy::AutoWhenIdle);
-        wait_for_phase(&coordinator, HarnessId::Grok, HarnessUpdatePhase::WaitingForIdle).await;
+        wait_for_phase(
+            &coordinator,
+            HarnessId::Grok,
+            HarnessUpdatePhase::WaitingForIdle,
+        )
+        .await;
         let reason = coordinator.status(HarnessId::Grok).wait_reason.unwrap();
         assert!(reason.contains("automatic"), "{reason}");
-        assert_eq!(std::fs::read_to_string(temp.path().join("version")).unwrap(), "1.0.0\n");
+        assert_eq!(
+            std::fs::read_to_string(temp.path().join("version")).unwrap(),
+            "1.0.0\n"
+        );
         drop(running);
         wait_for_phase(&coordinator, HarnessId::Grok, HarnessUpdatePhase::Updated).await;
         coordinator.shutdown().await;
@@ -5784,15 +5867,30 @@ esac
     async fn an_installer_that_replaces_files_waits_and_says_why() {
         let (temp, coordinator) = cli_fixture("node_modules");
         coordinator.check_one(HarnessId::Grok).await.unwrap();
-        let running = coordinator.inner.registry.execution_lease(HarnessId::Grok).await;
+        let running = coordinator
+            .inner
+            .registry
+            .execution_lease(HarnessId::Grok)
+            .await;
         let apply = {
             let coordinator = coordinator.clone();
             tokio::spawn(async move { coordinator.apply(HarnessId::Grok).await })
         };
-        wait_for_phase(&coordinator, HarnessId::Grok, HarnessUpdatePhase::WaitingForIdle).await;
+        wait_for_phase(
+            &coordinator,
+            HarnessId::Grok,
+            HarnessUpdatePhase::WaitingForIdle,
+        )
+        .await;
         let reason = coordinator.status(HarnessId::Grok).wait_reason.unwrap();
-        assert!(reason.contains("replaces files running chats still load"), "{reason}");
-        assert_eq!(std::fs::read_to_string(temp.path().join("version")).unwrap(), "1.0.0\n");
+        assert!(
+            reason.contains("replaces files running chats still load"),
+            "{reason}"
+        );
+        assert_eq!(
+            std::fs::read_to_string(temp.path().join("version")).unwrap(),
+            "1.0.0\n"
+        );
         drop(running);
         assert_eq!(apply.await.unwrap().unwrap(), "2.0.0");
         assert_eq!(coordinator.status(HarnessId::Grok).wait_reason, None);
@@ -5856,12 +5954,16 @@ esac
             },
             HarnessId::ClaudeCode
         ));
-        assert!(!ok(UpdatePlan::MuseLauncher(plain.clone()), HarnessId::Muse));
+        assert!(!ok(
+            UpdatePlan::MuseLauncher(plain.clone()),
+            HarnessId::Muse
+        ));
     }
 
     #[test]
     fn chocolatey_claude_stays_with_chocolatey() {
-        let path = std::path::Path::new("C:/ProgramData/chocolatey/lib/claude-code/tools/claude.exe");
+        let path =
+            std::path::Path::new("C:/ProgramData/chocolatey/lib/claude-code/tools/claude.exe");
         assert_eq!(
             super::claude_package_manager_command(path).as_deref(),
             Some("choco upgrade claude-code")

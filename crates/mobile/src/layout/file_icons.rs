@@ -33,7 +33,11 @@ fn definition_asset(definition: &str) -> Option<&'static str> {
         "yml" => "yaml",
         d => d,
     };
-    MANIFEST.icon_definitions.get(definition)?.icon_path.strip_prefix("./icons/")
+    MANIFEST
+        .icon_definitions
+        .get(definition)?
+        .icon_path
+        .strip_prefix("./icons/")
 }
 
 pub(crate) fn basename(path: &str) -> &str {
@@ -41,7 +45,11 @@ pub(crate) fn basename(path: &str) -> &str {
 }
 
 fn resolve(name: &str) -> &'static str {
-    if let Some(a) = MANIFEST.file_names.get(name).and_then(|d| definition_asset(d)) {
+    if let Some(a) = MANIFEST
+        .file_names
+        .get(name)
+        .and_then(|d| definition_asset(d))
+    {
         return a;
     }
     for (i, _) in name.match_indices('.') {
@@ -49,16 +57,27 @@ fn resolve(name: &str) -> &'static str {
         if ext.is_empty() {
             continue;
         }
-        if let Some(a) = MANIFEST.file_extensions.get(ext).and_then(|d| definition_asset(d)) {
+        if let Some(a) = MANIFEST
+            .file_extensions
+            .get(ext)
+            .and_then(|d| definition_asset(d))
+        {
             return a;
         }
     }
-    MANIFEST.file.as_deref().and_then(definition_asset).unwrap_or("files/document.svg")
+    MANIFEST
+        .file
+        .as_deref()
+        .and_then(definition_asset)
+        .unwrap_or("files/document.svg")
 }
 
 pub(crate) fn file_icon_asset(path: &str) -> String {
     let asset = resolve(&basename(path).to_ascii_lowercase());
-    format!("fileicon-{}", asset.trim_end_matches(".svg").replace('/', "-"))
+    format!(
+        "fileicon-{}",
+        asset.trim_end_matches(".svg").replace('/', "-")
+    )
 }
 
 #[cfg(test)]
@@ -67,8 +86,14 @@ mod tests {
 
     #[test]
     fn resolves_like_desktop() {
-        assert_eq!(file_icon_asset("crates/mobile/src/lib.rs"), "fileicon-files-rust");
-        assert_eq!(file_icon_asset("/x/Cargo.toml"), file_icon_asset("Cargo.toml"));
+        assert_eq!(
+            file_icon_asset("crates/mobile/src/lib.rs"),
+            "fileicon-files-rust"
+        );
+        assert_eq!(
+            file_icon_asset("/x/Cargo.toml"),
+            file_icon_asset("Cargo.toml")
+        );
         assert!(file_icon_asset("weird.unknownext").starts_with("fileicon-files-"));
     }
 }

@@ -116,7 +116,10 @@ async fn remote_failed_prepare_after_rotation_preserves_thread_for_retry() {
         "cleanup must keep the predecessor"
     );
     assert_eq!(
-        core.workspace.chat_harness_session(&previous).unwrap().session_id,
+        core.workspace
+            .chat_harness_session(&previous)
+            .unwrap()
+            .session_id,
         "remembered-thread"
     );
     assert_eq!(doc.doc().read_entries().unwrap().len(), ROTATE_AFTER);

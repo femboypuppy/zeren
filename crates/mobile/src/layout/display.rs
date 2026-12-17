@@ -273,7 +273,13 @@ impl DisplayBuilder {
     pub fn formula(&mut self, f: &zatex::Formula, x: f32, y: f32, scale: f32, color: ColorRole, start: u32) {
         for item in &f.items {
             match *item {
-                zatex::Item::Glyph { font, glyph, x: gx, y: gy, size } => self.glyphs.push(GlyphPrim {
+                zatex::Item::Glyph {
+                    font,
+                    glyph,
+                    x: gx,
+                    y: gy,
+                    size,
+                } => self.glyphs.push(GlyphPrim {
                     font,
                     glyph,
                     x: x + gx * scale,
@@ -283,9 +289,19 @@ impl DisplayBuilder {
                     scroller: self.scroller,
                     start,
                 }),
-                zatex::Item::Rule { x: rx, y: ry, width, height } => {
-                    self.formula_fill(x + rx * scale, y + ry * scale, width * scale, height * scale, color, start)
-                }
+                zatex::Item::Rule {
+                    x: rx,
+                    y: ry,
+                    width,
+                    height,
+                } => self.formula_fill(
+                    x + rx * scale,
+                    y + ry * scale,
+                    width * scale,
+                    height * scale,
+                    color,
+                    start,
+                ),
             }
         }
     }

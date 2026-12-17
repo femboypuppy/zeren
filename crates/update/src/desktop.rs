@@ -1,6 +1,8 @@
 use std::path::{Path, PathBuf};
 
-use crate::{Channel, InstallKind, Offer, app_version, bundle_engine_version, channel, fetch_latest, offer};
+use crate::{
+    Channel, InstallKind, Offer, app_version, bundle_engine_version, channel, fetch_latest, offer,
+};
 
 pub async fn current_offer(edge_url: &str, install: &InstallKind) -> anyhow::Result<(Offer, crate::Manifest)> {
     let manifest = fetch_latest(edge_url).await?;

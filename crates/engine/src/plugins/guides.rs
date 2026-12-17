@@ -20,7 +20,10 @@ pub fn ensure(data_dir: &Path) -> (PathBuf, PathBuf) {
         }
         path
     };
-    (write("plugins.md", PLUGINS), write("templates.md", TEMPLATES))
+    (
+        write("plugins.md", PLUGINS),
+        write("templates.md", TEMPLATES),
+    )
 }
 
 pub fn themes(data_dir: &Path) -> PathBuf {

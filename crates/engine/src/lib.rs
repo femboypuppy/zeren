@@ -10,6 +10,8 @@ use zeren_sync::DocsStore;
 
 pub mod acp_registry;
 pub mod agent_accounts;
+pub mod agent_projects;
+pub mod agent_sessions;
 
 pub fn build_id() -> &'static str {
     static ID: std::sync::OnceLock<String> = std::sync::OnceLock::new();
@@ -68,6 +70,7 @@ pub mod project_actions;
 pub mod registry;
 pub mod remote_terminals;
 pub mod repos;
+pub mod rewind;
 pub mod rpc;
 pub mod run_journal;
 pub mod runner;
@@ -76,6 +79,7 @@ pub mod wake_update;
 pub mod self_schedule;
 pub mod sign_in_catalog;
 pub mod sessions;
+pub mod skill_library;
 pub mod source_control;
 pub mod spaces;
 pub mod terminals;
@@ -84,6 +88,7 @@ pub mod tool_output;
 mod transcript_history;
 mod update_trial;
 pub mod uploads;
+pub mod usage;
 pub mod voice;
 pub mod workspace_files;
 pub mod workspace_host;
@@ -91,9 +96,7 @@ pub mod workspace_search;
 mod worktree_settings;
 
 pub use agent_accounts::{AgentAccounts, AgentAccountsConfig};
-pub use auth::{
-    Auth, AuthConfig, AuthState, AuthUser, OrgMembership, ScreenHint, SignInOptions,
-};
+pub use auth::{Auth, AuthConfig, AuthState, AuthUser, OrgMembership, ScreenHint, SignInOptions};
 pub use change_requests::{ChangeRequestCacheKey, CheckoutChangeRequests};
 pub use diff_sync::{
     CheckoutDiffSync, DiffFileTextPair, DiffSidecar, DiffSnapshot, TreeSnapshot, TurnSnapshot,
@@ -258,6 +261,10 @@ impl EngineCore {
         let journal = Arc::new(RunJournal::open(profile.store_root().join("journals"))?);
         let sessions = SessionsEngine::new(device_id.clone(), journal, registry.clone());
         sessions.set_delegations(delegation::Delegations::open(profile.store_root()));
+        sessions.set_usage_store(Arc::new(
+            usage::UsageStore::open(&profile.store_root().join("usage.sqlite"))
+                .map_err(|error| EngineError::Other(error.to_string()))?,
+        ));
         let doc_host = DocHost::new(
             store.clone(),
             DocHostConfig {
@@ -300,7 +307,12 @@ impl EngineCore {
                     .into_iter()
                     .filter(|c| c.device_id == device_id)
                     .filter_map(|c| c.cwd)
-                    .chain(spaces.into_iter().filter(|s| s.device_id == device_id).map(|s| s.path))
+                    .chain(
+                        spaces
+                            .into_iter()
+                            .filter(|s| s.device_id == device_id)
+                            .map(|s| s.path),
+                    )
                     .filter(|f| !f.is_empty())
                     .collect();
                 folders.sort();
@@ -312,8 +324,16 @@ impl EngineCore {
         {
             let (data_dir, focus) = (data_dir.to_path_buf(), viewport_focus.clone());
             plugins.set_notifier(move |source, title, body, session| {
-                let title: String = title.lines().next().unwrap_or_default().trim().chars().take(120).collect();
-                desktop_notify::post_for(&data_dir, &focus, source, &title, body, session).to_owned()
+                let title: String = title
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .trim()
+                    .chars()
+                    .take(120)
+                    .collect();
+                desktop_notify::post_for(&data_dir, &focus, source, &title, body, session)
+                    .to_owned()
             });
         }
         if let Some(edge) = edge.as_ref().filter(|_| !runner::is_cloud_platform()) {
@@ -1168,11 +1188,16 @@ impl Engine {
                 workspace_for_liveness.peer_liveness(device_id)
             }));
             let (proof_dir, proof_device) = (config.data_dir.clone(), core.device_id.clone());
-            link_config.caller_proof = Some(Arc::new(move |target: &str, conn_id: &str, ts: i64| {
-                let (key, signature) =
-                    plugins::signing::device_link_proof(&proof_dir, target, conn_id, ts)?;
-                Some(zeren_rpc::CallerProof { device: proof_device.clone(), key, signature })
-            }));
+            link_config.caller_proof =
+                Some(Arc::new(move |target: &str, conn_id: &str, ts: i64| {
+                    let (key, signature) =
+                        plugins::signing::device_link_proof(&proof_dir, target, conn_id, ts)?;
+                    Some(zeren_rpc::CallerProof {
+                        device: proof_device.clone(),
+                        key,
+                        signature,
+                    })
+                }));
             let links = zeren_rpc::LinkCache::new(link_config);
             let links_for_presence = links.clone();
             core.workspace

@@ -546,7 +546,10 @@ impl Tools {
         }
         let args: Args = parse(args)?;
         self.zeren
-            .call_rpc(methods::PLUGIN_STATUS, json!({ "id": args.id, "snapshot": args.snapshot }))
+            .call_rpc(
+                methods::PLUGIN_STATUS,
+                json!({ "id": args.id, "snapshot": args.snapshot }),
+            )
             .await
             .map_err(plain)
     }
@@ -662,7 +665,7 @@ async fn scaffold_files(dir: &str) -> Vec<String> {
         }
     }
     if files.is_empty() {
-        files = ["init.luau", "zeron-plugin.json", "zeren.luau"]
+        files = ["init.luau", "zeren.luau", "zeron-plugin.json"]
             .map(str::to_owned)
             .to_vec();
     }
@@ -752,7 +755,9 @@ mod tests {
                             "There's no template nope. list_templates names them.".into(),
                         ));
                     }
-                    _ => RpcReply::Value(json!({ "active": params["id"], "preview": params["id"] != "zeren" })),
+                    _ => RpcReply::Value(
+                        json!({ "active": params["id"], "preview": params["id"] != "zeren" }),
+                    ),
                 },
                 methods::TEMPLATE_STATUS => RpcReply::Value(json!({
                     "id": params["id"], "active": false, "file_errors": { "ds/tokens.luau": "boom" },
@@ -860,8 +865,16 @@ mod tests {
             .call(USE_TEMPLATE, json!({ "id": "midnight" }))
             .await
             .unwrap();
-        assert_eq!((used["active"].as_str(), used["preview"].as_bool()), (Some("midnight"), Some(true)));
-        assert!(used["next"].as_str().unwrap().contains("can't keep it for them"));
+        assert_eq!(
+            (used["active"].as_str(), used["preview"].as_bool()),
+            (Some("midnight"), Some(true))
+        );
+        assert!(
+            used["next"]
+                .as_str()
+                .unwrap()
+                .contains("can't keep it for them")
+        );
         assert_eq!(
             last_call(&engine),
             (
@@ -947,16 +960,25 @@ mod tests {
         assert_eq!(engine.calls.lock().unwrap().len(), before);
 
         let catalog = super::super::catalog();
-        assert!(catalog.iter().all(|d| !d.name.contains("decide") && !d.name.contains("allow")));
+        assert!(
+            catalog
+                .iter()
+                .all(|d| !d.name.contains("decide") && !d.name.contains("allow"))
+        );
         let export = catalog.iter().find(|d| d.name == EXPORT_TEMPLATE).unwrap();
         assert!(export.input_schema["properties"].get("path").is_none());
         let import = catalog.iter().find(|d| d.name == IMPORT_TEMPLATE).unwrap();
         for field in ["path", "url"] {
-            assert!(import.input_schema["properties"].get(field).is_some(), "{field}");
+            assert!(
+                import.input_schema["properties"].get(field).is_some(),
+                "{field}"
+            );
         }
         assert!(tools.call(IMPORT_TEMPLATE, json!({ "path": "/x/a.zeron-template", "url": "ada/midnight" })).await.is_err());
         let before = engine.calls.lock().unwrap().len();
-        let _ = tools.call(IMPORT_TEMPLATE, json!({ "url": "ada/midnight" })).await;
+        let _ = tools
+            .call(IMPORT_TEMPLATE, json!({ "url": "ada/midnight" }))
+            .await;
         let calls = engine.calls.lock().unwrap();
         assert_eq!(calls.len(), before + 1);
         assert!(format!("{:?}", calls.last().unwrap()).contains("ada/midnight"));
@@ -1129,7 +1151,7 @@ mod tests {
         assert_eq!(created["dir"], "/nowhere/plugins/focus");
         assert_eq!(
             created["files"],
-            json!(["init.luau", "zeron-plugin.json", "zeren.luau"])
+            json!(["init.luau", "zeren.luau", "zeron-plugin.json"])
         );
         assert_eq!(
             created["hint"],
@@ -1157,11 +1179,17 @@ mod tests {
             engine.calls.lock().unwrap().last().unwrap().0,
             methods::LIST_PLUGINS
         );
-        let status = tools.call(PLUGIN_STATUS, json!({ "id": "focus", "snapshot": true })).await.unwrap();
+        let status = tools
+            .call(PLUGIN_STATUS, json!({ "id": "focus", "snapshot": true }))
+            .await
+            .unwrap();
         assert_eq!(status["placements"][0]["count"], 3);
         assert_eq!(
             last_call(&engine),
-            (methods::PLUGIN_STATUS.to_owned(), json!({ "id": "focus", "snapshot": true }))
+            (
+                methods::PLUGIN_STATUS.to_owned(),
+                json!({ "id": "focus", "snapshot": true })
+            )
         );
         let map = tools.call(DESCRIBE_ELEMENTS, json!({})).await.unwrap();
         assert_eq!(map["elements"][0]["selector"], ".session-row");
@@ -1176,12 +1204,46 @@ mod tests {
         let engine = Arc::new(Engine::default());
         let tools = tools_for(engine.clone(), None);
         let installed = tools
-            .call(INSTALL_PLUGIN, json!({ "url": "ada/focus", "ref": "v1", "folder": " " }))
+            .call(
+                INSTALL_PLUGIN,
+                json!({ "url": "ada/focus", "ref": "v1", "folder": " " }),
+            )
             .await
             .unwrap();
         assert_eq!(
             last_call(&engine),
-            (methods::INSTALL_PLUGIN.to_owned(), json!({ "url": "ada/focus", "ref": "v1", "folder": null }))
+            (
+                methods::INSTALL_PLUGIN.to_owned(),
+                json!({ "url": "ada/focus", "ref": "v1", "folder": null })
+            )
+        );
+        assert_eq!(
+            (installed["status"].as_str(), installed["waiting"].as_bool()),
+            (Some("pending"), Some(true))
+        );
+        assert!(
+            installed["next"]
+                .as_str()
+                .unwrap()
+                .contains("can't allow it for them")
+        );
+        tools
+            .call(INSTALL_PLUGIN, json!({ "path": "/x/focus.zeron-plugin" }))
+            .await
+            .unwrap();
+        assert_eq!(
+            last_call(&engine),
+            (
+                methods::INSTALL_PLUGIN.to_owned(),
+                json!({ "path": "/x/focus.zeron-plugin" })
+            )
+        );
+        assert!(
+            tools
+                .call(INSTALL_PLUGIN, json!({}))
+                .await
+                .unwrap_err()
+                .contains("`path`")
         );
         assert_eq!((installed["status"].as_str(), installed["waiting"].as_bool()), (Some("pending"), Some(true)));
         assert!(installed["next"].as_str().unwrap().contains("can't allow it for them"));
@@ -1195,11 +1257,27 @@ mod tests {
         assert_eq!(last_call(&engine), (methods::CHECK_PLUGIN_UPDATES.to_owned(), json!({ "id": null })));
         let updated = tools.call(UPDATE_PLUGIN, json!({ "id": "focus" })).await.unwrap();
         assert_eq!(updated["updates"][0]["version"], "2.0.0");
-        assert!(updated["next"].as_str().unwrap().contains("can't update it for them"));
-        assert_eq!(last_call(&engine), (methods::CHECK_PLUGIN_UPDATES.to_owned(), json!({ "id": "focus" })));
+        assert!(
+            updated["next"]
+                .as_str()
+                .unwrap()
+                .contains("can't update it for them")
+        );
+        assert_eq!(
+            last_call(&engine),
+            (
+                methods::CHECK_PLUGIN_UPDATES.to_owned(),
+                json!({ "id": "focus" })
+            )
+        );
         tools.call(UPDATE_PLUGIN, json!({})).await.unwrap();
         assert!(
-            engine.calls.lock().unwrap().iter().all(|(method, _)| method != methods::UPDATE_PLUGIN),
+            engine
+                .calls
+                .lock()
+                .unwrap()
+                .iter()
+                .all(|(method, _)| method != methods::UPDATE_PLUGIN),
             "the tool never installs an update"
         );
     }
@@ -1241,7 +1319,7 @@ mod tests {
         std::fs::create_dir(dir.path().join("lib")).unwrap();
         assert_eq!(
             scaffold_files(dir.path().to_str().unwrap()).await,
-            vec!["init.luau", "zeron-plugin.json", "zeren.luau"]
+            vec!["init.luau", "zeren.luau", "zeron-plugin.json"]
         );
     }
 

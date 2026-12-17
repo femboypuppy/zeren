@@ -11,4 +11,4 @@ StartupNotify=true
 Categories=Development;Utility;
 Keywords=agent;claude;codex;ai;coding;
 StartupWMClass=zeren
-MimeType=x-scheme-handler/zeren;
+MimeType=x-scheme-handler/zeren;x-scheme-handler/zeron;

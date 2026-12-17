@@ -55,7 +55,9 @@ async fn coordinator() -> String {
                     }
                 });
                 while let Some(Ok(message)) = read.next().await {
-                    let Message::Text(text) = message else { continue };
+                    let Message::Text(text) = message else {
+                        continue;
+                    };
                     if text.as_str() == "ping" {
                         if let Some(me) = sockets.lock().await.get(&device) {
                             let _ = me.send("pong".into());
@@ -78,7 +80,12 @@ async fn coordinator() -> String {
 }
 
 async fn service(dir: &std::path::Path, device: &str, edge: &str) -> PreviewService {
-    let service = PreviewService::new(dir.join(format!("{device}.json")), device.into(), device.into()).unwrap();
+    let service = PreviewService::new(
+        dir.join(format!("{device}.json")),
+        device.into(),
+        device.into(),
+    )
+    .unwrap();
     service
         .start(
             Arc::new(Scope::default),
@@ -156,7 +163,11 @@ async fn sign_in(tunnel: bool) {
     let (url, port) = page.expect("the sign-in's page, with its loopback callback");
     assert!(url.starts_with("https://auth.example.com/authorize"), "{url}");
     assert!(host.callback_routes().is_registered(&start.login_id));
-    assert!(host.callback_routes().port_for(&start.login_id, "device-c").is_err());
+    assert!(
+        host.callback_routes()
+            .port_for(&start.login_id, "device-c")
+            .is_err()
+    );
 
     let published = host.callback_routes().port_for(&start.login_id, "device-a").unwrap();
     assert_eq!(published, port);

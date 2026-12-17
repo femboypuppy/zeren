@@ -1,5 +1,6 @@
 use std::ops::Range;
 pub const FILE_MENTION_SCHEME: &str = "zeren-file:";
+const LEGACY_FILE_MENTION_SCHEME: &str = "zeron-file:";
 
 pub struct FileMentionLink {
     pub range: Range<usize>,
@@ -72,7 +73,7 @@ pub fn local_path_is_safe(path: &str) -> bool {
 }
 
 pub fn file_mention_links(text: &str) -> Vec<FileMentionLink> {
-    if !text.contains(FILE_MENTION_SCHEME) {
+    if !text.contains(FILE_MENTION_SCHEME) && !text.contains(LEGACY_FILE_MENTION_SCHEME) {
         return Vec::new();
     }
     let mut image_depth = 0;
@@ -95,7 +96,12 @@ pub fn file_mention_links(text: &str) -> Vec<FileMentionLink> {
             else {
                 return None;
             };
-            let target = percent_decode_path(dest_url.strip_prefix(FILE_MENTION_SCHEME)?)?;
+            let scheme = if dest_url.starts_with(FILE_MENTION_SCHEME) {
+                FILE_MENTION_SCHEME
+            } else {
+                LEGACY_FILE_MENTION_SCHEME
+            };
+            let target = percent_decode_path(dest_url.strip_prefix(scheme)?)?;
             let is_dir = target.ends_with('/');
             let path = target.strip_suffix('/').unwrap_or(&target);
             if !local_path_is_safe(path) {
@@ -103,6 +109,8 @@ pub fn file_mention_links(text: &str) -> Vec<FileMentionLink> {
             }
             let canonical = local_file_link(path, is_dir);
             let source = &text[range.clone()];
+            // Keep old recognizable selections after escaping new labels.
+            let canonical = canonical.replace(FILE_MENTION_SCHEME, scheme);
             if canonical != source && canonical.replace("\\`", "`") != source {
                 return None;
             }
@@ -136,6 +144,13 @@ pub fn file_mention_prompt(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn legacy_file_chip_remains_readable() {
+        let old = "[main.rs](zeron-file:src/main.rs)";
+        assert_eq!(file_mention_links(old)[0].path, "src/main.rs");
+        assert_eq!(file_mention_prompt(old), "[main.rs](src/main.rs)");
+    }
+
     #[test]
     fn provider_text_preserves_paths_and_literal_examples() {
         let file = local_file_link("src/a file#[x].rs", false);

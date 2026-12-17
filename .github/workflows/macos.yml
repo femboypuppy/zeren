@@ -31,7 +31,8 @@ env:
 jobs:
   macos-native:
     if: inputs.native
-    runs-on: macos-latest
+    # ONNX Runtime supplies macOS binaries for Apple silicon only.
+    runs-on: macos-26
     environment: ${{ github.ref == 'refs/heads/main' && 'ci-cache' || '' }}
     timeout-minutes: 45
     steps:
@@ -45,7 +46,7 @@ jobs:
           write-token: ${{ secrets.CI_CACHE_WRITE_TOKEN }}
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository }}
           cache-on-failure: true
       - name: Install cargo-nextest
         run: |
@@ -93,7 +94,7 @@ jobs:
           write-token: ${{ secrets.CI_CACHE_WRITE_TOKEN }}
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository }}
           cache-on-failure: true
       - name: Rust mobile core tests
         if: ${{ !inputs.build-only }}
@@ -120,7 +121,7 @@ jobs:
 
   ios-tests:
     if: ${{ inputs.ios && !contains(fromJSON(inputs.skip), 'ios-tests') }}
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     environment: ${{ github.ref == 'refs/heads/main' && 'ci-cache' || '' }}
     timeout-minutes: 30
     steps:
@@ -145,19 +146,26 @@ jobs:
         run: |
           rustup update stable --no-self-update
           rustup show active-toolchain || rustup toolchain install
-          rustup target add aarch64-apple-ios-sim
+          case "$(uname -m)" in
+            x86_64) sim_target=x86_64-apple-ios ;;
+            arm64) sim_target=aarch64-apple-ios-sim ;;
+            *) echo "Unsupported simulator host" >&2; exit 1 ;;
+          esac
+          rustup target add "$sim_target"
+          echo "IOS_RUST_TARGET=$sim_target" >> "$GITHUB_ENV"
       - uses: ./.github/actions/setup-sccache
         with:
           write-token: ${{ secrets.CI_CACHE_WRITE_TOKEN }}
       - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' || github.event.pull_request.head.repo.full_name == github.repository }}
           cache-on-failure: true
       - name: Build the Rust core for the simulator
         run: |
-          IPHONEOS_DEPLOYMENT_TARGET=26.0 cargo build --locked -p zeren-mobile --lib --target aarch64-apple-ios-sim
+          IPHONEOS_DEPLOYMENT_TARGET=26.0 cargo build --locked -p zeren-mobile --lib --target "$IOS_RUST_TARGET"
           mkdir -p target/ios-core/iphonesimulator/include
-          cp target/aarch64-apple-ios-sim/debug/libzeren_mobile.a target/ios-core/iphonesimulator/
+          cp "target/$IOS_RUST_TARGET/debug/libzeren_mobile.a" target/ios-core/iphonesimulator/
+          lipo target/ios-core/iphonesimulator/libzeren_mobile.a -verify_arch "$(uname -m)"
           cp apps/ios/CoreFFI/zeren_coreFFI.h target/ios-core/iphonesimulator/include/zeren_coreFFI.h
           cp apps/ios/CoreFFI/module.modulemap target/ios-core/iphonesimulator/include/module.modulemap
       - name: Run iOS unit tests

@@ -21,7 +21,8 @@
 サーバーなど、ディスプレイのないマシン向けです。たとえば、ノートパソコンを閉じたあともエージェントを動かし続ける VPS に使えます。Linux のみ対応しています。
 
 ```bash
-curl -fsSL https://zeron.sh/install.sh | sh
+tar -xzf zeren-*.tar.gz
+./zeren-*/install.sh
 zeren status
 ```
 

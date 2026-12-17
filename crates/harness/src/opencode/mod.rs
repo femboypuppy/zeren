@@ -4170,6 +4170,13 @@ fn cap_text(text: &str, cap: usize) -> String {
     format!("{}…", &text[..end])
 }
 
+/// Type an opencode-native tool invocation — shared with the engine's import
+/// of opencode's stored sessions.
+pub fn decode_tool_call(name: &str, input: &Value) -> ToolCall {
+    oc_tool_call(name, input)
+}
+
+/// Type an opencode-native tool invocation.
 fn oc_tool_call(name: &str, input: &Value) -> ToolCall {
     let s = |keys: &[&str]| {
         keys.iter()
@@ -5078,7 +5085,16 @@ fn is_edit_permission(permission: &str) -> bool {
 const ASKED_PERMISSIONS: [&str; 3] = ["bash", "webfetch", "websearch"];
 
 const UNASKED_PERMISSIONS: [&str; 10] = [
-    "read", "glob", "grep", "list", "lsp", "todoread", "todowrite", "question", "task", "skill",
+    "read",
+    "glob",
+    "grep",
+    "list",
+    "lsp",
+    "todoread",
+    "todowrite",
+    "question",
+    "task",
+    "skill",
 ];
 
 const PLAN_FILES: &str = "*opencode/plans/*.md";

@@ -13,6 +13,12 @@ on:
 permissions:
   contents: write
 
+# Forks publish to their own GitHub releases, so their builds check for
+# updates there instead of zeron.sh (crates/update reads both at build time).
+env:
+  ZEREN_RELEASE_FEED: ${{ github.repository != 'zeronsh/zeron' && format('https://github.com/{0}/releases/latest/download', github.repository) || '' }}
+  ZEREN_RELEASES_PAGE: ${{ github.repository != 'zeronsh/zeron' && format('https://github.com/{0}/releases', github.repository) || '' }}
+
 jobs:
   version:
     runs-on: ubuntu-latest
@@ -39,7 +45,7 @@ jobs:
     with:
       version: ${{ needs.version.outputs.version }}
       platforms: ${{ github.event_name == 'push' && 'macos linux windows' || inputs.platforms }}
-      windows-feed: https://zeron.sh/releases
+      windows-feed: ${{ github.repository != 'zeronsh/zeron' && format('https://github.com/{0}/releases/latest/download', github.repository) || 'https://zeron.sh/releases' }}
 
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -64,6 +70,8 @@ jobs:
             test -f "dist/zeren-$ver-$platform" \
               || { echo "missing artifact for tag v$ver: $platform — check builds and Cargo.toml version"; exit 1; }
           done
+          test -f "dist/zeron-$ver-windows-x86_64.exe" \
+            || { echo "missing legacy Windows updater bridge for v$ver"; exit 1; }
           echo "VERSION=$ver" >> "$GITHUB_ENV"
       - name: updater manifest
         run: |
@@ -76,11 +84,35 @@ jobs:
           printf '%s' "$manifest" > manifest.json
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
+          body: |
+            **Windows: [Download the Setup installer](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/zeren-${{ env.VERSION }}-windows-x86_64-setup.exe)**
+
+            Run the Setup installer to install Zeren on your computer, choose the install folder, and add it to the Start menu.
+
+            [Windows portable ZIP](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/zeren-${{ env.VERSION }}-windows-x86_64.zip) — extract and run without installing.
+
+            The bare `zeren-…exe` and legacy `zeron-…exe` files are automatic-updater payloads, not installers. Choose **Setup installer** for a normal Windows installation.
           files: |
             dist/*
             manifest.json
           generate_release_notes: true
           overwrite_files: false
+      - name: Label Windows downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/tags/$GITHUB_REF_NAME" \
+            --jq '.assets[] | [.id, .name] | @tsv' > /tmp/zeren-release-assets.tsv
+          while IFS=$'\t' read -r asset_id name; do
+            case "$name" in
+              *-windows-*-setup.exe) label='Windows Setup installer (recommended)' ;;
+              *-windows-*.zip) label='Windows portable ZIP (no installation)' ;;
+              zeren-*-windows-*.exe) label='Automatic updater payload (not an installer)' ;;
+              zeron-*-windows-*.exe) label='Legacy updater payload (not an installer)' ;;
+              *) continue ;;
+            esac
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" -f label="$label" > /dev/null
+          done < /tmp/zeren-release-assets.tsv
       - name: upload to R2 (zeron.sh/releases/*)
         if: env.CLOUDFLARE_API_TOKEN != ''
         run: |

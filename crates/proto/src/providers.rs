@@ -4,7 +4,7 @@ pub const PROVIDERS: [(HarnessId, &str, &str); 10] = [
     (HarnessId::ClaudeCode, "Claude Code", "claude"),
     (HarnessId::Codex, "Codex", "codex"),
     (HarnessId::Cursor, "Cursor", "cursor-agent"),
-    (HarnessId::Antigravity, "Antigravity", "Antigravity"),
+    (HarnessId::Antigravity, "Antigravity", "agy"),
     (HarnessId::Grok, "Grok", "grok login"),
     (HarnessId::Devin, "Devin", "devin auth login"),
     (HarnessId::Opencode, "OpenCode", "opencode auth login"),
@@ -43,6 +43,9 @@ pub fn switches_accounts(harness: HarnessId) -> bool {
 
 pub fn provider_note(harness: HarnessId) -> Option<&'static str> {
     match harness {
+        HarnessId::Antigravity => Some(
+            "The agy CLI keeps one live account. Run `agy` to sign in, or use `/logout` inside it to sign out, then Refresh here. Zeren cannot switch separate Antigravity accounts.",
+        ),
         HarnessId::Hermes => Some(
             "Hermes manages its own credential pool and rotates through it. Accounts added \
              here go through `hermes auth add`; remove one with `hermes auth remove`.",
@@ -199,6 +202,9 @@ pub fn account_group_hint(harness: HarnessId, provider: &str) -> Option<String> 
 }
 
 pub fn add_account_label(harness: HarnessId, empty: bool) -> String {
+    if harness == HarnessId::Antigravity {
+        return "Open agy to sign in".to_string();
+    }
     if empty {
         format!("Connect a {} account", provider_name(harness))
     } else {

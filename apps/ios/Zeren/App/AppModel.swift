@@ -139,7 +139,7 @@ final class AppModel {
                 self.pathShape = shape
             }
         }
-        path.start(queue: DispatchQueue(label: "sh.zeron.path"))
+        path.start(queue: DispatchQueue(label: "sh.zeren.path"))
         let args = ProcessInfo.processInfo.arguments
         #if DEBUG
         if args.contains("-signedout") {

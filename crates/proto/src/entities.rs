@@ -378,7 +378,10 @@ where
     D: serde::Deserializer<'de>,
 {
     let value = Option::<serde_json::Value>::deserialize(deserializer)?;
-    Ok(value.as_ref().and_then(serde_json::Value::as_str).and_then(ChildKind::parse))
+    Ok(value
+        .as_ref()
+        .and_then(serde_json::Value::as_str)
+        .and_then(ChildKind::parse))
 }
 
 impl Chat {
@@ -654,6 +657,16 @@ impl Session {
     }
 }
 
+/// Opt-in, one-shot continuation of a quota-blocked conversation on its host.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CooldownResumeState {
+    pub available: bool,
+    pub enabled: bool,
+    pub resumes_at: Option<DateTime<Utc>>,
+    pub message: Option<String>,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Repo {
@@ -804,6 +817,115 @@ pub struct DriveListing {
     pub drives: Vec<DriveEntry>,
 }
 
+/// A folder another coding agent has worked in on the device, discovered from
+/// that agent's own history (`ListAgentProjects`). Only folders that still
+/// exist are reported.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentProject {
+    /// Absolute folder path in the device's native form.
+    pub path: String,
+    /// The folder's own name (last path component).
+    pub name: String,
+    /// When the agent last touched the folder, when its history records it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_used_at: Option<DateTime<Utc>>,
+    pub is_repo: bool,
+}
+
+/// One agent's discovered projects, most recently used first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentProjectSource {
+    pub harness: HarnessId,
+    pub projects: Vec<AgentProject>,
+}
+
+/// `ListAgentProjects` reply: only agents with at least one project appear.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentProjectListing {
+    pub sources: Vec<AgentProjectSource>,
+}
+
+/// One conversation another agent recorded in a project folder
+/// (`ListAgentSessions`). `id` is the agent's own session id — the value a
+/// Zeren chat resumes once the conversation is imported.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentSession {
+    pub id: String,
+    pub title: String,
+    /// The folder the agent ran in, as the agent recorded it.
+    pub cwd: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<DateTime<Utc>>,
+    /// Prompts the user sent in the conversation.
+    pub prompt_count: usize,
+}
+
+/// `ListAgentSessions` reply, most recently updated first.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentSessionListing {
+    pub sessions: Vec<AgentSession>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AgentPreviewRole {
+    User,
+    Assistant,
+}
+
+/// One message of a conversation preview: prose (possibly truncated) plus the
+/// one-line labels of the tools the agent ran in that message.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentPreviewMessage {
+    pub role: AgentPreviewRole,
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tools: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<DateTime<Utc>>,
+}
+
+/// `PreviewAgentSession` reply: the conversation's latest messages, oldest
+/// first. `omitted` counts earlier messages left out of the preview.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AgentSessionPreview {
+    pub messages: Vec<AgentPreviewMessage>,
+    #[serde(default)]
+    pub omitted: usize,
+}
+
+/// `ForkChat` reply: the new chat rewound to just before a user message, and
+/// that message's text (offered back in the composer for editing).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ForkedChat {
+    pub chat_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub space_id: Option<String>,
+    pub prompt: String,
+}
+
+/// `ImportAgentSession` reply: the chat holding the imported conversation.
+/// `existing` is true when an earlier import already created it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportedAgentSession {
+    pub chat_id: String,
+    pub space_id: String,
+    #[serde(default)]
+    pub existing: bool,
+}
+
+/// A workspace-relative file or directory returned by `SearchFiles`.
+/// Contents deliberately never cross this boundary: mentioning a path leaves
+/// the harness to read it through its normal workspace tools when needed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct FileSearchMatch {
@@ -2269,19 +2391,32 @@ mod space_icon_tests {
     use super::SpaceIcon;
 
     fn icon(emoji: Option<&str>, image: Option<&str>, hue: Option<&str>) -> SpaceIcon {
-        SpaceIcon { emoji: emoji.map(Into::into), image: image.map(Into::into), hue: hue.map(Into::into) }
+        SpaceIcon {
+            emoji: emoji.map(Into::into),
+            image: image.map(Into::into),
+            hue: hue.map(Into::into),
+        }
     }
 
     #[test]
     fn a_space_icon_is_trimmed_checked_and_empty_is_none() {
-        assert_eq!(icon(Some(" 🚀 "), None, Some("violet")).normalized(), Ok(Some(icon(Some("🚀"), None, Some("violet")))));
+        assert_eq!(
+            icon(Some(" 🚀 "), None, Some("violet")).normalized(),
+            Ok(Some(icon(Some("🚀"), None, Some("violet"))))
+        );
         assert_eq!(icon(Some("  "), Some(""), None).normalized(), Ok(None));
         assert_eq!(icon(None, Some("https://e.test/auth/avatars/a"), None).normalized(), Ok(Some(icon(None, Some("https://e.test/auth/avatars/a"), None))));
         assert!(icon(Some("👩🏽\u{200d}👩🏽\u{200d}👧🏽"), None, None).normalized().is_ok());
         assert_eq!(icon(Some(&"x".repeat(65)), None, None).normalized(), Err("emoji"));
         assert_eq!(icon(Some("a\nb"), None, None).normalized(), Err("emoji"));
-        assert_eq!(icon(None, Some("http://e.test/a.png"), None).normalized(), Err("image"));
-        assert_eq!(icon(None, Some("file:///etc/passwd"), None).normalized(), Err("image"));
+        assert_eq!(
+            icon(None, Some("http://e.test/a.png"), None).normalized(),
+            Err("image")
+        );
+        assert_eq!(
+            icon(None, Some("file:///etc/passwd"), None).normalized(),
+            Err("image")
+        );
         assert_eq!(icon(None, None, Some("Violet")).normalized(), Err("hue"));
         assert_eq!(icon(Some("🚀"), Some("https://e.test/a"), None).normalized(), Err("both"));
         assert_eq!(icon(None, None, Some("amber")).normalized(), Ok(Some(icon(None, None, Some("amber")))));
@@ -2306,15 +2441,25 @@ mod child_kind_tests {
 
     #[test]
     fn a_child_kind_round_trips_and_an_unknown_one_costs_only_itself() {
-        let chat: Chat = serde_json::from_value(row(serde_json::json!({ "childKind": "subagent" }))).unwrap();
+        let chat: Chat =
+            serde_json::from_value(row(serde_json::json!({ "childKind": "subagent" }))).unwrap();
         assert_eq!(chat.child_kind, Some(ChildKind::Subagent));
-        assert_eq!(serde_json::to_value(&chat).unwrap()["childKind"], "subagent");
-        let side: Chat = serde_json::from_value(row(serde_json::json!({ "childKind": "side" }))).unwrap();
+        assert_eq!(
+            serde_json::to_value(&chat).unwrap()["childKind"],
+            "subagent"
+        );
+        let side: Chat =
+            serde_json::from_value(row(serde_json::json!({ "childKind": "side" }))).unwrap();
         assert_eq!(side.child_kind, Some(ChildKind::Side));
         for extra in [serde_json::json!({ "childKind": "orbit" }), serde_json::json!({ "childKind": 3 }), serde_json::json!({})] {
             let chat: Chat = serde_json::from_value(row(extra)).unwrap();
             assert_eq!(chat.child_kind, None);
-            assert!(serde_json::to_value(&chat).unwrap().get("childKind").is_none());
+            assert!(
+                serde_json::to_value(&chat)
+                    .unwrap()
+                    .get("childKind")
+                    .is_none()
+            );
         }
     }
 }

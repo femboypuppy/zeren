@@ -116,7 +116,13 @@ pub fn check(manifest: &Manifest, files: &FileHashes) -> SigCheck {
     if &signature.files != files {
         return SigCheck::FilesDiffer;
     }
-    verify(PAYLOAD_PREFIX, &manifest.raw, &signature.key, &signature.sig, files)
+    verify(
+        PAYLOAD_PREFIX,
+        &manifest.raw,
+        &signature.key,
+        &signature.sig,
+        files,
+    )
 }
 
 pub fn check_raw(prefix: &str, manifest: &serde_json::Value, files: &FileHashes) -> SigCheck {
@@ -180,7 +186,13 @@ pub fn manifest_signed_by_key(
 }
 
 /// The ed25519 check of `sig` by `key` over `prefix`'s payload.
-fn verify(prefix: &str, manifest: &serde_json::Value, key: &str, sig: &str, files: &FileHashes) -> SigCheck {
+fn verify(
+    prefix: &str,
+    manifest: &serde_json::Value,
+    key: &str,
+    sig: &str,
+    files: &FileHashes,
+) -> SigCheck {
     let (Ok(key_bytes), Ok(sig_bytes)) = (B64URL.decode(key), B64URL.decode(sig)) else {
         return SigCheck::BadSignature;
     };
@@ -275,7 +287,9 @@ pub fn device_link_proof(data_dir: &Path, target: &str, conn_id: &str, ts: i64) 
 static KEY_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 pub fn load_or_create_key(data_dir: &Path) -> Result<SigningKey, String> {
-    let _held = KEY_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _held = KEY_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     load_or_create_locked(data_dir)
 }
 
@@ -290,13 +304,17 @@ fn load_or_create_locked(data_dir: &Path) -> Result<SigningKey, String> {
 }
 
 pub fn rotate_key(data_dir: &Path) -> Result<SigningKey, String> {
-    let _held = KEY_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _held = KEY_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     delete_locked(data_dir)?;
     load_or_create_locked(data_dir)
 }
 
 pub fn delete_key(data_dir: &Path) {
-    let _held = KEY_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let _held = KEY_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Err(error) = delete_locked(data_dir) {
         tracing::warn!(%error, "plugins: couldn't delete the old signing key");
     }
@@ -305,7 +323,8 @@ pub fn delete_key(data_dir: &Path) {
 fn delete_locked(data_dir: &Path) -> Result<(), String> {
     let path = data_dir.join(KEY_FILE);
     if std::fs::symlink_metadata(&path).is_ok() {
-        std::fs::remove_file(&path).map_err(|_| "Couldn't replace this device's signing key".to_string())?;
+        std::fs::remove_file(&path)
+            .map_err(|_| "Couldn't replace this device's signing key".to_string())?;
     }
     let aside = format!("{KEY_FILE}.revoked-");
     for entry in std::fs::read_dir(data_dir).into_iter().flatten().flatten() {

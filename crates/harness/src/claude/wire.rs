@@ -140,6 +140,9 @@ pub(crate) struct MessageFrame {
     pub is_meta: bool,
     #[serde(default, rename = "toolUseResult", alias = "tool_use_result")]
     pub tool_use_result: Option<Value>,
+    /// The HTTP status behind `error`, when the API call got that far.
+    #[serde(default)]
+    pub api_error_status: Option<u64>,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -219,6 +222,8 @@ impl RateLimitInfo {
 
 #[derive(Debug, Default, Deserialize)]
 pub(crate) struct ResultFrame {
+    #[serde(default)]
+    pub total_cost_usd: Option<f64>,
     #[serde(default, rename = "modelUsage")]
     pub model_usage: std::collections::BTreeMap<String, Value>,
     #[serde(default)]
@@ -255,6 +260,10 @@ impl ResultFrame {
 
 #[derive(Debug, Default, Deserialize)]
 pub(crate) struct UsageBody {
+    #[serde(default)]
+    pub cache_read_input_tokens: u64,
+    #[serde(default)]
+    pub cache_creation_input_tokens: u64,
     #[serde(default)]
     pub input_tokens: u64,
     #[serde(default)]

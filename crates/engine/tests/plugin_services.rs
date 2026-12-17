@@ -11,7 +11,9 @@ use serde_json::{Value, json};
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 use tokio_tungstenite::tungstenite::Message as WsMessage;
-use tokio_tungstenite::tungstenite::handshake::server::{Request as WsRequest, Response as WsResponse};
+use tokio_tungstenite::tungstenite::handshake::server::{
+    Request as WsRequest, Response as WsResponse,
+};
 
 use zeren_engine::{EngineCore, HarnessId, HarnessRegistry};
 use zeren_rpc::{
@@ -34,16 +36,22 @@ async fn device_rooms() -> String {
             let rooms = rooms.clone();
             tokio::spawn(async move {
                 let mut uri = String::new();
-                let Ok(ws) = tokio_tungstenite::accept_hdr_async(stream, |req: &WsRequest, res: WsResponse| {
-                    uri = req.uri().to_string();
-                    Ok(res)
-                })
+                let Ok(ws) = tokio_tungstenite::accept_hdr_async(
+                    stream,
+                    |req: &WsRequest, res: WsResponse| {
+                        uri = req.uri().to_string();
+                        Ok(res)
+                    },
+                )
                 .await
                 else {
                     return;
                 };
                 let (path, query) = uri.split_once('?').unwrap_or((&uri, ""));
-                let device = path.trim_start_matches("/device/").trim_end_matches("/ws").to_string();
+                let device = path
+                    .trim_start_matches("/device/")
+                    .trim_end_matches("/ws")
+                    .to_string();
                 let is_host = query.contains("role=host");
                 let conn = query
                     .split('&')
@@ -69,8 +77,12 @@ async fn device_rooms() -> String {
                     }
                 });
                 while let Some(Ok(message)) = incoming.next().await {
-                    let WsMessage::Binary(bytes) = message else { continue };
-                    let Ok((header, payload)) = decode_device_frame(&bytes) else { break };
+                    let WsMessage::Binary(bytes) = message else {
+                        continue;
+                    };
+                    let Ok((header, payload)) = decode_device_frame(&bytes) else {
+                        break;
+                    };
                     let rooms = rooms.lock().unwrap();
                     if is_host {
                         let Some(to) = header.to else { continue };
@@ -104,15 +116,24 @@ fn engine(dir: &Path, device: &str, rooms: &str) -> Engine {
     let core = EngineCore::assemble(dir, Arc::new(HarnessRegistry::new()), HarnessId::Mock, None)
         .expect("engine assembles");
     let host = core.start_host_relay(rooms);
-    let mut links = LinkCacheConfig::new(rooms.to_string(), Arc::new(StaticToken("test-user".into())));
+    let mut links =
+        LinkCacheConfig::new(rooms.to_string(), Arc::new(StaticToken("test-user".into())));
     links.probe_timeout = Duration::from_secs(5);
     let me = device.to_owned();
     links.caller_proof = Some(Arc::new(move |_: &str, _: &str, _: i64| {
-        Some(zeren_rpc::CallerProof { device: me.clone(), key: "test-key".into(), signature: "test-sig".into() })
+        Some(zeren_rpc::CallerProof {
+            device: me.clone(),
+            key: "test-key".into(),
+            signature: "test-sig".into(),
+        })
     }));
     core.set_links(LinkCache::new(links));
     let client = zeren_rpc::memory_client(core.rpc_service());
-    Engine { core, client, _host: host }
+    Engine {
+        core,
+        client,
+        _host: host,
+    }
 }
 
 const SERVICE: &str = r#"
@@ -140,7 +161,11 @@ async fn install_asking(e: &Engine, dir: &Path, version: &str, more: &[&str]) {
     std::fs::create_dir_all(&folder).unwrap();
     std::fs::write(folder.join("init.luau"), "return nil").unwrap();
     std::fs::write(folder.join("service.luau"), SERVICE).unwrap();
-    std::fs::write(folder.join("zeren.luau"), zeren_engine::plugins::scaffold::SDK).unwrap();
+    std::fs::write(
+        folder.join("zeren.luau"),
+        zeren_engine::plugins::scaffold::SDK,
+    )
+    .unwrap();
     std::fs::write(folder.join("icon.svg"), ICON).unwrap();
     let permissions: Vec<&str> = ["service", "commands"].into_iter().chain(more.iter().copied()).collect();
     let manifest = json!({
@@ -154,25 +179,45 @@ async fn install_asking(e: &Engine, dir: &Path, version: &str, more: &[&str]) {
     let review = review(e, "hello-devices").await;
     let signed = e
         .client
-        .call(methods::SIGN_PLUGIN, json!({ "id": "hello-devices", "review": review }))
+        .call(
+            methods::SIGN_PLUGIN,
+            json!({ "id": "hello-devices", "review": review }),
+        )
         .await
         .unwrap();
     assert_eq!(signed["version"], version, "{signed}");
 }
 
 async fn review(e: &Engine, id: &str) -> Value {
-    let list = e.client.call(methods::LIST_PLUGINS, json!({})).await.unwrap();
-    let item = list["plugins"].as_array().unwrap().iter().find(|p| p["id"] == id).cloned().unwrap();
+    let list = e
+        .client
+        .call(methods::LIST_PLUGINS, json!({}))
+        .await
+        .unwrap();
+    let item = list["plugins"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["id"] == id)
+        .cloned()
+        .unwrap();
     let minted = e
         .client
-        .call(methods::REVIEW_PLUGIN, json!({ "id": id, "hash": item["hash"] }))
+        .call(
+            methods::REVIEW_PLUGIN,
+            json!({ "id": id, "hash": item["hash"] }),
+        )
         .await
         .unwrap();
     minted["review"].clone()
 }
 
 async fn allow(e: &Engine) {
-    let list = e.client.call(methods::LIST_PLUGINS, json!({})).await.unwrap();
+    let list = e
+        .client
+        .call(methods::LIST_PLUGINS, json!({}))
+        .await
+        .unwrap();
     let item = list["plugins"]
         .as_array()
         .unwrap()
@@ -241,10 +286,19 @@ async fn a_window_on_one_device_calls_its_service_on_another() {
 
     let on_b = a
         .client
-        .call(methods::LIST_PLUGINS, json!({ "targetDeviceId": "device-b" }))
+        .call(
+            methods::LIST_PLUGINS,
+            json!({ "targetDeviceId": "device-b" }),
+        )
         .await
         .unwrap();
-    let item = on_b["plugins"].as_array().unwrap().iter().find(|p| p["id"] == "hello-devices").cloned().unwrap();
+    let item = on_b["plugins"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|p| p["id"] == "hello-devices")
+        .cloned()
+        .unwrap();
     assert_eq!(item["status"], "pending", "B lists its own: {item}");
     assert_eq!(item["ask"], json!(["commands", "service"]), "{item}");
     assert_eq!(item["icon_svg"], ICON, "{item}");
@@ -279,8 +333,13 @@ async fn a_window_on_one_device_calls_its_service_on_another() {
     assert_eq!(ask(&a, "device-b", "@watch", Value::Null).await["ok"], true);
     let mut event = None;
     for _ in 0..20 {
-        assert_eq!(ask(&a, "device-b", "shout", json!({ "word": "hey" })).await["ok"], true);
-        if let Ok(Some(heard)) = tokio::time::timeout(Duration::from_millis(500), channel.recv()).await {
+        assert_eq!(
+            ask(&a, "device-b", "shout", json!({ "word": "hey" })).await["ok"],
+            true
+        );
+        if let Ok(Some(heard)) =
+            tokio::time::timeout(Duration::from_millis(500), channel.recv()).await
+        {
             event = Some(heard);
             break;
         }
@@ -297,11 +356,17 @@ async fn a_window_on_one_device_calls_its_service_on_another() {
     install(&b, &dir_b, "1.0.0").await;
     let off = a
         .client
-        .call(methods::SET_PLUGIN_OFF, json!({ "targetDeviceId": "device-b", "id": "hello-devices", "off": true }))
+        .call(
+            methods::SET_PLUGIN_OFF,
+            json!({ "targetDeviceId": "device-b", "id": "hello-devices", "off": true }),
+        )
         .await
         .unwrap();
     assert_eq!(off["status"], "off", "{off}");
-    assert_eq!(ask(&a, "device-b", "where", json!({})).await["reason"], "off");
+    assert_eq!(
+        ask(&a, "device-b", "where", json!({})).await["reason"],
+        "off"
+    );
 
     let refused = ask(&a, "device-z", "where", json!({})).await;
     assert!(

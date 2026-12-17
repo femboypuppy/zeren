@@ -19,6 +19,7 @@ path = "src/bin/zeren-engine.rs"
 
 [dependencies]
 zeren-engine.workspace = true
+zeren-harness.workspace = true
 zeren-rpc.workspace = true
 zeren-proto.workspace = true
 zeren-update.workspace = true

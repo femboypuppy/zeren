@@ -15,13 +15,15 @@ Download the latest release for your platform from [GitHub Releases](https://git
 - **Linux** — `zeren-<version>-linux-<arch>.tar.gz`, then run its `install.sh`
 
 No account or network connection is needed; sessions stay on your device. The desktop app is built on [zgx](https://zgx.zeron.sh) (native Rust with a hot-reloading Luau UI supporting plugins, templates, and themes) and updates itself.
+When upgrading from Zeron, install Zeren once from the release page. Zeren moves your existing chats and settings to its new data directory on first launch.
 
 ## Headless (CLI)
 
 For servers and other machines without a display, such as a VPS that keeps agents running after you close your laptop. Linux only:
 
 ```bash
-curl -fsSL https://zeron.sh/install.sh | sh
+tar -xzf zeren-*.tar.gz
+./zeren-*/install.sh
 zeren status
 ```
 

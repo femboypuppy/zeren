@@ -16,10 +16,15 @@ impl AgentAccounts {
     ) -> Result<AgentLoginStart, EngineError> {
         let harness = HarnessId::Registry(agent);
         self.reap_spawned_flows(harness);
-        let record = zeren_harness::acp_registry::record(agent)
-            .ok_or_else(|| EngineError::Other(format!("{} isn't added on this device", agent.registry_id())))?;
+        let record = zeren_harness::acp_registry::record(agent).ok_or_else(|| {
+            EngineError::Other(format!(
+                "{} isn't added on this device",
+                agent.registry_id()
+            ))
+        })?;
         let acp = match lock(&self.inner.cli_overrides).get(&harness) {
-            Some(path) => zeren_harness::AcpHarness::registry(agent, &record.name).with_executable(path.clone()),
+            Some(path) => zeren_harness::AcpHarness::registry(agent, &record.name)
+                .with_executable(path.clone()),
             None => zeren_harness::AcpHarness::registry(agent, &record.name),
         };
         let login_id = new_id();

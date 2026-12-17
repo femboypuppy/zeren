@@ -931,7 +931,10 @@ impl Client {
             .workspace
             .chat(source_id)
             .ok_or_else(|| ClientError::NotFound(source_id.to_owned()))?;
-        let parent = source.parent_chat_id.clone().unwrap_or_else(|| source.id.clone());
+        let parent = source
+            .parent_chat_id
+            .clone()
+            .unwrap_or_else(|| source.id.clone());
         let chat_id = crate::new_id();
         let reply = self
             .inner
@@ -1059,7 +1062,11 @@ impl Client {
             self.forget_local_session(child);
         }
         if on_cloud {
-            self.delete_cloud_machines(std::iter::once(chat_id.to_owned()).chain(children).collect());
+            self.delete_cloud_machines(
+                std::iter::once(chat_id.to_owned())
+                    .chain(children)
+                    .collect(),
+            );
         }
         self.forget_local_session(chat_id);
         Ok(())

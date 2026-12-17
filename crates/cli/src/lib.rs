@@ -418,13 +418,34 @@ pub fn command(version: &'static str) -> clap::Command {
     Cli::command().version(version)
 }
 
+fn command_for_executable(
+    version: &'static str,
+    executable: Option<&std::path::Path>,
+) -> clap::Command {
+    let command = command(version);
+    if executable
+        .and_then(|path| path.file_stem())
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.eq_ignore_ascii_case("zeron"))
+    {
+        command.name("zeron").display_name("zeron")
+    } else {
+        command
+    }
+}
+
+/// Parse this process's arguments and run what needs neither the engine nor
+/// the interface. Help, `--version` and argument errors print and exit here,
+/// as clap does.
 pub fn run(version: &'static str, engines: Engines) -> Launch {
     if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--noop-browser")) {
         return Launch::Done(Ok(()));
     }
     #[cfg(windows)]
     attach_parent_console();
-    let cli = match Cli::from_arg_matches(&command(version).get_matches()) {
+    let executable = std::env::current_exe().ok();
+    let command = command_for_executable(version, executable.as_deref());
+    let cli = match Cli::from_arg_matches(&command.get_matches()) {
         Ok(cli) => cli,
         Err(error) => error.exit(),
     };
@@ -520,7 +541,9 @@ pub fn run(version: &'static str, engines: Engines) -> Launch {
         Some(Command::Update { check }) => Launch::Done(
             tokio::runtime::Runtime::new()
                 .map_err(anyhow::Error::from)
-                .and_then(|runtime| runtime.block_on(update_cli::update(&edge_url_from_env(), check))),
+                .and_then(|runtime| {
+                    runtime.block_on(update_cli::update(&edge_url_from_env(), check))
+                }),
         ),
         Some(Command::UpdateWatchdog) => Launch::Done(zeren_update::transaction::run_watchdog()),
         Some(Command::Daemon { command }) => Launch::Done(match command {
@@ -603,8 +626,13 @@ pub fn help_for(version: &'static str, path: &[String]) -> String {
         .chain(path.iter().cloned())
         .chain(std::iter::once("--help".to_owned()));
     match command(version).try_get_matches_from(argv) {
-        Err(help) if help.kind() == clap::error::ErrorKind::DisplayHelp => help.render().to_string(),
-        other => panic!("zeren {} --help didn't print help: {other:?}", path.join(" ")),
+        Err(help) if help.kind() == clap::error::ErrorKind::DisplayHelp => {
+            help.render().to_string()
+        }
+        other => panic!(
+            "zeren {} --help didn't print help: {other:?}",
+            path.join(" ")
+        ),
     }
 }
 
@@ -810,5 +838,18 @@ mod tests {
     fn the_version_is_the_build_s() {
         let version = command("0.2.136-beta.1").render_version();
         assert_eq!(version.trim(), "zeren 0.2.136-beta.1");
+    }
+
+    #[test]
+    fn legacy_updater_payload_keeps_the_expected_version_prefix() {
+        let executable = std::path::Path::new("zeron.exe");
+        let version = command_for_executable("0.2.138", Some(executable)).render_version();
+        assert_eq!(version.trim(), "zeron 0.2.138");
+        assert_eq!(
+            command_for_executable("0.2.138", None)
+                .render_version()
+                .trim(),
+            "zeren 0.2.138"
+        );
     }
 }

@@ -7,8 +7,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use zeren_doc::{SessionCommandPayload, TranscriptWindow};
 use zeren_proto::{
-    AccessMode, Chat, ChatConfig, HarnessId, ReasoningLevel, RunRequest, SandboxLevel, Session, SessionStatus,
-    Space, UserInputAnswer,
+    AccessMode, Chat, ChatConfig, HarnessId, ReasoningLevel, RunRequest, SandboxLevel, Session,
+    SessionStatus, Space, UserInputAnswer,
 };
 
 use crate::transcript::{RenderOptions, RenderedMessage, render_entries};
@@ -1677,9 +1677,14 @@ impl Tools {
             .filter(|parent| !zeren_proto::voice::is_orchestrator_chat(parent))
         };
         anyhow::ensure!(
-            !matches!(args.kind, Some(ChatKind::Side | ChatKind::Subagent)) || parent_chat_id.is_some(),
+            !matches!(args.kind, Some(ChatKind::Side | ChatKind::Subagent))
+                || parent_chat_id.is_some(),
             "kind {} requires a parent or origin chat",
-            if args.kind == Some(ChatKind::Side) { "side" } else { "subagent" }
+            if args.kind == Some(ChatKind::Side) {
+                "side"
+            } else {
+                "subagent"
+            }
         );
         let kind = match (args.kind, parent_chat_id.is_some()) {
             (_, false) => ChatKind::Chat,
@@ -1816,7 +1821,11 @@ impl Tools {
                 access.is_full_access() || modes.contains(&access),
                 "{harness:?} on device {device_id} cannot run {} (accessModes: {})",
                 access.label(),
-                modes.iter().map(|m| m.label()).collect::<Vec<_>>().join(", ")
+                modes
+                    .iter()
+                    .map(|m| m.label())
+                    .collect::<Vec<_>>()
+                    .join(", ")
             );
             anyhow::ensure!(
                 !args.plan || info.supports_plan,
@@ -3609,10 +3618,16 @@ mod tests {
             .await
             .unwrap();
         let capped = tools
-            .call("create_chat", json!({"access": "full-access", "sandbox": "danger-full-access"}))
+            .call(
+                "create_chat",
+                json!({"access": "full-access", "sandbox": "danger-full-access"}),
+            )
             .await
             .unwrap();
-        assert!(capped["accessCapped"].as_str().unwrap().contains("no more"), "{capped}");
+        assert!(
+            capped["accessCapped"].as_str().unwrap().contains("no more"),
+            "{capped}"
+        );
         let writes = world.writes.lock().unwrap();
         let created: Vec<&Value> = writes
             .iter()
@@ -3895,7 +3910,11 @@ mod tests {
             (json!({"kind":"subagent"}), "subagent", json!("chat-alpha-1")),
             (json!({}), "subagent", json!("chat-alpha-1")),
             (json!({"parent":"Beta"}), "subagent", json!("chat-beta-2")),
-            (json!({"kind":"side", "parent":"Beta"}), "side", json!("chat-beta-2")),
+            (
+                json!({"kind":"side", "parent":"Beta"}),
+                "side",
+                json!("chat-beta-2"),
+            ),
         ] {
             let created = from_chat.call("create_chat", args).await.unwrap();
             assert_eq!(created["kind"], kind);
@@ -3921,7 +3940,9 @@ mod tests {
             "side"
         );
         assert_eq!(
-            root.call("create_chat", json!({"parent":"Alpha"})).await.unwrap()["kind"],
+            root.call("create_chat", json!({"parent":"Alpha"}))
+                .await
+                .unwrap()["kind"],
             "subagent"
         );
     }

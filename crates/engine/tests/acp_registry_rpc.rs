@@ -11,7 +11,10 @@ use zeren_proto::HarnessId;
 use zeren_rpc::methods;
 
 fn fake_agent() -> Vec<u8> {
-    let script = std::fs::read(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../harness/tests/fixtures/fake-acp.sh")).unwrap();
+    let script = std::fs::read(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../harness/tests/fixtures/fake-acp.sh"),
+    )
+    .unwrap();
     let mut tar = tar::Builder::new(Vec::new());
     let mut header = tar::Header::new_gnu();
     header.set_size(script.len() as u64);
@@ -28,14 +31,26 @@ async fn serve(files: Vec<(String, Vec<u8>)>) {
     let port = listener.local_addr().unwrap().port();
     let files: Vec<(String, Vec<u8>)> = files
         .into_iter()
-        .map(|(p, b)| (p, String::from_utf8(b.clone()).map(|t| t.replace("PORT", &port.to_string()).into_bytes()).unwrap_or(b)))
+        .map(|(p, b)| {
+            (
+                p,
+                String::from_utf8(b.clone())
+                    .map(|t| t.replace("PORT", &port.to_string()).into_bytes())
+                    .unwrap_or(b),
+            )
+        })
         .collect();
     unsafe {
-        std::env::set_var("ZEREN_ACP_REGISTRY_URL", format!("http://127.0.0.1:{port}/registry.json"));
+        std::env::set_var(
+            "ZEREN_ACP_REGISTRY_URL",
+            format!("http://127.0.0.1:{port}/registry.json"),
+        );
     }
     tokio::spawn(async move {
         loop {
-            let Ok((mut socket, _)) = listener.accept().await else { return };
+            let Ok((mut socket, _)) = listener.accept().await else {
+                return;
+            };
             let files = files.clone();
             tokio::spawn(async move {
                 let mut buf = vec![0; 4096];
@@ -44,11 +59,18 @@ async fn serve(files: Vec<(String, Vec<u8>)>) {
                 let path = request.split_whitespace().nth(1).unwrap_or("/").to_owned();
                 let reply = match files.iter().find(|(p, _)| *p == path) {
                     Some((_, body)) => {
-                        let mut r = format!("HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n", body.len()).into_bytes();
+                        let mut r = format!(
+                            "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
+                            body.len()
+                        )
+                        .into_bytes();
                         r.extend_from_slice(body);
                         r
                     }
-                    None => b"HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\nconnection: close\r\n\r\n".to_vec(),
+                    None => {
+                        b"HTTP/1.1 404 Not Found\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
+                            .to_vec()
+                    }
                 };
                 let _ = socket.write_all(&reply).await;
             });
@@ -85,30 +107,51 @@ async fn registry_agents_are_listed_added_as_harnesses_and_removed() {
     newer["agents"][0]["version"] = json!("2.1.0");
     serve(vec![
         ("/registry.json".into(), index.to_string().into_bytes()),
-        ("/registry-newer.json".into(), newer.to_string().into_bytes()),
+        (
+            "/registry-newer.json".into(),
+            newer.to_string().into_bytes(),
+        ),
         ("/fake.tar.gz".into(), build),
-        ("/fake-agent.svg".into(), b"<svg viewBox=\"0 0 16 16\"><path fill=\"currentColor\" d=\"M0 0h16v16H0z\"/></svg>".to_vec()),
+        (
+            "/fake-agent.svg".into(),
+            b"<svg viewBox=\"0 0 16 16\"><path fill=\"currentColor\" d=\"M0 0h16v16H0z\"/></svg>"
+                .to_vec(),
+        ),
     ])
     .await;
 
-    let core = EngineCore::assemble(dir.path(), zeren_engine::registry::default_registry().into(), HarnessId::Mock, None)
-        .expect("an isolated engine");
+    let core = EngineCore::assemble(
+        dir.path(),
+        zeren_engine::registry::default_registry().into(),
+        HarnessId::Mock,
+        None,
+    )
+    .expect("an isolated engine");
     zeren_engine::acp_registry::start(dir.path(), &core.registry);
     let client = zeren_rpc::memory_client(core.rpc_service());
 
-    let listed = client.call(methods::LIST_ACP_REGISTRY, json!({ "refresh": true })).await.unwrap();
+    let listed = client
+        .call(methods::LIST_ACP_REGISTRY, json!({ "refresh": true }))
+        .await
+        .unwrap();
     assert_eq!(listed["offline"], false, "{listed}");
     let fake = find(&listed["agents"], "id", "fake-agent").expect("listed");
     assert_eq!(fake["kind"], "binary");
     assert_eq!(fake["checksum"], true);
     assert_eq!(fake["readiness"], "ready");
     assert_eq!(fake["host"], "127.0.0.1");
-    assert!(fake["icon"].as_str().is_some_and(|i| i.contains("<svg")), "{fake}");
+    assert!(
+        fake["icon"].as_str().is_some_and(|i| i.contains("<svg")),
+        "{fake}"
+    );
     assert!(fake.get("added").is_none());
     assert_eq!(find(&listed["agents"], "id", "claude-acp").unwrap()["builtIn"], "claude-code");
     assert!(client.call(methods::ADD_ACP_AGENT, json!({ "id": "claude-acp" })).await.is_err());
 
-    let added = client.call(methods::ADD_ACP_AGENT, json!({ "id": "fake-agent" })).await.unwrap();
+    let added = client
+        .call(methods::ADD_ACP_AGENT, json!({ "id": "fake-agent" }))
+        .await
+        .unwrap();
     assert_eq!(added["agent"]["added"], "2.0.0", "{added}");
     let harness = find(&added["harnesses"], "id", "acp.fake-agent").expect("a harness now");
     assert_eq!(harness["installed"], true);
@@ -117,7 +160,10 @@ async fn registry_agents_are_listed_added_as_harnesses_and_removed() {
 
     let old = client.call(methods::LIST_HARNESSES, json!({})).await.unwrap();
     assert!(find(&old, "id", "acp.fake-agent").is_none());
-    let new = client.call(methods::LIST_HARNESSES, json!({ "includeRegistry": true })).await.unwrap();
+    let new = client
+        .call(methods::LIST_HARNESSES, json!({ "includeRegistry": true }))
+        .await
+        .unwrap();
     assert!(find(&new, "id", "acp.fake-agent").is_some());
     let models = client
         .call(methods::LIST_MODELS, json!({ "harness": "acp.fake-agent" }))
@@ -133,10 +179,16 @@ async fn registry_agents_are_listed_added_as_harnesses_and_removed() {
     assert_eq!(ids, ["grok-4-fast", "grok-4.5"], "{models}");
     let listed = client.call(methods::LIST_HARNESSES, json!({ "includeRegistry": true })).await.unwrap();
     let after = find(&listed, "id", "acp.fake-agent").expect("still listed");
-    assert!(after["icon"].as_str().is_some_and(|i| i.contains("<svg")), "the icon after a run: {after}");
+    assert!(
+        after["icon"].as_str().is_some_and(|i| i.contains("<svg")),
+        "the icon after a run: {after}"
+    );
 
     let statuses = client
-        .call(methods::CHECK_HARNESS_UPDATES, json!({ "harness": "acp.fake-agent" }))
+        .call(
+            methods::CHECK_HARNESS_UPDATES,
+            json!({ "harness": "acp.fake-agent" }),
+        )
         .await
         .unwrap();
     let status = find(&statuses, "harness", "acp.fake-agent").expect("tracked");
@@ -146,17 +198,31 @@ async fn registry_agents_are_listed_added_as_harnesses_and_removed() {
     assert_eq!(status["source"], "managed-by-zeren");
     assert_eq!(status["canApply"], true);
     let url = std::env::var("ZEREN_ACP_REGISTRY_URL").unwrap();
-    unsafe { std::env::set_var("ZEREN_ACP_REGISTRY_URL", url.replace("registry.json", "registry-newer.json")) };
-    client.call(methods::LIST_ACP_REGISTRY, json!({ "refresh": true })).await.unwrap();
+    unsafe {
+        std::env::set_var(
+            "ZEREN_ACP_REGISTRY_URL",
+            url.replace("registry.json", "registry-newer.json"),
+        )
+    };
+    client
+        .call(methods::LIST_ACP_REGISTRY, json!({ "refresh": true }))
+        .await
+        .unwrap();
     let statuses = client
-        .call(methods::CHECK_HARNESS_UPDATES, json!({ "harness": "acp.fake-agent" }))
+        .call(
+            methods::CHECK_HARNESS_UPDATES,
+            json!({ "harness": "acp.fake-agent" }),
+        )
         .await
         .unwrap();
     let status = find(&statuses, "harness", "acp.fake-agent").unwrap();
     assert_eq!(status["latestVersion"], "2.1.0", "{status}");
     assert_eq!(status["phase"], "available");
     client
-        .call(methods::SET_HARNESS_UPDATE_POLICY, json!({ "harness": "acp.fake-agent", "policy": "auto-when-idle" }))
+        .call(
+            methods::SET_HARNESS_UPDATE_POLICY,
+            json!({ "harness": "acp.fake-agent", "policy": "auto-when-idle" }),
+        )
         .await
         .expect("a policy for a registry agent");
     let agent0 = zeren_proto::RegistryAgent::new("fake-agent").unwrap();
@@ -169,7 +235,13 @@ async fn registry_agents_are_listed_added_as_harnesses_and_removed() {
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     }
     assert_eq!(version, "2.1.0", "updated automatically");
-    let statuses = client.call(methods::CHECK_HARNESS_UPDATES, json!({ "harness": "acp.fake-agent" })).await.unwrap();
+    let statuses = client
+        .call(
+            methods::CHECK_HARNESS_UPDATES,
+            json!({ "harness": "acp.fake-agent" }),
+        )
+        .await
+        .unwrap();
     let status = find(&statuses, "harness", "acp.fake-agent").unwrap();
     assert_eq!(status["installedVersion"], "2.1.0", "{status}");
     assert_eq!(status["phase"], "current");
@@ -180,20 +252,32 @@ async fn registry_agents_are_listed_added_as_harnesses_and_removed() {
         .await
         .is_err());
     let set = client
-        .call(methods::SET_ACP_AGENT_ENV, json!({ "id": "fake-agent", "env": "FAKE_KEY=sk-1\n# note\nexport MODEL=\"m 1\"\n" }))
+        .call(
+            methods::SET_ACP_AGENT_ENV,
+            json!({ "id": "fake-agent", "env": "FAKE_KEY=sk-1\n# note\nexport MODEL=\"m 1\"\n" }),
+        )
         .await
         .unwrap();
     assert_eq!(set["env"], "FAKE_KEY=sk-1\nMODEL=m 1\n");
-    let got = client.call(methods::GET_ACP_AGENT_ENV, json!({ "id": "fake-agent" })).await.unwrap();
+    let got = client
+        .call(methods::GET_ACP_AGENT_ENV, json!({ "id": "fake-agent" }))
+        .await
+        .unwrap();
     assert_eq!(got["env"], set["env"]);
     {
         use std::os::unix::fs::PermissionsExt;
-        let mode = std::fs::metadata(dir.path().join("agents/fake-agent/env")).unwrap().permissions().mode();
+        let mode = std::fs::metadata(dir.path().join("agents/fake-agent/env"))
+            .unwrap()
+            .permissions()
+            .mode();
         assert_eq!(mode & 0o777, 0o600);
     }
     let agent = zeren_proto::RegistryAgent::new("fake-agent").unwrap();
     let (_, _, env) = zeren_harness::acp_registry::launch(agent).unwrap();
-    assert!(env.contains(&("FAKE_KEY".to_owned(), "sk-1".to_owned())), "{env:?}");
+    assert!(
+        env.contains(&("FAKE_KEY".to_owned(), "sk-1".to_owned())),
+        "{env:?}"
+    );
 
     let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../harness/tests/fixtures/fake-acp.sh");
     let own = client
@@ -205,27 +289,67 @@ async fn registry_agents_are_listed_added_as_harnesses_and_removed() {
         .unwrap();
     assert_eq!(own["agent"]["own"], true, "{own}");
     assert!(own["agent"].get("delisted").is_none());
-    assert!(find(&own["harnesses"], "id", "acp.own.halcyon-agent").is_some(), "{own}");
+    assert!(
+        find(&own["harnesses"], "id", "acp.own.halcyon-agent").is_some(),
+        "{own}"
+    );
     let own_models = client
-        .call(methods::LIST_MODELS, json!({ "harness": "acp.own.halcyon-agent" }))
+        .call(
+            methods::LIST_MODELS,
+            json!({ "harness": "acp.own.halcyon-agent" }),
+        )
         .await
         .expect("its models");
     assert!(own_models.to_string().contains("grok-4.5"), "{own_models}");
-    assert!(client
-        .call(methods::ADD_OWN_AGENT, json!({ "name": "Halcyon agent", "command": "true" }))
+    assert!(
+        client
+            .call(
+                methods::ADD_OWN_AGENT,
+                json!({ "name": "Halcyon agent", "command": "true" })
+            )
+            .await
+            .is_err(),
+        "the same name twice"
+    );
+    assert!(
+        client
+            .call(
+                methods::ADD_OWN_AGENT,
+                json!({ "name": "Nowhere", "command": "/no/such/agent" })
+            )
+            .await
+            .is_err()
+    );
+    client
+        .call(
+            methods::REMOVE_ACP_AGENT,
+            json!({ "id": "own.halcyon-agent" }),
+        )
         .await
-        .is_err(), "the same name twice");
-    assert!(client
-        .call(methods::ADD_OWN_AGENT, json!({ "name": "Nowhere", "command": "/no/such/agent" }))
-        .await
-        .is_err());
-    client.call(methods::REMOVE_ACP_AGENT, json!({ "id": "own.halcyon-agent" })).await.unwrap();
+        .unwrap();
 
-    let removed = client.call(methods::REMOVE_ACP_AGENT, json!({ "id": "fake-agent" })).await.unwrap();
-    let statuses = client.call(methods::CHECK_HARNESS_UPDATES, json!({})).await.unwrap();
-    assert!(find(&statuses, "harness", "acp.fake-agent").is_none(), "untracked once removed");
+    let removed = client
+        .call(methods::REMOVE_ACP_AGENT, json!({ "id": "fake-agent" }))
+        .await
+        .unwrap();
+    let statuses = client
+        .call(methods::CHECK_HARNESS_UPDATES, json!({}))
+        .await
+        .unwrap();
+    assert!(
+        find(&statuses, "harness", "acp.fake-agent").is_none(),
+        "untracked once removed"
+    );
     assert!(find(&removed["harnesses"], "id", "acp.fake-agent").is_none());
-    let listed = client.call(methods::LIST_ACP_REGISTRY, json!({})).await.unwrap();
-    assert!(find(&listed["agents"], "id", "fake-agent").unwrap().get("added").is_none());
+    let listed = client
+        .call(methods::LIST_ACP_REGISTRY, json!({}))
+        .await
+        .unwrap();
+    assert!(
+        find(&listed["agents"], "id", "fake-agent")
+            .unwrap()
+            .get("added")
+            .is_none()
+    );
     assert!(!dir.path().join("agents/fake-agent").exists());
 }

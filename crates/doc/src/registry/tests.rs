@@ -654,10 +654,15 @@ fn delete_chat_tombstones_row_and_session() {
 fn a_space_icon_is_set_whole_survives_upserts_and_clears() {
     use zeren_proto::SpaceIcon;
     let mut ws = RegistryDoc::new("dev-a");
-    ws.upsert_space(&space("sp-1", "dev-a", "/home/u/project")).unwrap();
+    ws.upsert_space(&space("sp-1", "dev-a", "/home/u/project"))
+        .unwrap();
     assert_eq!(ws.space("sp-1").unwrap().unwrap().icon, None);
 
-    let emoji = SpaceIcon { emoji: Some("🚀".into()), image: None, hue: Some("violet".into()) };
+    let emoji = SpaceIcon {
+        emoji: Some("🚀".into()),
+        image: None,
+        hue: Some("violet".into()),
+    };
     assert!(ws.set_space_icon("sp-1", Some(&emoji)).unwrap());
     assert_eq!(ws.space("sp-1").unwrap().unwrap().icon, Some(emoji));
 
@@ -680,7 +685,12 @@ fn a_malformed_space_icon_is_no_icon_not_a_lost_row() {
     ws.write(KIND_SPACES, "sp-1", OpKind::Update, fields([("icon", json!("🚀"))]));
     let row = ws.space("sp-1").unwrap().expect("the row stays");
     assert_eq!(row.icon, None);
-    ws.write(KIND_SPACES, "sp-1", OpKind::Update, fields([("icon", json!({ "image": "file:///etc/passwd" }))]));
+    ws.write(
+        KIND_SPACES,
+        "sp-1",
+        OpKind::Update,
+        fields([("icon", json!({ "image": "file:///etc/passwd" }))]),
+    );
     assert_eq!(ws.space("sp-1").unwrap().unwrap().icon, None);
 }
 

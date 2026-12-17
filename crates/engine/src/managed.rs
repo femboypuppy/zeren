@@ -9,8 +9,8 @@ use zeren_rpc::{RpcError, RpcReply, RpcService, methods};
 use crate::{Engine, EngineConfig, InstanceLock, WorkspaceScope, deferred, desktop_notify};
 
 pub use zeren_launch::{
-    APP_ENV, ENGINE_EXECUTABLES, ENGINE_SUBCOMMAND, MANAGED_ENV, app_path, engine_command,
-    reap, spawn_detached,
+    APP_ENV, ENGINE_EXECUTABLES, ENGINE_SUBCOMMAND, MANAGED_ENV, app_path, engine_command, reap,
+    spawn_detached,
 };
 
 const HANDOFF: Duration = Duration::from_secs(60);

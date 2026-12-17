@@ -91,7 +91,7 @@ final class TranscriptListView: UIScrollView, RowViewDelegate, UIScrollViewDeleg
     private var cacheOrder: [ModelKey] = []
     private var knownKeys = Set<UInt64>()
     private var inflight = Set<ModelKey>()
-    private let prefetchQueue = DispatchQueue(label: "sh.zeron.transcript.prefetch", qos: .userInitiated)
+    private let prefetchQueue = DispatchQueue(label: "sh.zeren.transcript.prefetch", qos: .userInitiated)
 
     var overscan: CGFloat = 700
 

@@ -1,7 +1,7 @@
 import os
 
 enum Signposts {
-    static let transcript = OSSignposter(subsystem: "sh.zeron.ios", category: "transcript")
+    static let transcript = OSSignposter(subsystem: "sh.zeren.ios", category: "transcript")
 }
 
 enum TranscriptPerf {

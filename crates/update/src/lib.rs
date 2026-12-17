@@ -40,7 +40,10 @@ pub fn set_app_version(version: &str) {
 }
 
 pub fn app_version() -> &'static str {
-    APP_VERSION.get().map(String::as_str).unwrap_or(current_version())
+    APP_VERSION
+        .get()
+        .map(String::as_str)
+        .unwrap_or(current_version())
 }
 
 const CHECK_INTERVAL: Duration = Duration::from_secs(60 * 60);
@@ -416,9 +419,26 @@ fn validate_release_override(value: &str) -> anyhow::Result<String> {
     Ok(url.as_str().trim_end_matches('/').to_owned())
 }
 
-pub const RELEASES_PAGE: &str = "https://github.com/femboypuppy/zeren/releases";
+/// The project's GitHub releases page — the advisory update strip opens this
+/// for unmanaged installs (source builds, hand-copied binaries), where no
+/// updater flow exists to drive.
+/// A build can bake in its own (`ZEREN_RELEASES_PAGE`), e.g. a fork's.
+pub const RELEASES_PAGE: &str = match option_env!("ZEREN_RELEASES_PAGE") {
+    Some(page) if !page.is_empty() => page,
+    _ => "https://github.com/femboypuppy/zeren/releases",
+};
 
-pub const LATEST_RELEASE_PAGE: &str = "https://github.com/femboypuppy/zeren/releases/latest";
+/// The update feed baked in at build time (`ZEREN_RELEASE_FEED`), for builds
+/// published somewhere other than the edge's `/releases` — a fork's GitHub
+/// releases, say — so they never update onto another project's build.
+const BUILT_RELEASE_FEED: Option<&str> = option_env!("ZEREN_RELEASE_FEED");
+
+/// The newest release's page — the download destination offered when this
+/// installation cannot replace itself.
+pub const LATEST_RELEASE_PAGE: &str = match option_env!("ZEREN_RELEASES_PAGE") {
+    Some(page) if !page.is_empty() => page,
+    _ => "https://github.com/femboypuppy/zeren/releases/latest",
+};
 
 fn release_base(edge_url: &str) -> anyhow::Result<String> {
     if let Ok(url) = std::env::var("ZEREN_RELEASES_URL")
@@ -429,6 +449,9 @@ fn release_base(edge_url: &str) -> anyhow::Result<String> {
     #[cfg(windows)]
     if let Some(url) = windows::release_url()? {
         return Ok(url.trim_end_matches('/').to_owned());
+    }
+    if let Some(url) = BUILT_RELEASE_FEED.filter(|url| !url.trim().is_empty()) {
+        return validate_release_override(url);
     }
     Ok(format!("{}/releases", edge_url.trim_end_matches('/')))
 }
@@ -2743,8 +2766,13 @@ pub(crate) fn swap_mac_bundles(incoming: &Path, bundle: &Path) -> anyhow::Result
         if unsafe { libc::renamex_np(from.as_ptr(), to.as_ptr(), libc::RENAME_SWAP) } != 0 {
             return Err(std::io::Error::last_os_error()).context("swapping in the new app");
         }
-        let parent = bundle.parent().context("app bundle has no parent directory")?;
-        let name = bundle.file_name().context("app bundle has no name")?.to_string_lossy();
+        let parent = bundle
+            .parent()
+            .context("app bundle has no parent directory")?;
+        let name = bundle
+            .file_name()
+            .context("app bundle has no name")?
+            .to_string_lossy();
         let retired = parent.join(format!(".{name}.old-{}", std::process::id()));
         let _ = std::fs::rename(incoming, &retired);
         Ok(())
@@ -2752,7 +2780,10 @@ pub(crate) fn swap_mac_bundles(incoming: &Path, bundle: &Path) -> anyhow::Result
     #[cfg(not(target_os = "macos"))]
     {
         let _ = (incoming, bundle);
-        bail!("macOS app updates are not supported on {}", std::env::consts::OS)
+        bail!(
+            "macOS app updates are not supported on {}",
+            std::env::consts::OS
+        )
     }
 }
 
@@ -3360,8 +3391,7 @@ impl Updater {
             bail!("An update is already in progress on this device.");
         }
         let manifest = fetch_latest(&self.edge_url).await?;
-        let Some(prepared) =
-            prepare_this_install(&self.edge_url, &manifest, &data_dir).await?
+        let Some(prepared) = prepare_this_install(&self.edge_url, &manifest, &data_dir).await?
         else {
             bail!("already up to date ({})", current_version());
         };
@@ -3379,7 +3409,9 @@ impl Updater {
                     if MANAGED_RESTART.get().is_some() {
                         transaction::RestartMode::Relaunch
                     } else {
-                        transaction::RestartMode::Service { unit: service_unit() }
+                        transaction::RestartMode::Service {
+                            unit: service_unit(),
+                        }
                     },
                 )?;
                 self.refresh_update_report();
@@ -3455,7 +3487,9 @@ async fn prepare_this_install(
                 Offer::Held(why) => bail!(why),
                 Offer::Current => return Ok(None),
             }
-            let parent = bundle.parent().context("app bundle has no parent directory")?;
+            let parent = bundle
+                .parent()
+                .context("app bundle has no parent directory")?;
             let download = artifact_size(edge_url, manifest, &mac_app_artifact(&manifest.version))
                 .await
                 .unwrap_or(transaction::UNKNOWN_ARTIFACT_BYTES);
@@ -3463,7 +3497,10 @@ async fn prepare_this_install(
                 bail!(why);
             }
             let staged = stage_mac_app(edge_url, manifest, data_dir).await?;
-            let name = bundle.file_name().context("app bundle has no name")?.to_string_lossy();
+            let name = bundle
+                .file_name()
+                .context("app bundle has no name")?
+                .to_string_lossy();
             let incoming = parent.join(format!(".{name}.new-{}", transaction::new_id()));
             if let Err(err) = run("ditto", &[&staged.to_string_lossy(), &incoming.to_string_lossy()]) {
                 let _ = std::fs::remove_dir_all(&incoming);
@@ -3495,7 +3532,10 @@ async fn prepare_this_install(
             let incoming = windows::stage(edge_url, manifest, &directory).await?;
             Ok(Some(PreparedInstall {
                 from,
-                layout: Some(transaction::Layout::WindowsFolder { directory, incoming }),
+                layout: Some(transaction::Layout::WindowsFolder {
+                    directory,
+                    incoming,
+                }),
             }))
         }
         InstallKind::Unmanaged => bail!("this install doesn't update itself"),
@@ -3666,7 +3706,10 @@ async fn artifact_size(edge_url: &str, manifest: &Manifest, file: &str) -> Optio
     let base = manifest.channel.base(&release_base(edge_url).ok()?);
     let url = format!("{base}/{file}");
     let response = http_client().ok()?.head(&url).send().await.ok()?;
-    response.status().is_success().then(|| response.content_length())?
+    response
+        .status()
+        .is_success()
+        .then(|| response.content_length())?
 }
 
 #[derive(Debug, Default)]
@@ -4050,7 +4093,12 @@ mod tests {
         );
         assert_eq!(read_only.install, InstallMethod::LinuxService);
         assert!(!read_only.can_apply_remotely);
-        assert!(read_only.cannot_apply_reason.unwrap().contains("/opt/zeren"));
+        assert!(
+            read_only
+                .cannot_apply_reason
+                .unwrap()
+                .contains("/opt/zeren")
+        );
 
         let bundle = InstallKind::MacApp {
             bundle: PathBuf::from("/Applications/Zeren.app"),
@@ -4069,7 +4117,12 @@ mod tests {
             Some(UpdateBlocker::Translocated),
         );
         assert!(!mac_translocated.can_apply_remotely);
-        assert!(mac_translocated.cannot_apply_reason.unwrap().contains("Applications"));
+        assert!(
+            mac_translocated
+                .cannot_apply_reason
+                .unwrap()
+                .contains("Applications")
+        );
 
         let old_mac_service = UpdateAbility::decide(&managed(), "macos", true, true, None);
         assert_eq!(old_mac_service.install, InstallMethod::Unmanaged);
@@ -4077,8 +4130,12 @@ mod tests {
 
         let source = UpdateAbility::decide(&InstallKind::Unmanaged, "linux", false, false, None);
         assert_eq!(source.install, InstallMethod::Unmanaged);
-        assert_eq!(source.manual_command.as_deref(), Some(LINUX_INSTALL_COMMAND));
-        let mac_source = UpdateAbility::decide(&InstallKind::Unmanaged, "macos", false, false, None);
+        assert_eq!(
+            source.manual_command.as_deref(),
+            Some(LINUX_INSTALL_COMMAND)
+        );
+        let mac_source =
+            UpdateAbility::decide(&InstallKind::Unmanaged, "macos", false, false, None);
         assert_eq!(mac_source.manual_command, None);
     }
 
@@ -4796,10 +4853,15 @@ mod tests {
     fn an_engine_restarts_into_the_next_beta_and_the_stable_it_becomes() {
         let attempts = |installed: &str, running: &str| {
             let restarts = std::cell::Cell::new(0);
-            SupersededRestart::default().poll_installed(installed, running, || true, || {
-                restarts.set(restarts.get() + 1);
-                Ok(())
-            });
+            SupersededRestart::default().poll_installed(
+                installed,
+                running,
+                || true,
+                || {
+                    restarts.set(restarts.get() + 1);
+                    Ok(())
+                },
+            );
             restarts.get()
         };
         assert_eq!(attempts("0.2.137-beta.19", "0.2.137-beta.18"), 1);
@@ -4844,7 +4906,9 @@ mod tests {
              <key>ZerenEngineVersion</key><string>0.2.135</string></dict></plist>",
         );
         assert_eq!(bundle_engine_version(&bundle).as_deref(), Some("0.2.135"));
-        let mac = InstallKind::MacApp { bundle: bundle.clone() };
+        let mac = InstallKind::MacApp {
+            bundle: bundle.clone(),
+        };
         assert_eq!(installed_version(&mac).as_deref(), Some("0.2.135"));
         write("<plist><dict><key>CFBundleShortVersionString</key><string>0.2.134</string></dict></plist>");
         assert_eq!(bundle_engine_version(&bundle).as_deref(), Some("0.2.134"));
@@ -4878,10 +4942,23 @@ mod tests {
 
     #[test]
     fn prereleases_sort_as_semver_says() {
-        let ordered = ["0.2.134", "0.2.135", "0.2.136-beta.1", "0.2.136-beta.2", "0.2.136-beta.10", "0.2.136", "0.2.137-beta.1"];
+        let ordered = [
+            "0.2.134",
+            "0.2.135",
+            "0.2.136-beta.1",
+            "0.2.136-beta.2",
+            "0.2.136-beta.10",
+            "0.2.136",
+            "0.2.137-beta.1",
+        ];
         for pair in ordered.windows(2) {
             assert!(version_newer(pair[1], pair[0]), "{} > {}", pair[1], pair[0]);
-            assert!(!version_newer(pair[0], pair[1]), "{} < {}", pair[0], pair[1]);
+            assert!(
+                !version_newer(pair[0], pair[1]),
+                "{} < {}",
+                pair[0],
+                pair[1]
+            );
         }
         assert!(!version_newer("0.2.136-beta.1", "0.2.136-beta.1"));
         assert!(version_newer("v0.2.136-beta.1", "0.2.135"));
@@ -4903,12 +4980,39 @@ mod tests {
     #[test]
     fn a_build_takes_newer_releases_of_its_channel() {
         let stable = manifest_of("0.2.136", Channel::Stable);
-        assert_eq!(offer(&stable, "0.2.135", Channel::Stable, None, None), Offer::Newer);
-        assert_eq!(offer(&stable, "0.2.136", Channel::Stable, None, None), Offer::Current);
-        assert_eq!(offer(&stable, "0.2.137", Channel::Stable, None, None), Offer::Current);
+        assert_eq!(
+            offer(&stable, "0.2.135", Channel::Stable, None, None),
+            Offer::Newer
+        );
+        assert_eq!(
+            offer(&stable, "0.2.136", Channel::Stable, None, None),
+            Offer::Current
+        );
+        assert_eq!(
+            offer(&stable, "0.2.137", Channel::Stable, None, None),
+            Offer::Current
+        );
         let beta = manifest_of("0.2.136-beta.2", Channel::Beta);
-        assert_eq!(offer(&beta, "0.2.136-beta.1", Channel::Beta, Some("0.2.135"), None), Offer::Newer);
-        assert_eq!(offer(&beta, "0.2.136-beta.2", Channel::Beta, Some("0.2.135"), None), Offer::Current);
+        assert_eq!(
+            offer(
+                &beta,
+                "0.2.136-beta.1",
+                Channel::Beta,
+                Some("0.2.135"),
+                None
+            ),
+            Offer::Newer
+        );
+        assert_eq!(
+            offer(
+                &beta,
+                "0.2.136-beta.2",
+                Channel::Beta,
+                Some("0.2.135"),
+                None
+            ),
+            Offer::Current
+        );
     }
 
     #[test]
@@ -4972,8 +5076,14 @@ mod tests {
             ..manifest_of("0.2.136-beta.1", Channel::Beta)
         };
         let held = offer(&beta, "0.2.135", Channel::Beta, None, Some("13.6"));
-        assert!(matches!(&held, Offer::Held(why) if why.contains("macOS 14.0")), "{held:?}");
-        assert_eq!(offer(&beta, "0.2.135", Channel::Beta, None, Some("14.1")), Offer::Newer);
+        assert!(
+            matches!(&held, Offer::Held(why) if why.contains("macOS 14.0")),
+            "{held:?}"
+        );
+        assert_eq!(
+            offer(&beta, "0.2.135", Channel::Beta, None, Some("14.1")),
+            Offer::Newer
+        );
         assert!(!held.installs());
     }
 

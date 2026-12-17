@@ -561,7 +561,13 @@ async fn serve_proxy(
     router: proxy::Router,
     stop: &CancellationToken,
 ) -> anyhow::Result<(u16, Vec<tokio::task::JoinHandle<()>>)> {
-    match proxy::serve(router.clone(), zeren_proto::PREVIEW_PROXY_PORT, stop.child_token()).await {
+    match proxy::serve(
+        router.clone(),
+        zeren_proto::PREVIEW_PROXY_PORT,
+        stop.child_token(),
+    )
+    .await
+    {
         Err(error) if address_in_use(&error) => {
             tracing::info!(
                 port = zeren_proto::PREVIEW_PROXY_PORT,

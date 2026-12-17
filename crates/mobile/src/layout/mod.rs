@@ -1,6 +1,6 @@
 pub mod display;
-mod markdown;
 mod file_icons;
+mod markdown;
 mod rows;
 pub(crate) mod style;
 mod tools;
@@ -18,10 +18,10 @@ use zeren_text::WidthCache;
 
 use display::{DisplayBuilder, MathFace, RowDisplay};
 use markdown::{Ctx, MathFailures, MathSettings, Px};
-pub use rows::{PendingUser, RowKind, TranscriptInput};
 use rows::{Gap, Placed, RowBuilder, RowCore, place_row};
-pub use style::{FaceRole, StyleDesc};
+pub use rows::{PendingUser, RowKind, TranscriptInput};
 use style::Typography;
+pub use style::{FaceRole, StyleDesc};
 
 #[uniffi::export(with_foreign)]
 pub trait PlatformMeasurer: Send + Sync {
@@ -39,14 +39,17 @@ impl zeren_text::FallbackMeasurer for MeasurerBridge {
         let Some(desc) = self.styles.lock().unwrap().get(&style.0).cloned() else {
             return 0.0;
         };
-        self.platform.measure(desc.face, desc.size, desc.ligatures, text.to_owned())
+        self.platform
+            .measure(desc.face, desc.size, desc.ligatures, text.to_owned())
     }
 
     fn measure_run(&self, style: zeren_text::StyleId, text: &str, advances: &mut Vec<f32>) -> bool {
         let Some(desc) = self.styles.lock().unwrap().get(&style.0).cloned() else {
             return false;
         };
-        let run = self.platform.measure_run(desc.face, desc.size, desc.ligatures, text.to_owned());
+        let run = self
+            .platform
+            .measure_run(desc.face, desc.size, desc.ligatures, text.to_owned());
         if run.len() != text.chars().count() {
             return false;
         }
@@ -118,7 +121,9 @@ struct FrameRow {
 
 impl FrameRow {
     fn version(&self) -> u64 {
-        self.core.version ^ ((self.gap as u64 + 1) << 58) ^ self.epoch.wrapping_mul(0x9e37_79b9_7f4a_7c15)
+        self.core.version
+            ^ ((self.gap as u64 + 1) << 58)
+            ^ self.epoch.wrapping_mul(0x9e37_79b9_7f4a_7c15)
     }
 }
 
@@ -159,7 +164,10 @@ impl LayoutFrame {
     }
 
     pub fn prepared_heap_bytes(&self) -> u64 {
-        self.rows.iter().map(|r| rows::content_heap_bytes(&r.core.content) as u64).sum()
+        self.rows
+            .iter()
+            .map(|r| rows::content_heap_bytes(&r.core.content) as u64)
+            .sum()
     }
 
     pub fn rows_in(&self, y0: f32, y1: f32) -> Vec<RowPlacement> {
@@ -173,12 +181,20 @@ impl LayoutFrame {
     }
 
     pub fn placement(&self, index: u32) -> Option<RowPlacement> {
-        self.rows.get(index as usize).map(|r| self.placement_of(index as usize, r))
+        self.rows
+            .get(index as usize)
+            .map(|r| self.placement_of(index as usize, r))
     }
 
     pub fn index_of(&self, key: u64) -> Option<u32> {
         self.index
-            .get_or_init(|| self.rows.iter().enumerate().map(|(i, r)| (r.core.key, i as u32)).collect())
+            .get_or_init(|| {
+                self.rows
+                    .iter()
+                    .enumerate()
+                    .map(|(i, r)| (r.core.key, i as u32))
+                    .collect()
+            })
             .get(&key)
             .copied()
     }
@@ -194,7 +210,14 @@ impl LayoutFrame {
     pub fn display(&self, index: u32) -> Option<RowDisplay> {
         let r = self.rows.get(index as usize)?;
         let mut out = DisplayBuilder::default();
-        let height = place_row(&r.core, r.gap, Px(self.scale), self.width, r.visual, Some(&mut out));
+        let height = place_row(
+            &r.core,
+            r.gap,
+            Px(self.scale),
+            self.width,
+            r.visual,
+            Some(&mut out),
+        );
         debug_assert!((height - r.height).abs() < 0.01, "paint/measure divergence");
         Some(RowDisplay {
             key: r.core.key,
@@ -221,7 +244,11 @@ impl LayoutFrame {
                 continue;
             }
             if !out.is_empty() {
-                out.push_str(if last == Some(&*r.core.entry_id) { "\n\n" } else { "\n\n---\n\n" });
+                out.push_str(if last == Some(&*r.core.entry_id) {
+                    "\n\n"
+                } else {
+                    "\n\n---\n\n"
+                });
             }
             out.push_str(&r.core.copy_text);
             last = Some(&r.core.entry_id);
@@ -277,10 +304,19 @@ const WIDTH_CACHE_BUDGET: usize = 4 << 20;
 pub(crate) const FIXTURE: &str = include_str!("fixture.md");
 
 #[uniffi::export]
-pub fn debug_line_starts(text_system: Arc<TextSystem>, face: FaceRole, size: f32, width: f32, text: String) -> Vec<u32> {
+pub fn debug_line_starts(
+    text_system: Arc<TextSystem>,
+    face: FaceRole,
+    size: f32,
+    width: f32,
+    text: String,
+) -> Vec<u32> {
     let styles = Arc::new(Mutex::new(HashMap::new()));
     let fallback = text_system.measurer.clone().map(|platform| {
-        Arc::new(MeasurerBridge { platform, styles: styles.clone() }) as Arc<dyn zeren_text::FallbackMeasurer>
+        Arc::new(MeasurerBridge {
+            platform,
+            styles: styles.clone(),
+        }) as Arc<dyn zeren_text::FallbackMeasurer>
     });
     let mut typo = Typography::new(&text_system.faces, fallback, styles);
     let (family, weight, italic) = style::decompose(face);
@@ -297,7 +333,10 @@ pub fn debug_line_starts(text_system: Arc<TextSystem>, face: FaceRole, size: f32
             ..Default::default()
         },
     );
-    p.lines(width).iter().map(|l| p.utf16_offset(l.range.start) as u32).collect()
+    p.lines(width)
+        .iter()
+        .map(|l| p.utf16_offset(l.range.start) as u32)
+        .collect()
 }
 
 #[derive(Debug, Clone, uniffi::Record)]
@@ -310,7 +349,10 @@ pub struct DebugEntry {
 
 enum Msg {
     Input(TranscriptInput),
-    Viewport { width: f32, scale: f32 },
+    Viewport {
+        width: f32,
+        scale: f32,
+    },
     Math(MathSettings),
     Toggle(u64),
     ToggleDetail { row: u64, detail: u64, open: bool },
@@ -354,7 +396,9 @@ struct SubagentInput(Mutex<Sender<Msg>>);
 
 impl zeren_client::SubagentSink for SubagentInput {
     fn transcript(&self, entries: Vec<Arc<SessionMessageEntry>>) {
-        let live = entries.last().is_some_and(|e| e.status == Some(MessageStatus::Streaming));
+        let live = entries
+            .last()
+            .is_some_and(|e| e.status == Some(MessageStatus::Streaming));
         let input = TranscriptInput {
             entries,
             pending: Vec::new(),
@@ -389,7 +433,9 @@ impl TranscriptView {
         thread::Builder::new()
             .name("zeren-layout".into())
             .stack_size(8 << 20)
-            .spawn(move || Worker::new(&text, worker_shared, listener, Some(worker_visuals)).run(rx))
+            .spawn(move || {
+                Worker::new(&text, worker_shared, listener, Some(worker_visuals)).run(rx)
+            })
             .expect("spawn layout thread");
         Arc::new(Self {
             tx: Mutex::new(tx),
@@ -405,7 +451,8 @@ impl TranscriptView {
         if device_id.is_empty() {
             return;
         }
-        self.visuals.set_source(client.client().clone(), device_id, pixel_scale);
+        self.visuals
+            .set_source(client.client().clone(), device_id, pixel_scale);
         self.send(Msg::Visual(None));
     }
 
@@ -442,7 +489,9 @@ impl TranscriptView {
         frozen: bool,
     ) -> bool {
         let sink = Arc::new(SubagentInput(Mutex::new(self.tx.lock().unwrap().clone())));
-        let follow = crate::client_ffi::companions::follow_subagent(&client, &chat_id, &doc_id, frozen, sink);
+        let follow = crate::client_ffi::companions::follow_subagent(
+            &client, &chat_id, &doc_id, frozen, sink,
+        );
         let attached = follow.is_some();
         *self.subagent.lock().unwrap() = follow;
         attached
@@ -456,7 +505,11 @@ impl TranscriptView {
     }
 
     pub fn set_math(&self, enabled: bool, face: MathFace, size_percent: u16) {
-        self.send(Msg::Math(MathSettings::new(enabled, face.into(), size_percent)));
+        self.send(Msg::Math(MathSettings::new(
+            enabled,
+            face.into(),
+            size_percent,
+        )));
     }
 
     pub fn toggle(&self, key: u64) {
@@ -512,10 +565,18 @@ pub(crate) fn debug_input(entries: Vec<DebugEntry>, working: bool) -> Transcript
                         text: e.text,
                     }],
                     id: e.id,
-                    role: if e.user { MessageRole::User } else { MessageRole::Assistant },
+                    role: if e.user {
+                        MessageRole::User
+                    } else {
+                        MessageRole::Assistant
+                    },
                     created_at: 0,
                     device_id: String::new(),
-                    status: Some(if e.streaming { MessageStatus::Streaming } else { MessageStatus::Complete }),
+                    status: Some(if e.streaming {
+                        MessageStatus::Streaming
+                    } else {
+                        MessageStatus::Complete
+                    }),
                     continuation_of: None,
                     duration_ms: None,
                 })
@@ -678,7 +739,12 @@ impl Worker {
             let (epoch, visual) = match &p.core.content {
                 rows::Content::Visual(slot) => {
                     if let Some(visuals) = &self.visuals {
-                        visuals.ensure(slot, p.core.key, rows::column_width(px, self.width), self.typo.scale);
+                        visuals.ensure(
+                            slot,
+                            p.core.key,
+                            rows::column_width(px, self.width),
+                            self.typo.scale,
+                        );
                     }
                     slot.snapshot()
                 }
@@ -686,7 +752,10 @@ impl Worker {
             };
             let height = match self.heights.remove(&p.core.key) {
                 Some(m)
-                    if Arc::ptr_eq(&m.core, &p.core) && m.gap == p.gap && m.width == self.width && visual.is_none() =>
+                    if Arc::ptr_eq(&m.core, &p.core)
+                        && m.gap == p.gap
+                        && m.width == self.width
+                        && visual.is_none() =>
                 {
                     m.height
                 }

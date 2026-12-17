@@ -21,7 +21,8 @@ const RESERVED = new Set([
   "ollama", "huggingface", "twitter", "x", "posthog", "sentry", "railway", "supabase", "paypal", "visa", "mastercard"
 ]);
 
-const RESERVED_ANYWHERE = ["zeren", "anthropic", "openai", "github", "gitlab", "microsoft", "claude", "cloudflare"];
+/** Taken wherever they appear in a name: `github-team`, `the-openai`, `zerenhq`. */
+const RESERVED_ANYWHERE = ["zeren", "zeron", "anthropic", "openai", "github", "gitlab", "microsoft", "claude", "cloudflare"];
 
 const RESERVED_PREFIX = ["google", "apple", "anthropic", "workos", "stripe", "admin", "official", "moderator", "verified", "sysadmin", "wingl"];
 

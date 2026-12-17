@@ -1764,7 +1764,10 @@ fn auth_methods(initialized: &Value) -> Vec<AuthMethodInfo> {
         .into_iter()
         .flatten()
         .filter_map(|m| {
-            let id = m.get("id").and_then(Value::as_str).filter(|id| !id.is_empty() && id.len() <= 128)?;
+            let id = m
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|id| !id.is_empty() && id.len() <= 128)?;
             let kind = m
                 .get("type")
                 .and_then(Value::as_str)
@@ -1792,8 +1795,15 @@ fn auth_methods(initialized: &Value) -> Vec<AuthMethodInfo> {
             };
             Some(AuthMethodInfo {
                 id: id.to_owned(),
-                name: m.get("name").and_then(Value::as_str).unwrap_or(id).to_owned(),
-                description: m.get("description").and_then(Value::as_str).map(str::to_owned),
+                name: m
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .unwrap_or(id)
+                    .to_owned(),
+                description: m
+                    .get("description")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned),
                 kind: kind.to_owned(),
                 vars,
                 link: m
@@ -1830,7 +1840,10 @@ fn account_in(meta: Option<&Value>) -> Option<String> {
             for (key, v) in object {
                 let key = key.to_ascii_lowercase().replace(['_', '-'], "");
                 if (key == want || key == format!("{want}email") || key == format!("{want}name"))
-                    && let Some(text) = v.as_str().map(str::trim).filter(|t| !t.is_empty() && t.len() <= 200)
+                    && let Some(text) = v
+                        .as_str()
+                        .map(str::trim)
+                        .filter(|t| !t.is_empty() && t.len() <= 200)
                 {
                     return Some(text.to_owned());
                 }
@@ -1872,7 +1885,12 @@ fn choose_auth_method(initialized: &Value, wanted: Option<&str>) -> Option<AuthM
                 let args = spec
                     .get("args")
                     .and_then(Value::as_array)
-                    .map(|a| a.iter().filter_map(Value::as_str).map(str::to_owned).collect())
+                    .map(|a| {
+                        a.iter()
+                            .filter_map(Value::as_str)
+                            .map(str::to_owned)
+                            .collect()
+                    })
                     .unwrap_or_default();
                 let env = spec
                     .get("env")
@@ -2614,7 +2632,10 @@ impl AcpHarness {
         on_progress: impl Fn(SignInProgress) + Send + Sync + 'static,
     ) -> Result<(), HarnessError> {
         let SignInOptions {
-            browser, method, env, ..
+            browser,
+            method,
+            env,
+            ..
         } = options;
         let display_name = self.spec.display_name;
         let on_progress: std::sync::Arc<dyn Fn(SignInProgress) + Send + Sync> =
@@ -2679,7 +2700,12 @@ impl AcpHarness {
         params["clientCapabilities"]["auth"] = json!({ "terminal": true });
         params["clientCapabilities"]["_meta"]["terminal-auth"] = json!(true);
         params["clientCapabilities"]["elicitation"] = json!({ "url": {} });
-        let initialized = match tokio::time::timeout(self.handshake_timeout, client.request("initialize", params)).await {
+        let initialized = match tokio::time::timeout(
+            self.handshake_timeout,
+            client.request("initialize", params),
+        )
+        .await
+        {
             Ok(Ok(initialized)) => initialized,
             Ok(Err(error)) => {
                 client.close_stdin_for_teardown();
@@ -2689,14 +2715,18 @@ impl AcpHarness {
             Err(_) => {
                 client.close_stdin_for_teardown();
                 shutdown_child(&mut child, self.kill_grace).await;
-                return Err(HarnessError::Protocol(format!("{display_name} didn't start its sign-in")));
+                return Err(HarnessError::Protocol(format!(
+                    "{display_name} didn't start its sign-in"
+                )));
             }
         };
         let chosen = choose_auth_method(&initialized, method.as_deref());
         let Some(chosen) = chosen else {
             client.close_stdin_for_teardown();
             shutdown_child(&mut child, self.kill_grace).await;
-            return Err(HarnessError::Protocol(format!("{display_name} offers no sign-in")));
+            return Err(HarnessError::Protocol(format!(
+                "{display_name} offers no sign-in"
+            )));
         };
         let terminal_method = choose_auth_method(&initialized, None)
             .into_iter()
@@ -2720,13 +2750,21 @@ impl AcpHarness {
                 .and_then(crate::acp_registry::record)
                 .map(|r| r.args)
                 .unwrap_or_default();
-            let keep = if args.ends_with(&acp_args) { args.len() - acp_args.len() } else { args.len() };
-            std::iter::once(exe.display().to_string()).chain(args[..keep].iter().cloned()).collect()
+            let keep = if args.ends_with(&acp_args) {
+                args.len() - acp_args.len()
+            } else {
+                args.len()
+            };
+            std::iter::once(exe.display().to_string())
+                .chain(args[..keep].iter().cloned())
+                .collect()
         };
         match chosen {
             AuthMethod::Agent(id) => {
                 let home = std::env::var("HOME").unwrap_or_else(|_| "/".into());
-                let can_log_out = initialized.pointer("/agentCapabilities/auth/logout").is_some();
+                let can_log_out = initialized
+                    .pointer("/agentCapabilities/auth/logout")
+                    .is_some();
                 let pages = on_progress.clone();
                 let on_page = move |url: String| pages(SignInProgress::OpenBrowser(url));
                 let on_page: &(dyn Fn(String) + Send + Sync) = &on_page;
@@ -2780,9 +2818,11 @@ impl AcpHarness {
                                 AccessMode::FullAccess,
                                 "session/new",
                                 json!({ "cwd": home, "mcpServers": [] }),
-                            Some(on_page),
+                                Some(on_page),
                             );
-                            match tokio::time::timeout(self.model_discovery_timeout * 3, probe).await {
+                            match tokio::time::timeout(self.model_discovery_timeout * 3, probe)
+                                .await
+                            {
                                 Ok(Err(error)) if still_signed_out(&error) => Err(error),
                                 _ => Ok(()),
                             }
@@ -2801,7 +2841,10 @@ impl AcpHarness {
                         json!({}),
                         Some(on_page),
                     );
-                    if !matches!(tokio::time::timeout(SIGN_OUT_TIMEOUT, logout).await, Ok(Ok(_))) {
+                    if !matches!(
+                        tokio::time::timeout(SIGN_OUT_TIMEOUT, logout).await,
+                        Ok(Ok(_))
+                    ) {
                         break;
                     }
                 }
@@ -2811,10 +2854,15 @@ impl AcpHarness {
                     Ok(()) => Ok(()),
                     Err(error) if still_signed_out(&error) => match terminal_method {
                         Some(method) => {
-                            self.terminal_sign_in(method, &exe, &args, &command, &on_progress).await
+                            self.terminal_sign_in(method, &exe, &args, &command, &on_progress)
+                                .await
                         }
                         None if signs_in_in_terminal => {
-                            let line = own_cli().iter().map(|a| shell_quote(a)).collect::<Vec<_>>().join(" ");
+                            let line = own_cli()
+                                .iter()
+                                .map(|a| shell_quote(a))
+                                .collect::<Vec<_>>()
+                                .join(" ");
                             Err(HarnessError::Protocol(format!("{NEEDS_TERMINAL}{line}")))
                         }
                         None => Err(HarnessError::Protocol(format!(
@@ -2827,7 +2875,8 @@ impl AcpHarness {
             terminal @ AuthMethod::Terminal { .. } => {
                 client.close_stdin_for_teardown();
                 shutdown_child(&mut child, self.kill_grace).await;
-                self.terminal_sign_in(terminal, &exe, &args, &command, &on_progress).await
+                self.terminal_sign_in(terminal, &exe, &args, &command, &on_progress)
+                    .await
             }
         }
     }
@@ -2854,7 +2903,9 @@ impl AcpHarness {
             Ok(Err(error)) if still_signed_out(&error) => None,
             Ok(Err(error)) => return Err(error),
             Err(_) => {
-                return Err(HarnessError::Protocol(format!("{display_name} didn't say whether it's signed in")));
+                return Err(HarnessError::Protocol(format!(
+                    "{display_name} didn't say whether it's signed in"
+                )));
             }
         };
         let account = signed_in
@@ -2865,7 +2916,9 @@ impl AcpHarness {
         Ok(RegistrySignIn {
             signed_in: signed_in.is_some(),
             account,
-            can_sign_out: initialized.pointer("/agentCapabilities/auth/logout").is_some(),
+            can_sign_out: initialized
+                .pointer("/agentCapabilities/auth/logout")
+                .is_some(),
             methods: auth_methods(&initialized),
         })
     }
@@ -2873,13 +2926,26 @@ impl AcpHarness {
     pub async fn sign_out_registry(&self) -> Result<(), HarnessError> {
         let (mut child, client, mut incoming, initialized) = self.start_registry().await?;
         let display_name = self.spec.display_name;
-        let outcome = if initialized.pointer("/agentCapabilities/auth/logout").is_none() {
-            Err(HarnessError::Protocol(format!("{display_name} doesn't offer signing out")))
+        let outcome = if initialized
+            .pointer("/agentCapabilities/auth/logout")
+            .is_none()
+        {
+            Err(HarnessError::Protocol(format!(
+                "{display_name} doesn't offer signing out"
+            )))
         } else {
-            let logout = request_draining(&client, &mut incoming, AccessMode::FullAccess, "logout", json!({}));
+            let logout = request_draining(
+                &client,
+                &mut incoming,
+                AccessMode::FullAccess,
+                "logout",
+                json!({}),
+            );
             match tokio::time::timeout(SIGN_OUT_TIMEOUT, logout).await {
                 Ok(outcome) => outcome.map(|_| ()),
-                Err(_) => Err(HarnessError::Protocol(format!("{display_name} didn't finish signing out"))),
+                Err(_) => Err(HarnessError::Protocol(format!(
+                    "{display_name} didn't finish signing out"
+                ))),
             }
         };
         client.close_stdin_for_teardown();
@@ -2914,7 +2980,9 @@ impl AcpHarness {
         let mut params = initialize_params(self.spec.id);
         params["clientCapabilities"]["auth"] = json!({ "terminal": true });
         params["clientCapabilities"]["_meta"]["terminal-auth"] = json!(true);
-        match tokio::time::timeout(self.handshake_timeout, client.request("initialize", params)).await {
+        match tokio::time::timeout(self.handshake_timeout, client.request("initialize", params))
+            .await
+        {
             Ok(Ok(initialized)) => Ok((child, client, incoming, initialized)),
             Ok(Err(error)) => {
                 client.close_stdin_for_teardown();
@@ -2924,7 +2992,9 @@ impl AcpHarness {
             Err(_) => {
                 client.close_stdin_for_teardown();
                 shutdown_child(&mut child, self.kill_grace).await;
-                Err(HarnessError::Protocol(format!("{display_name} didn't start")))
+                Err(HarnessError::Protocol(format!(
+                    "{display_name} didn't start"
+                )))
             }
         }
     }
@@ -2938,7 +3008,12 @@ impl AcpHarness {
         on_progress: &std::sync::Arc<dyn Fn(SignInProgress) + Send + Sync>,
     ) -> Result<(), HarnessError> {
         let display_name = self.spec.display_name;
-        let AuthMethod::Terminal { command: own, args: extra, env: extra_env } = method else {
+        let AuthMethod::Terminal {
+            command: own,
+            args: extra,
+            env: extra_env,
+        } = method
+        else {
             return Err(HarnessError::Protocol("not a terminal sign-in".into()));
         };
         let (mut cmd, line): (Command, Vec<String>) = match own {
@@ -2965,7 +3040,9 @@ impl AcpHarness {
                     }
                 }
                 cmd = replaced;
-                let line = std::iter::once(resolved.display().to_string()).chain(extra.iter().cloned()).collect();
+                let line = std::iter::once(resolved.display().to_string())
+                    .chain(extra.iter().cloned())
+                    .collect();
                 (cmd, line)
             }
             None => {
@@ -3008,7 +3085,11 @@ impl AcpHarness {
         if status.success() {
             return Ok(());
         }
-        let line = line.iter().map(|a| shell_quote(a)).collect::<Vec<_>>().join(" ");
+        let line = line
+            .iter()
+            .map(|a| shell_quote(a))
+            .collect::<Vec<_>>()
+            .join(" ");
         Err(HarnessError::Protocol(format!("{NEEDS_TERMINAL}{line}")))
     }
 
@@ -3944,7 +4025,14 @@ impl Harness for AcpHarness {
 
     fn model_context(&self) -> Result<Option<crate::ModelContext>, HarnessError> {
         let binary = match self.resolve_launch()? {
-            Launch::Program(_, _) if let Some(path) = self.executable_path().filter(|_| self.spec.id.registry().is_some()) => path,
+            // (A registry agent's own entry, not the Node.js that runs it.)
+            Launch::Program(_, _)
+                if let Some(path) = self
+                    .executable_path()
+                    .filter(|_| self.spec.id.registry().is_some()) =>
+            {
+                path
+            }
             Launch::Program(path, _) => path,
             Launch::Managed { pin, bin_name, .. } => {
                 crate::adapter_install::installed_entry(&pin, bin_name)
@@ -5569,7 +5657,9 @@ fn effort_groups<'a>(
     groups
 }
 
-fn group_effort_variants(models: Vec<Model>) -> Vec<Model> {
+/// fold effort variants into one row whose ladder lists the levels offered;
+/// models without a level in their name pass through.
+pub(crate) fn group_effort_variants(models: Vec<Model>) -> Vec<Model> {
     let groups = effort_groups(models.iter().map(|m| (m.id.as_str(), m.label.as_str())));
     groups
         .iter()
@@ -5589,6 +5679,44 @@ fn group_effort_variants(models: Vec<Model>) -> Vec<Model> {
             })
         })
         .collect()
+}
+
+pub(crate) fn grouped_effort_variant(
+    models: &[Model],
+    requested: &str,
+    reasoning: Option<ReasoningLevel>,
+) -> Option<String> {
+    let groups = effort_groups(
+        models
+            .iter()
+            .map(|model| (model.id.as_str(), model.label.as_str())),
+    );
+    let group = groups.iter().find(|group| {
+        !group.variants.is_empty()
+            && (group.id == requested || group.variants.iter().any(|(_, id)| *id == requested))
+    })?;
+    reasoning
+        .and_then(|level| {
+            group
+                .variants
+                .iter()
+                .find(|(offered, _)| *offered == level)
+                .map(|(_, id)| (*id).to_owned())
+        })
+        .or_else(|| {
+            group
+                .variants
+                .iter()
+                .find(|(_, id)| *id == requested)
+                .map(|(_, id)| (*id).to_owned())
+        })
+        .or_else(|| {
+            group
+                .variants
+                .iter()
+                .max_by_key(|(level, _)| *level)
+                .map(|(_, id)| (*id).to_owned())
+        })
 }
 
 fn resolve_effort_model(
@@ -5695,7 +5823,9 @@ fn answer_elicitation(client: &RpcClient, id: &Value, params: &Value, on_page: &
         .get("url")
         .and_then(Value::as_str)
         .map(str::trim)
-        .filter(|u| u.starts_with("https://") && u.len() <= 4096 && !u.chars().any(char::is_whitespace));
+        .filter(|u| {
+            u.starts_with("https://") && u.len() <= 4096 && !u.chars().any(char::is_whitespace)
+        });
     let known = params
         .get("elicitationId")
         .and_then(Value::as_str)
@@ -5724,7 +5854,9 @@ async fn request_draining_with(
         .map(str::to_owned);
     let mut metadata = VecDeque::new();
     let mut handle_incoming = |inc| match inc {
-        Incoming::Request { id, method, params } if method == "elicitation/create" && on_page.is_some() => {
+        Incoming::Request { id, method, params }
+            if method == "elicitation/create" && on_page.is_some() =>
+        {
             if let Some(on_page) = on_page {
                 answer_elicitation(client, &id, &params, on_page);
             }

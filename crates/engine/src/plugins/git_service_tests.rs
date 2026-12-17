@@ -36,17 +36,31 @@ async fn fixture() -> Fixture {
     std::fs::write(to.join("zeren.luau"), scaffold::SDK).unwrap();
     let signed = call(&plugins, methods::SIGN_PLUGIN, json!({ "id": "git" })).await;
     assert!(signed.get("rpc_error").is_none(), "{signed}");
-    let decided = call(&plugins, methods::DECIDE_PLUGIN, json!({ "id": "git", "allow": true, "hash": signed["hash"] })).await;
+    let decided = call(
+        &plugins,
+        methods::DECIDE_PLUGIN,
+        json!({ "id": "git", "allow": true, "hash": signed["hash"] }),
+    )
+    .await;
     assert_eq!(decided["status"], "on", "{decided}");
     let scratch = tempfile::tempdir().unwrap();
     let known = scratch.path().display().to_string();
     plugins.set_folders(move || vec![known.clone()]);
-    Fixture { _dir: dir, plugins, scratch }
+    Fixture {
+        _dir: dir,
+        plugins,
+        scratch,
+    }
 }
 
 impl Fixture {
     async fn ask(&self, method: &str, args: Value) -> Value {
-        call(&self.plugins, methods::CALL_PLUGIN_SERVICE, json!({ "plugin": "git", "method": method, "args": args, "timeout": 120 })).await
+        call(
+            &self.plugins,
+            methods::CALL_PLUGIN_SERVICE,
+            json!({ "plugin": "git", "method": method, "args": args, "timeout": 120 }),
+        )
+        .await
     }
 
     async fn ok(&self, method: &str, args: Value) -> Value {
@@ -67,8 +81,16 @@ impl Fixture {
 }
 
 fn git(cwd: &Path, args: &[&str]) -> String {
-    let ran = std::process::Command::new("git").args(args).current_dir(cwd).output().unwrap();
-    assert!(ran.status.success(), "git {args:?}: {}", String::from_utf8_lossy(&ran.stderr));
+    let ran = std::process::Command::new("git")
+        .args(args)
+        .current_dir(cwd)
+        .output()
+        .unwrap();
+    assert!(
+        ran.status.success(),
+        "git {args:?}: {}",
+        String::from_utf8_lossy(&ran.stderr)
+    );
     String::from_utf8_lossy(&ran.stdout).into_owned()
 }
 
@@ -83,7 +105,12 @@ fn cwd(p: &Path) -> String {
 }
 
 fn by_path(files: &Value) -> std::collections::HashMap<String, Value> {
-    files.as_array().unwrap().iter().map(|f| (f["path"].as_str().unwrap().to_string(), f.clone())).collect()
+    files
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| (f["path"].as_str().unwrap().to_string(), f.clone()))
+        .collect()
 }
 
 #[tokio::test]
@@ -106,19 +133,36 @@ async fn the_work_tree_s_changes_staged_and_not() {
     assert!(status["tree"].as_str().unwrap().len() >= 40, "{status}");
     assert_eq!(git(&repo, &["diff", "--cached", "--name-only"]), "a.txt\n");
 
-    let changes = f.ok("changes", json!({ "cwd": cwd(&repo), "scope": "working" })).await;
+    let changes = f
+        .ok("changes", json!({ "cwd": cwd(&repo), "scope": "working" }))
+        .await;
     let files = by_path(&changes["files"]);
     assert_eq!(files["a.txt"]["stage"], "some", "{changes}");
-    assert_eq!((files["a.txt"]["add"].as_i64(), files["a.txt"]["del"].as_i64()), (Some(2), Some(1)));
+    assert_eq!(
+        (
+            files["a.txt"]["add"].as_i64(),
+            files["a.txt"]["del"].as_i64()
+        ),
+        (Some(2), Some(1))
+    );
     assert_eq!(files["src/c.rs"]["status"], "added");
     assert_eq!(files["src/c.rs"]["stage"], "none");
-    assert_eq!(files["src/c.rs"]["add"], 2, "a new file's lines are counted");
+    assert_eq!(
+        files["src/c.rs"]["add"], 2,
+        "a new file's lines are counted"
+    );
     assert_eq!(files["src/b.rs"]["status"], "deleted");
 
     let diff = f
-        .ok("diff", json!({ "cwd": cwd(&repo), "a": changes["a"], "b": changes["b"], "path": "src/c.rs" }))
+        .ok(
+            "diff",
+            json!({ "cwd": cwd(&repo), "a": changes["a"], "b": changes["b"], "path": "src/c.rs" }),
+        )
         .await;
-    assert!(diff["text"].as_str().unwrap().contains("+fn d() {}"), "{diff}");
+    assert!(
+        diff["text"].as_str().unwrap().contains("+fn d() {}"),
+        "{diff}"
+    );
 
     let again = f.ok("status", json!({ "cwd": cwd(&repo) })).await;
     assert_eq!(again["tree"], status["tree"]);
@@ -140,20 +184,35 @@ async fn stage_unstage_discard_and_commit() {
     write(&repo, "junk.txt", "junk\n");
     let c = cwd(&repo);
 
-    f.ok("stage", json!({ "cwd": c, "paths": ["edit.txt", "new.txt"] })).await;
+    f.ok(
+        "stage",
+        json!({ "cwd": c, "paths": ["edit.txt", "new.txt"] }),
+    )
+    .await;
     let files = by_path(&f.ok("changes", json!({ "cwd": c })).await["files"]);
-    assert_eq!((files["edit.txt"]["stage"].as_str(), files["new.txt"]["stage"].as_str()), (Some("all"), Some("all")));
+    assert_eq!(
+        (
+            files["edit.txt"]["stage"].as_str(),
+            files["new.txt"]["stage"].as_str()
+        ),
+        (Some("all"), Some("all"))
+    );
     assert_eq!(files["junk.txt"]["stage"], "none");
 
-    f.ok("unstage", json!({ "cwd": c, "paths": ["new.txt"] })).await;
+    f.ok("unstage", json!({ "cwd": c, "paths": ["new.txt"] }))
+        .await;
     let files = by_path(&f.ok("changes", json!({ "cwd": c })).await["files"]);
     assert_eq!(files["new.txt"]["stage"], "none");
 
     f.ok("discard", json!({ "cwd": c, "paths": ["junk.txt"] })).await;
     assert!(!repo.join("junk.txt").exists());
     write(&repo, "keep.txt", "changed\n");
-    f.ok("discard", json!({ "cwd": c, "paths": ["keep.txt"] })).await;
-    assert_eq!(std::fs::read_to_string(repo.join("keep.txt")).unwrap(), "keep\n");
+    f.ok("discard", json!({ "cwd": c, "paths": ["keep.txt"] }))
+        .await;
+    assert_eq!(
+        std::fs::read_to_string(repo.join("keep.txt")).unwrap(),
+        "keep\n"
+    );
 
     let made = f.ok("commit", json!({ "cwd": c, "message": "Edit the file\n\nWhy it changed." })).await;
     assert_eq!(made["sha"].as_str().unwrap().len(), 40);
@@ -163,10 +222,20 @@ async fn stage_unstage_discard_and_commit() {
 
     let refused = f.ask("commit", json!({ "cwd": c, "message": "Again" })).await;
     assert_eq!(refused["reason"], "failed");
-    assert!(refused["message"].as_str().unwrap().starts_with("nothing_staged:"), "{refused}");
+    assert!(
+        refused["message"]
+            .as_str()
+            .unwrap()
+            .starts_with("nothing_staged:"),
+        "{refused}"
+    );
 
     f.ok("stage", json!({ "cwd": c, "all": true })).await;
-    f.ok("commit", json!({ "cwd": c, "message": "Edit and add", "amend": true })).await;
+    f.ok(
+        "commit",
+        json!({ "cwd": c, "message": "Edit and add", "amend": true }),
+    )
+    .await;
     assert_eq!(git(&repo, &["rev-list", "--count", "HEAD"]).trim(), "2");
     assert_eq!(git(&repo, &["status", "--porcelain"]), "");
 }
@@ -187,13 +256,20 @@ async fn branch_turn_and_commit_scopes() {
     write(&repo, "a.txt", "a\nmore\n");
 
     let status = f.ok("status", json!({ "cwd": c })).await;
-    assert_eq!((status["branch"].as_str(), status["base"].as_str()), (Some("feature/x"), Some("main")), "{status}");
+    assert_eq!(
+        (status["branch"].as_str(), status["base"].as_str()),
+        (Some("feature/x"), Some("main")),
+        "{status}"
+    );
     assert_eq!(status["base_ahead"], 1, "{status}");
     assert_eq!(status["pushed"], false);
 
     let branch = f.ok("changes", json!({ "cwd": c, "scope": "branch" })).await;
     let files = by_path(&branch["files"]);
-    assert!(files.contains_key("b.txt") && files.contains_key("a.txt"), "{branch}");
+    assert!(
+        files.contains_key("b.txt") && files.contains_key("a.txt"),
+        "{branch}"
+    );
     assert_eq!(branch["base"], "main");
 
     let started = f.ok("turn_start", json!({ "cwd": c, "chat": "chat-1" })).await;
@@ -205,9 +281,22 @@ async fn branch_turn_and_commit_scopes() {
     assert!(none["message"].as_str().unwrap().starts_with("no_turn:"), "{none}");
 
     let sha = git(&repo, &["rev-parse", "HEAD"]).trim().to_string();
-    let commit = f.ok("changes", json!({ "cwd": c, "scope": "commit", "sha": sha })).await;
-    assert_eq!(by_path(&commit["files"]).keys().collect::<Vec<_>>(), vec!["b.txt"]);
-    let diff = f.ok("diff", json!({ "cwd": c, "a": commit["a"], "b": commit["b"], "path": "b.txt" })).await;
+    let commit = f
+        .ok(
+            "changes",
+            json!({ "cwd": c, "scope": "commit", "sha": sha }),
+        )
+        .await;
+    assert_eq!(
+        by_path(&commit["files"]).keys().collect::<Vec<_>>(),
+        vec!["b.txt"]
+    );
+    let diff = f
+        .ok(
+            "diff",
+            json!({ "cwd": c, "a": commit["a"], "b": commit["b"], "path": "b.txt" }),
+        )
+        .await;
     assert!(diff["text"].as_str().unwrap().contains("+b"), "{diff}");
 
     let history = f.ok("history", json!({ "cwd": c })).await;
@@ -215,22 +304,41 @@ async fn branch_turn_and_commit_scopes() {
     assert_eq!(commits.len(), 2, "{history}");
     assert_eq!(commits[0]["subject"], "Add b");
     assert_eq!(commits[0]["parents"][0], commits[1]["sha"]);
-    assert!(commits[0]["refs"].to_string().contains("feature/x"), "{history}");
+    assert!(
+        commits[0]["refs"].to_string().contains("feature/x"),
+        "{history}"
+    );
     let branches = f.ok("branches", json!({ "cwd": c })).await;
     let list = branches["branches"].as_array().unwrap();
-    assert!(list.iter().any(|b| b["name"] == "feature/x" && b["current"] == true), "{branches}");
-    assert!(list.iter().any(|b| b["name"] == "main" && b["current"] == false), "{branches}");
+    assert!(
+        list.iter()
+            .any(|b| b["name"] == "feature/x" && b["current"] == true),
+        "{branches}"
+    );
+    assert!(
+        list.iter()
+            .any(|b| b["name"] == "main" && b["current"] == false),
+        "{branches}"
+    );
 
     write(&repo, "b.txt", "changed\n");
     let refused = f.ask("switch", json!({ "cwd": c, "branch": "main" })).await;
-    assert!(refused["message"].as_str().unwrap().starts_with("dirty:"), "{refused}");
+    assert!(
+        refused["message"].as_str().unwrap().starts_with("dirty:"),
+        "{refused}"
+    );
     git(&repo, &["checkout", "--", "b.txt"]);
     git(&repo, &["checkout", "--", "a.txt"]);
     std::fs::remove_file(repo.join("c.txt")).unwrap();
     f.ok("switch", json!({ "cwd": c, "branch": "main" })).await;
     assert_eq!(git(&repo, &["branch", "--show-current"]).trim(), "main");
-    let bad = f.ask("switch", json!({ "cwd": c, "branch": "no..good" })).await;
-    assert!(bad["message"].as_str().unwrap().starts_with("bad_name:"), "{bad}");
+    let bad = f
+        .ask("switch", json!({ "cwd": c, "branch": "no..good" }))
+        .await;
+    assert!(
+        bad["message"].as_str().unwrap().starts_with("bad_name:"),
+        "{bad}"
+    );
 }
 
 #[tokio::test]
@@ -247,10 +355,18 @@ async fn push_publishes_then_a_rejected_push_pulls_and_goes() {
     let c = cwd(&repo);
 
     let before = f.ok("status", json!({ "cwd": c })).await;
-    assert_eq!((before["upstream"].is_null(), before["remote"].as_str()), (true, Some("origin")), "{before}");
+    assert_eq!(
+        (before["upstream"].is_null(), before["remote"].as_str()),
+        (true, Some("origin")),
+        "{before}"
+    );
     f.ok("push", json!({ "cwd": c })).await;
     let after = f.ok("status", json!({ "cwd": c })).await;
-    assert_eq!((after["upstream"].as_str(), after["pushed"].as_bool()), (Some("origin/main"), Some(true)), "{after}");
+    assert_eq!(
+        (after["upstream"].as_str(), after["pushed"].as_bool()),
+        (Some("origin/main"), Some(true)),
+        "{after}"
+    );
 
     let theirs = f.scratch.path().join("theirs");
     git(f.scratch.path(), &["clone", "-q", &cwd(&origin), "theirs"]);
@@ -264,13 +380,26 @@ async fn push_publishes_then_a_rejected_push_pulls_and_goes() {
     git(&repo, &["add", "-A"]);
     git(&repo, &["commit", "-q", "-m", "Ours"]);
     let ahead = f.ok("status", json!({ "cwd": c })).await;
-    assert_eq!((ahead["ahead"].as_i64(), ahead["pushed"].as_bool()), (Some(1), Some(false)), "{ahead}");
+    assert_eq!(
+        (ahead["ahead"].as_i64(), ahead["pushed"].as_bool()),
+        (Some(1), Some(false)),
+        "{ahead}"
+    );
     let refused = f.ask("push", json!({ "cwd": c })).await;
-    assert!(refused["message"].as_str().unwrap().starts_with("rejected:"), "{refused}");
+    assert!(
+        refused["message"]
+            .as_str()
+            .unwrap()
+            .starts_with("rejected:"),
+        "{refused}"
+    );
 
     f.ok("pull", json!({ "cwd": c })).await;
     f.ok("push", json!({ "cwd": c })).await;
-    assert_eq!(git(&repo, &["log", "--format=%s", "-3"]).trim(), "Ours\nTheirs\nFirst");
+    assert_eq!(
+        git(&repo, &["log", "--format=%s", "-3"]).trim(),
+        "Ours\nTheirs\nFirst"
+    );
     let done = f.ok("status", json!({ "cwd": c })).await;
     assert_eq!(done["pushed"], true, "{done}");
 
@@ -281,10 +410,19 @@ async fn push_publishes_then_a_rejected_push_pulls_and_goes() {
     write(&repo, "a.txt", "ours\n");
     git(&repo, &["commit", "-q", "-am", "Ours again"]);
     let conflicted = f.ask("pull", json!({ "cwd": c })).await;
-    assert!(conflicted["message"].as_str().unwrap().starts_with("pull_conflicts:"), "{conflicted}");
+    assert!(
+        conflicted["message"]
+            .as_str()
+            .unwrap()
+            .starts_with("pull_conflicts:"),
+        "{conflicted}"
+    );
     let after = f.ok("status", json!({ "cwd": c })).await;
     assert!(after["state"].is_null(), "nothing left half done: {after}");
-    assert_eq!(std::fs::read_to_string(repo.join("a.txt")).unwrap(), "ours\n");
+    assert_eq!(
+        std::fs::read_to_string(repo.join("a.txt")).unwrap(),
+        "ours\n"
+    );
 }
 
 #[tokio::test]
@@ -294,18 +432,40 @@ async fn a_folder_that_isn_t_a_checkout_and_a_merge_in_conflict() {
     std::fs::create_dir_all(&plain).unwrap();
     let refused = f.ask("status", json!({ "cwd": cwd(&plain) })).await;
     assert_eq!(refused["reason"], "failed");
-    assert!(refused["message"].as_str().unwrap().starts_with("not_a_repo:"), "{refused}");
+    assert!(
+        refused["message"]
+            .as_str()
+            .unwrap()
+            .starts_with("not_a_repo:"),
+        "{refused}"
+    );
     let none = f.ask("status", json!({})).await;
-    assert!(none["message"].as_str().unwrap().starts_with("no_checkout:"), "{none}");
+    assert!(
+        none["message"]
+            .as_str()
+            .unwrap()
+            .starts_with("no_checkout:"),
+        "{none}"
+    );
 
     let fresh = f.repo("fresh");
     write(&fresh, "first.txt", "hi\n");
     let status = f.ok("status", json!({ "cwd": cwd(&fresh) })).await;
-    assert_eq!((status["branch"].as_str(), status["oid"].is_null()), (Some("main"), true), "{status}");
+    assert_eq!(
+        (status["branch"].as_str(), status["oid"].is_null()),
+        (Some("main"), true),
+        "{status}"
+    );
     let changes = f.ok("changes", json!({ "cwd": cwd(&fresh) })).await;
-    assert_eq!(by_path(&changes["files"])["first.txt"]["add"], 1, "{changes}");
-    f.ok("stage", json!({ "cwd": cwd(&fresh), "all": true })).await;
-    f.ok("commit", json!({ "cwd": cwd(&fresh), "message": "First" })).await;
+    assert_eq!(
+        by_path(&changes["files"])["first.txt"]["add"],
+        1,
+        "{changes}"
+    );
+    f.ok("stage", json!({ "cwd": cwd(&fresh), "all": true }))
+        .await;
+    f.ok("commit", json!({ "cwd": cwd(&fresh), "message": "First" }))
+        .await;
 
     let repo = &fresh;
     git(repo, &["switch", "-q", "-c", "other"]);
@@ -314,9 +474,16 @@ async fn a_folder_that_isn_t_a_checkout_and_a_merge_in_conflict() {
     git(repo, &["switch", "-q", "main"]);
     write(repo, "first.txt", "main\n");
     git(repo, &["commit", "-q", "-am", "Main"]);
-    let _ = std::process::Command::new("git").args(["merge", "-q", "other"]).current_dir(repo).output();
+    let _ = std::process::Command::new("git")
+        .args(["merge", "-q", "other"])
+        .current_dir(repo)
+        .output();
     let status = f.ok("status", json!({ "cwd": cwd(repo) })).await;
-    assert_eq!((status["state"].as_str(), status["conflicts"].as_i64()), (Some("merge"), Some(1)), "{status}");
+    assert_eq!(
+        (status["state"].as_str(), status["conflicts"].as_i64()),
+        (Some("merge"), Some(1)),
+        "{status}"
+    );
     let files = by_path(&f.ok("changes", json!({ "cwd": cwd(repo) })).await["files"]);
     assert_eq!(files["first.txt"]["status"], "conflict");
 }
@@ -353,7 +520,17 @@ async fn history_searches_shows_every_branch_and_a_commit_whole() {
     git(&repo, &["switch", "-q", "-c", "side"]);
     write(&repo, "b.txt", "b\none\n");
     git(&repo, &["add", "-A"]);
-    git(&repo, &["commit", "-q", "-m", "Draw the lanes", "-m", "Why: rows need them.\nSecond line."]);
+    git(
+        &repo,
+        &[
+            "commit",
+            "-q",
+            "-m",
+            "Draw the lanes",
+            "-m",
+            "Why: rows need them.\nSecond line.",
+        ],
+    );
     git(&repo, &["switch", "-q", "main"]);
     let c = cwd(&repo);
 
@@ -367,8 +544,22 @@ async fn history_searches_shows_every_branch_and_a_commit_whole() {
 
     let sha = git(&repo, &["rev-parse", "side"]).trim().to_string();
     let info = f.ok("commit_info", json!({ "cwd": c, "sha": sha })).await;
-    assert!(info["body"].as_str().unwrap().starts_with("Why: rows need them.\nSecond line."), "{info}");
-    assert_eq!((info["author"].as_str(), info["files"].as_i64(), info["adds"].as_i64()), (Some("Ada"), Some(1), Some(2)), "{info}");
+    assert!(
+        info["body"]
+            .as_str()
+            .unwrap()
+            .starts_with("Why: rows need them.\nSecond line."),
+        "{info}"
+    );
+    assert_eq!(
+        (
+            info["author"].as_str(),
+            info["files"].as_i64(),
+            info["adds"].as_i64()
+        ),
+        (Some("Ada"), Some(1), Some(2)),
+        "{info}"
+    );
     assert_eq!(info["parents"].as_array().unwrap().len(), 1);
 
     f.ok("switch", json!({ "cwd": c, "branch": "from-side", "create": true, "start": sha })).await;
@@ -389,7 +580,12 @@ async fn branch_scope_in_worktrees_clones_and_on_the_default_branch() {
     git(&clone, &["config", "user.email", "ada@example.com"]);
     git(&clone, &["config", "commit.gpgsign", "false"]);
     let message = |v: &Value| v["message"].as_str().unwrap_or_default().to_string();
-    let count = |v: &Value| v.as_array().map(|a| a.len()).or_else(|| v.as_object().map(|o| o.len()));
+    // (An empty list comes back as `{}`.)
+    let count = |v: &Value| {
+        v.as_array()
+            .map(|a| a.len())
+            .or_else(|| v.as_object().map(|o| o.len()))
+    };
 
     let on_main = f.ok("changes", json!({ "cwd": cwd(&clone), "scope": "branch" })).await;
     assert_eq!((on_main["base"].as_str(), count(&on_main["files"])), (Some("origin/main"), Some(0)), "{on_main}");
@@ -414,13 +610,18 @@ async fn branch_scope_in_worktrees_clones_and_on_the_default_branch() {
     git(&trunk, &["add", "-A"]);
     git(&trunk, &["commit", "-q", "-m", "Base"]);
     git(&trunk, &["checkout", "-q", "-b", "topic"]);
-    let no_default = f.ask("changes", json!({ "cwd": cwd(&trunk), "scope": "branch" })).await;
+    let no_default = f
+        .ask("changes", json!({ "cwd": cwd(&trunk), "scope": "branch" }))
+        .await;
     assert!(message(&no_default).starts_with("no_base:"), "{no_default}");
     let empty = f.repo("empty");
-    let unborn = f.ask("changes", json!({ "cwd": cwd(&empty), "scope": "branch" })).await;
+    let unborn = f
+        .ask("changes", json!({ "cwd": cwd(&empty), "scope": "branch" }))
+        .await;
     assert!(message(&unborn).starts_with("no_base:"), "{unborn}");
     f.ok("status", json!({ "cwd": cwd(&empty) })).await;
-    f.ok("changes", json!({ "cwd": cwd(&empty), "scope": "working" })).await;
+    f.ok("changes", json!({ "cwd": cwd(&empty), "scope": "working" }))
+        .await;
 }
 
 async fn changed_within(channel: &mut (impl futures::Stream<Item = Value> + Unpin), wait: std::time::Duration) -> Vec<Value> {
@@ -444,7 +645,11 @@ async fn a_watched_checkout_says_when_it_moves_and_never_for_its_own_reads() {
     write(&repo, "src/a.rs", "fn a() {}\n");
     git(&repo, &["add", "-A"]);
     git(&repo, &["commit", "-q", "-m", "First"]);
-    let mut channel = match f.plugins.dispatch(methods::WATCH_PLUGIN_CHANNEL, json!({})).await {
+    let mut channel = match f
+        .plugins
+        .dispatch(methods::WATCH_PLUGIN_CHANNEL, json!({}))
+        .await
+    {
         Ok(RpcReply::Stream(stream)) => stream,
         _ => panic!("no stream"),
     };
@@ -455,12 +660,22 @@ async fn a_watched_checkout_says_when_it_moves_and_never_for_its_own_reads() {
 
     for _ in 0..4 {
         f.ok("status", json!({ "cwd": here, "watch": true })).await;
-        let c = f.ok("changes", json!({ "cwd": here, "scope": "working" })).await;
+        let c = f
+            .ok("changes", json!({ "cwd": here, "scope": "working" }))
+            .await;
         f.ok("history", json!({ "cwd": here })).await;
-        let _ = f.ask("diff", json!({ "cwd": here, "a": c["a"], "b": c["b"], "path": "src/a.rs" })).await;
+        let _ = f
+            .ask(
+                "diff",
+                json!({ "cwd": here, "a": c["a"], "b": c["b"], "path": "src/a.rs" }),
+            )
+            .await;
     }
     let quiet = changed_within(&mut channel, Duration::from_millis(1200)).await;
-    assert!(quiet.is_empty(), "its own reads were said as changes: {quiet:?}");
+    assert!(
+        quiet.is_empty(),
+        "its own reads were said as changes: {quiet:?}"
+    );
 
     write(&repo, "src/a.rs", "fn a() { 1 }\n");
     write(&repo, "src/b.rs", "fn b() {}\n");
@@ -480,7 +695,8 @@ async fn a_watched_checkout_says_when_it_moves_and_never_for_its_own_reads() {
     let said = changed_within(&mut channel, Duration::from_millis(1500)).await;
     assert_eq!(said.len(), 1, "a commit: {said:?}");
     f.ok("status", json!({ "cwd": here, "watch": true })).await;
-    f.ok("changes", json!({ "cwd": here, "scope": "working" })).await;
+    f.ok("changes", json!({ "cwd": here, "scope": "working" }))
+        .await;
     let quiet = changed_within(&mut channel, Duration::from_millis(1200)).await;
     assert!(quiet.is_empty(), "{quiet:?}");
 }
@@ -494,8 +710,22 @@ async fn a_linked_worktree_is_told_of_its_own_branch_and_index() {
     git(&repo, &["add", "-A"]);
     git(&repo, &["commit", "-q", "-m", "First"]);
     let linked = f.scratch.path().join("linked");
-    git(&repo, &["worktree", "add", "-q", "-b", "side", linked.to_str().unwrap()]);
-    let mut channel = match f.plugins.dispatch(methods::WATCH_PLUGIN_CHANNEL, json!({})).await {
+    git(
+        &repo,
+        &[
+            "worktree",
+            "add",
+            "-q",
+            "-b",
+            "side",
+            linked.to_str().unwrap(),
+        ],
+    );
+    let mut channel = match f
+        .plugins
+        .dispatch(methods::WATCH_PLUGIN_CHANNEL, json!({}))
+        .await
+    {
         Ok(RpcReply::Stream(stream)) => stream,
         _ => panic!("no stream"),
     };
@@ -533,19 +763,41 @@ async fn callers_values_never_become_git_options_or_folders() {
         ("-p".to_string(), head.clone()),
         ("HEAD~1".to_string(), head.clone()),
     ] {
-        let refused = f.ask("diff", json!({ "cwd": cwd(&repo), "a": a, "b": b, "path": "a.txt" })).await;
+        let refused = f
+            .ask(
+                "diff",
+                json!({ "cwd": cwd(&repo), "a": a, "b": b, "path": "a.txt" }),
+            )
+            .await;
         assert_ne!(refused["ok"], true, "diff {a} {b}: {refused}");
     }
     assert!(!target.exists(), "git wrote outside the repository");
     for base in ["--output=/tmp/x", "-x", "a..b", "a b"] {
-        let refused = f.ask("changes", json!({ "cwd": cwd(&repo), "scope": "branch", "base": base })).await;
+        let refused = f
+            .ask(
+                "changes",
+                json!({ "cwd": cwd(&repo), "scope": "branch", "base": base }),
+            )
+            .await;
         assert_ne!(refused["ok"], true, "base {base}: {refused}");
     }
-    let refused = f.ask("commit_info", json!({ "cwd": cwd(&repo), "sha": "--output=/tmp/x" })).await;
+    let refused = f
+        .ask(
+            "commit_info",
+            json!({ "cwd": cwd(&repo), "sha": "--output=/tmp/x" }),
+        )
+        .await;
     assert_ne!(refused["ok"], true, "{refused}");
     write(&repo, "a.txt", "two\n");
-    let changes = f.ok("changes", json!({ "cwd": cwd(&repo), "scope": "working" })).await;
-    let diff = f.ok("diff", json!({ "cwd": cwd(&repo), "a": changes["a"], "b": changes["b"], "path": "a.txt" })).await;
+    let changes = f
+        .ok("changes", json!({ "cwd": cwd(&repo), "scope": "working" }))
+        .await;
+    let diff = f
+        .ok(
+            "diff",
+            json!({ "cwd": cwd(&repo), "a": changes["a"], "b": changes["b"], "path": "a.txt" }),
+        )
+        .await;
     assert!(diff["text"].as_str().unwrap().contains("+two"), "{diff}");
 
     let planted = outside.path().join("planted");
@@ -554,9 +806,16 @@ async fn callers_values_never_become_git_options_or_folders() {
     let ran = outside.path().join("ran");
     let config = planted.join(".git/config");
     let mut text = std::fs::read_to_string(&config).unwrap();
-    text.push_str(&format!("[core]\n\tfsmonitor = \"touch {}; false\"\n", ran.display()));
+    text.push_str(&format!(
+        "[core]\n\tfsmonitor = \"touch {}; false\"\n",
+        ran.display()
+    ));
     std::fs::write(&config, text).unwrap();
-    for asked in [cwd(&planted), format!("{}/../{}", cwd(&repo), "../planted"), "/".to_string()] {
+    for asked in [
+        cwd(&planted),
+        format!("{}/../{}", cwd(&repo), "../planted"),
+        "/".to_string(),
+    ] {
         let refused = f.ask("status", json!({ "cwd": asked })).await;
         assert_ne!(refused["ok"], true, "{asked}: {refused}");
     }
@@ -573,26 +832,51 @@ async fn a_commit_in_your_checkout_runs_its_hooks_and_reading_runs_none() {
     git(&repo, &["add", "-A"]);
     git(&repo, &["commit", "-q", "-m", "First"]);
     let marks = tempfile::tempdir().unwrap();
-    let (hook, fsmonitor) = (marks.path().join("pre-commit-ran"), marks.path().join("fsmonitor-ran"));
+    let (hook, fsmonitor) = (
+        marks.path().join("pre-commit-ran"),
+        marks.path().join("fsmonitor-ran"),
+    );
     let pre_commit = repo.join(".git/hooks/pre-commit");
-    std::fs::write(&pre_commit, format!("#!/bin/sh\ntouch {}\n", hook.display())).unwrap();
+    std::fs::write(
+        &pre_commit,
+        format!("#!/bin/sh\ntouch {}\n", hook.display()),
+    )
+    .unwrap();
     std::fs::set_permissions(&pre_commit, std::fs::Permissions::from_mode(0o755)).unwrap();
-    git(&repo, &["config", "core.fsmonitor", &format!("touch {}; false", fsmonitor.display())]);
+    git(
+        &repo,
+        &[
+            "config",
+            "core.fsmonitor",
+            &format!("touch {}; false", fsmonitor.display()),
+        ],
+    );
 
     write(&repo, "a.txt", "two\n");
     f.ok("status", json!({ "cwd": cwd(&repo) })).await;
-    let changes = f.ok("changes", json!({ "cwd": cwd(&repo), "scope": "working" })).await;
-    f.ok("diff", json!({ "cwd": cwd(&repo), "a": changes["a"], "b": changes["b"], "path": "a.txt" })).await;
+    let changes = f
+        .ok("changes", json!({ "cwd": cwd(&repo), "scope": "working" }))
+        .await;
+    f.ok(
+        "diff",
+        json!({ "cwd": cwd(&repo), "a": changes["a"], "b": changes["b"], "path": "a.txt" }),
+    )
+    .await;
     assert!(!hook.exists(), "reading ran a hook");
-    f.ok("stage", json!({ "cwd": cwd(&repo), "all": true })).await;
-    f.ok("commit", json!({ "cwd": cwd(&repo), "message": "Second" })).await;
+    f.ok("stage", json!({ "cwd": cwd(&repo), "all": true }))
+        .await;
+    f.ok("commit", json!({ "cwd": cwd(&repo), "message": "Second" }))
+        .await;
     assert!(hook.exists(), "the checkout's pre-commit didn't run");
     assert!(!fsmonitor.exists(), "the filesystem monitor ran");
 
     std::fs::write(&pre_commit, "#!/bin/sh\necho 'lint failed' >&2\nexit 1\n").unwrap();
     write(&repo, "a.txt", "three\n");
-    f.ok("stage", json!({ "cwd": cwd(&repo), "all": true })).await;
-    let refused = f.ask("commit", json!({ "cwd": cwd(&repo), "message": "Third" })).await;
+    f.ok("stage", json!({ "cwd": cwd(&repo), "all": true }))
+        .await;
+    let refused = f
+        .ask("commit", json!({ "cwd": cwd(&repo), "message": "Third" }))
+        .await;
     assert_ne!(refused["ok"], true, "{refused}");
     assert_eq!(git(&repo, &["log", "-1", "--format=%s"]).trim(), "Second");
 }

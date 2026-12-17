@@ -119,7 +119,13 @@ impl KeyDirectory for EdgeDirectory {
         }
     }
 
-    async fn register(&self, key: &str, device_id: &str, proof: &str, step_up: Option<&str>) -> Result<(), RegisterError> {
+    async fn register(
+        &self,
+        key: &str,
+        device_id: &str,
+        proof: &str,
+        step_up: Option<&str>,
+    ) -> Result<(), RegisterError> {
         let token = self
             .token
             .token()
@@ -185,7 +191,10 @@ impl KeyDirectory for EdgeDirectory {
             .await
             .map_err(|e| e.to_string())?;
         if !response.status().is_success() {
-            return Err(format!("plugin-keys list: HTTP {}", response.status().as_u16()));
+            return Err(format!(
+                "plugin-keys list: HTTP {}",
+                response.status().as_u16()
+            ));
         }
         let reply: Reply = response.json().await.map_err(|e| e.to_string())?;
         Ok((reply.keys, reply.now))
@@ -232,7 +241,11 @@ impl CachedKey {
     }
 
     pub fn author(&self) -> Author {
-        let username = self.username.as_deref().map(str::trim).filter(|u| !u.is_empty());
+        let username = self
+            .username
+            .as_deref()
+            .map(str::trim)
+            .filter(|u| !u.is_empty());
         if self.revoked {
             Author::unknown(KEY_NOT_KNOWN)
         } else if self.verified == Some(false) || username.is_none() {
@@ -369,7 +382,10 @@ fn save_owed(data_dir: &Path, owed: &[OwedRevoke]) {
 pub fn owe_revoke(data_dir: &Path, key: &str, account: &str) {
     let mut owed = owed_revokes(data_dir);
     if !owed.iter().any(|o| o.key == key && o.account == account) {
-        owed.push(OwedRevoke { key: key.to_owned(), account: account.to_owned() });
+        owed.push(OwedRevoke {
+            key: key.to_owned(),
+            account: account.to_owned(),
+        });
         save_owed(data_dir, &owed);
     }
 }
@@ -392,7 +408,9 @@ pub async fn retire_key(data_dir: &Path, directory: Option<&dyn KeyDirectory>, a
         return;
     };
     let registration = Registration::load(data_dir);
-    let account = account.map(str::to_owned).or(registration.registered_for.clone());
+    let account = account
+        .map(str::to_owned)
+        .or(registration.registered_for.clone());
     if let Some(account) = &account
         && registration.registered_for.as_deref() == Some(account.as_str())
     {
@@ -657,7 +675,8 @@ pub async fn new_keys_elsewhere(
 ) -> Result<Vec<KeyRow>, String> {
     let since = watermark(data_dir, account);
     let (rows, now) = directory.keys_since(since.unwrap_or(0)).await?;
-    let since = since.unwrap_or_else(|| now.max(chrono::Utc::now().timestamp_millis()) - FIRST_LOOK_MS);
+    let since =
+        since.unwrap_or_else(|| now.max(chrono::Utc::now().timestamp_millis()) - FIRST_LOOK_MS);
     let fresh = rows
         .into_iter()
         .filter(|r| r.device_id != device_id && r.created_at > since && r.revoked_at.is_none())
@@ -687,7 +706,12 @@ pub(crate) mod tests {
 
     impl FakeDirectory {
         pub fn found(username: Option<&str>, mine: bool) -> Lookup {
-            Lookup::Found { username: username.map(str::to_owned), mine, revoked: false, verified: None }
+            Lookup::Found {
+                username: username.map(str::to_owned),
+                mine,
+                revoked: false,
+                verified: None,
+            }
         }
     }
 
@@ -713,7 +737,10 @@ pub(crate) mod tests {
             step_up: Option<&str>,
         ) -> Result<(), RegisterError> {
             self.registered.lock().unwrap().push(key.to_owned());
-            self.step_ups.lock().unwrap().push(step_up.map(str::to_owned));
+            self.step_ups
+                .lock()
+                .unwrap()
+                .push(step_up.map(str::to_owned));
             let mut answers = self.register_answers.lock().unwrap();
             if answers.is_empty() {
                 Ok(())
@@ -729,7 +756,14 @@ pub(crate) mod tests {
             Ok(())
         }
         async fn keys_since(&self, since: i64) -> Result<(Vec<KeyRow>, i64), String> {
-            let rows = self.rows.lock().unwrap().iter().filter(|r| r.created_at > since).cloned().collect();
+            let rows = self
+                .rows
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|r| r.created_at > since)
+                .cloned()
+                .collect();
             Ok((rows, self.now.load(std::sync::atomic::Ordering::SeqCst)))
         }
     }
@@ -783,9 +817,17 @@ pub(crate) mod tests {
         assert!(resolve_cached(&cache, "K", None, Some("u2"), now, false).is_err());
         let stale = resolve_cached(&cache, "K", None, Some("u1"), now + CACHE_TTL_SECS + 1, false);
         assert_eq!(stale, Err(Author::verified("ada")));
-        assert_eq!(for_granting(stale.clone(), false), Author::unknown(CHECKING));
+        assert_eq!(
+            for_granting(stale.clone(), false),
+            Author::unknown(CHECKING)
+        );
         assert_eq!(for_granting(stale, true), Author::unknown(COULD_NOT_CHECK));
-        let revoked = Lookup::Found { username: Some("x".into()), mine: false, revoked: true, verified: None };
+        let revoked = Lookup::Found {
+            username: Some("x".into()),
+            mine: false,
+            revoked: true,
+            verified: None,
+        };
         assert_eq!(
             CachedKey::from_lookup(&revoked, "u1", now).author(),
             Author::unknown(KEY_NOT_KNOWN)
@@ -801,7 +843,10 @@ pub(crate) mod tests {
         let mine = FakeDirectory::found(Some("me"), true);
         assert_eq!(
             CachedKey::from_lookup(&mine, "u1", 0).author(),
-            Author::Verified { username: Some("me".into()), mine: true }
+            Author::Verified {
+                username: Some("me".into()),
+                mine: true
+            }
         );
     }
 
@@ -811,12 +856,29 @@ pub(crate) mod tests {
             FakeDirectory::found(None, false),
             FakeDirectory::found(Some(" "), false),
             FakeDirectory::found(None, true),
-            Lookup::Found { username: Some("ada".into()), mine: false, revoked: false, verified: Some(false) },
+            Lookup::Found {
+                username: Some("ada".into()),
+                mine: false,
+                revoked: false,
+                verified: Some(false),
+            },
         ] {
-            assert_eq!(CachedKey::from_lookup(&lookup, "u1", 0).author(), Author::unknown(NO_USERNAME), "{lookup:?}");
+            assert_eq!(
+                CachedKey::from_lookup(&lookup, "u1", 0).author(),
+                Author::unknown(NO_USERNAME),
+                "{lookup:?}"
+            );
         }
-        let edge_says = Lookup::Found { username: Some("ada".into()), mine: false, revoked: false, verified: Some(true) };
-        assert_eq!(CachedKey::from_lookup(&edge_says, "u1", 0).author(), Author::verified("ada"));
+        let edge_says = Lookup::Found {
+            username: Some("ada".into()),
+            mine: false,
+            revoked: false,
+            verified: Some(true),
+        };
+        assert_eq!(
+            CachedKey::from_lookup(&edge_says, "u1", 0).author(),
+            Author::verified("ada")
+        );
     }
 
     #[tokio::test]
@@ -886,7 +948,10 @@ pub(crate) mod tests {
         ensure_registered(dir.path(), &fake, "dev1", "u2", Some("t")).await.unwrap();
         assert_eq!(owed_revokes(dir.path()), vec![OwedRevoke { key: first.clone(), account: "u1".into() }]);
         settle_revokes(dir.path(), &fake, "u2").await;
-        assert!(fake.revoked.lock().unwrap().is_empty(), "only u1 can revoke it");
+        assert!(
+            fake.revoked.lock().unwrap().is_empty(),
+            "only u1 can revoke it"
+        );
         settle_revokes(dir.path(), &fake, "u1").await;
         assert_eq!(fake.revoked.lock().unwrap().clone(), vec![first]);
         assert!(owed_revokes(dir.path()).is_empty());
@@ -900,7 +965,13 @@ pub(crate) mod tests {
         fake.unreachable.store(true, std::sync::atomic::Ordering::SeqCst);
         retire_key(dir.path(), Some(&fake), Some("u2")).await;
         assert!(super::super::signing::load_key(dir.path()).is_none());
-        assert_eq!(owed_revokes(dir.path()), vec![OwedRevoke { key: third, account: "u2".into() }]);
+        assert_eq!(
+            owed_revokes(dir.path()),
+            vec![OwedRevoke {
+                key: third,
+                account: "u2".into()
+            }]
+        );
     }
 
     #[tokio::test]
@@ -908,16 +979,30 @@ pub(crate) mod tests {
         let dir = tempfile::tempdir().unwrap();
         let fake = FakeDirectory::default();
         let row = |key: &str, device: &str, at: i64| KeyRow {
-            key: key.into(), fingerprint: "abcd".into(), device_id: device.into(), created_at: at, revoked_at: None,
+            key: key.into(),
+            fingerprint: "abcd".into(),
+            device_id: device.into(),
+            created_at: at,
+            revoked_at: None,
         };
         fake.rows.lock().unwrap().push(row("OLD", "dev2", 10));
         fake.now.store(100, std::sync::atomic::Ordering::SeqCst);
         assert!(new_keys_elsewhere(dir.path(), &fake, "dev1", "u1").await.unwrap().is_empty());
         fake.rows.lock().unwrap().extend([row("NEW", "dev2", 150), row("MINE", "dev1", 160)]);
         fake.now.store(200, std::sync::atomic::Ordering::SeqCst);
-        let seen = new_keys_elsewhere(dir.path(), &fake, "dev1", "u1").await.unwrap();
-        assert_eq!(seen.iter().map(|r| r.key.as_str()).collect::<Vec<_>>(), vec!["NEW"]);
-        assert!(new_keys_elsewhere(dir.path(), &fake, "dev1", "u1").await.unwrap().is_empty());
+        let seen = new_keys_elsewhere(dir.path(), &fake, "dev1", "u1")
+            .await
+            .unwrap();
+        assert_eq!(
+            seen.iter().map(|r| r.key.as_str()).collect::<Vec<_>>(),
+            vec!["NEW"]
+        );
+        assert!(
+            new_keys_elsewhere(dir.path(), &fake, "dev1", "u1")
+                .await
+                .unwrap()
+                .is_empty()
+        );
     }
 
     #[tokio::test]

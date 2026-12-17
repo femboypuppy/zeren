@@ -236,7 +236,11 @@ fn set_active(dir: &Path, id: &str) -> Result<(), String> {
 }
 
 fn official(id: &str, folder: &Path, manifest: &Manifest) -> bool {
-    let Some(mark) = manifest.builtin_template.as_deref().filter(|m| !m.is_empty()) else {
+    let Some(mark) = manifest
+        .builtin_template
+        .as_deref()
+        .filter(|m| !m.is_empty())
+    else {
         return false;
     };
     let at_its_id = id == mark
@@ -435,8 +439,10 @@ pub fn use_template(dir: &Path, id: &str, by: Option<&Value>) -> Result<Value, S
         Some(by) => write_atomic(
             dir,
             ACTIVE_BY,
-            &serde_json::to_vec(&json!({ "id": id, "by": by, "at": chrono::Utc::now().timestamp() }))
-                .unwrap_or_default(),
+            &serde_json::to_vec(
+                &json!({ "id": id, "by": by, "at": chrono::Utc::now().timestamp() }),
+            )
+            .unwrap_or_default(),
         )?,
         None => {
             let _ = std::fs::remove_file(dir.join(ACTIVE_BY));
@@ -674,7 +680,14 @@ mod tests {
         base.insert("screens/shell/sidebar.luau".into(), "s0".into());
         std::fs::write(first.join(BASE), serde_json::to_vec(&base).unwrap()).unwrap();
 
-        let made = create(&d, "second", "Second", Some("first"), Path::new("docs/templates.md")).unwrap();
+        let made = create(
+            &d,
+            "second",
+            "Second",
+            Some("first"),
+            Path::new("docs/templates.md"),
+        )
+        .unwrap();
         let t = d.join("second");
         assert!(
             made["files"]
@@ -700,9 +713,15 @@ mod tests {
         assert!(!base.contains_key("screens/extra.luau"));
 
         assert!(
-            create(&d, "third", "Third", Some("nope"), Path::new("docs/templates.md"))
-                .unwrap_err()
-                .contains("no template nope")
+            create(
+                &d,
+                "third",
+                "Third",
+                Some("nope"),
+                Path::new("docs/templates.md")
+            )
+            .unwrap_err()
+            .contains("no template nope")
         );
         assert!(!d.join("third").exists());
     }
@@ -721,7 +740,10 @@ mod tests {
             ".hidden",
             &"x".repeat(41),
         ] {
-            assert!(create(&d, bad, "Bad", None, Path::new("docs/templates.md")).is_err(), "{bad:?}");
+            assert!(
+                create(&d, bad, "Bad", None, Path::new("docs/templates.md")).is_err(),
+                "{bad:?}"
+            );
         }
         assert!(create(&d, "zeren", "Zeren", None, Path::new("docs/templates.md")).is_err());
         assert!(valid_id("ab") && valid_id(&"x".repeat(40)) && valid_id("0-day"));
@@ -896,7 +918,9 @@ mod tests {
         let marked = |id: &str| {
             write(
                 &d.join(id).join(MANIFEST),
-                &format!(r#"{{"id":"{id}","name":"Zeren v2","author":"Zeren","builtin_template":"zeren-v2"}}"#),
+                &format!(
+                    r#"{{"id":"{id}","name":"Zeren v2","author":"Zeren","builtin_template":"zeren-v2"}}"#
+                ),
             );
             write(&d.join(id).join("screens/shell/page.luau"), "-- v2");
         };
@@ -904,16 +928,29 @@ mod tests {
         marked("zeren-v2-2");
         marked("my-v2");
         marked("posing");
-        write(&d.join("posing").join(".imported.json"), r#"{"key":"k","author":{"kind":"unknown"}}"#);
+        write(
+            &d.join("posing").join(".imported.json"),
+            r#"{"key":"k","author":{"kind":"unknown"}}"#,
+        );
         let list = list(&d).unwrap();
         let builtin = |id: &str| {
-            list["templates"].as_array().unwrap().iter().find(|t| t["id"] == id).unwrap()["builtin"].clone()
+            list["templates"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|t| t["id"] == id)
+                .unwrap()["builtin"]
+                .clone()
         };
         assert_eq!(builtin("zeren-v2"), true);
         assert_eq!(builtin("zeren-v2-2"), true);
         assert_eq!(builtin("my-v2"), false);
         assert_eq!(builtin("posing"), false);
-        assert!(delete(&d, "zeren-v2").unwrap_err().contains("Zeren v2 comes with Zeren and can't be deleted"));
+        assert!(
+            delete(&d, "zeren-v2")
+                .unwrap_err()
+                .contains("Zeren v2 comes with Zeren and can't be deleted")
+        );
         assert!(d.join("zeren-v2").is_dir());
         assert!(delete(&d, "my-v2").is_ok());
         assert!(delete(&d, "posing").is_ok());
@@ -989,10 +1026,26 @@ mod tests {
         assert!(std::fs::symlink_metadata(d.join("mine/screens/secret.luau")).is_err());
 
         let elsewhere = with_zeren("links-elsewhere");
-        create(&elsewhere, "real", "Real", None, Path::new("docs/templates.md")).unwrap();
+        create(
+            &elsewhere,
+            "real",
+            "Real",
+            None,
+            Path::new("docs/templates.md"),
+        )
+        .unwrap();
         symlink(elsewhere.join("real"), d.join("linked")).unwrap();
         assert!(use_template(&d, "linked", None).is_err());
-        assert!(create(&d, "copy", "Copy", Some("linked"), Path::new("docs/templates.md")).is_err());
+        assert!(
+            create(
+                &d,
+                "copy",
+                "Copy",
+                Some("linked"),
+                Path::new("docs/templates.md")
+            )
+            .is_err()
+        );
         assert!(delete(&d, "linked").is_err());
         assert!(elsewhere.join("real/app.luau").is_file());
         assert!(!ids(&list(&d).unwrap()).contains(&"linked".to_owned()));

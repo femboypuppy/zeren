@@ -1,3 +1,5 @@
+mod cooldown;
+
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 
@@ -349,6 +351,7 @@ struct Revival {
 }
 
 struct Inner {
+    usage: OnceLock<Arc<crate::usage::UsageStore>>,
     voice: crate::voice::VoiceManager,
     device_id: String,
     runtime_tasks: Mutex<HashMap<String, Vec<zeren_proto::BackgroundTask>>>,
@@ -376,6 +379,7 @@ struct Inner {
     activity_tx: OnceLock<watch::Sender<Vec<Session>>>,
     activity_task: Mutex<Option<tokio::task::JoinHandle<()>>>,
     last_requests: Mutex<HashMap<String, RunRequest>>,
+    cooldown_resumes: Mutex<HashMap<String, cooldown::PendingResume>>,
     harness_sessions: Mutex<HashMap<String, HarnessSessionRef>>,
     rejected_resumes: Mutex<HashMap<String, std::collections::HashSet<String>>>,
     fresh_start_notices: Mutex<std::collections::HashSet<String>>,
@@ -533,6 +537,27 @@ pub struct SessionsEngine {
 }
 
 impl SessionsEngine {
+    pub fn set_usage_store(&self, store: Arc<crate::usage::UsageStore>) {
+        let _ = self.inner.usage.set(store);
+    }
+
+    pub fn usage_report(
+        &self,
+        days: Option<u32>,
+        harness: Option<HarnessId>,
+        chat_id: Option<&str>,
+    ) -> Result<crate::usage::UsageReport, String> {
+        self.inner
+            .usage
+            .get()
+            .map(|store| {
+                store
+                    .report(days, harness, chat_id)
+                    .map_err(|error| error.to_string())
+            })
+            .unwrap_or_else(|| Ok(Default::default()))
+    }
+
     pub fn new(
         device_id: String,
         journal: Arc<RunJournal>,
@@ -541,6 +566,7 @@ impl SessionsEngine {
         let (sessions_tx, _) = watch::channel(Vec::new());
         Self {
             inner: Arc::new(Inner {
+                usage: OnceLock::new(),
                 voice: crate::voice::VoiceManager::default(),
                 device_id,
                 runtime_tasks: Mutex::new(HashMap::new()),
@@ -570,6 +596,7 @@ impl SessionsEngine {
                 activity_tx: OnceLock::new(),
                 activity_task: Mutex::new(None),
                 last_requests: Mutex::new(HashMap::new()),
+                cooldown_resumes: Mutex::new(HashMap::new()),
                 harness_sessions: Mutex::new(HashMap::new()),
                 rejected_resumes: Mutex::new(HashMap::new()),
                 fresh_start_notices: Mutex::new(std::collections::HashSet::new()),
@@ -1350,6 +1377,7 @@ impl SessionsEngine {
         stops_seen: Option<u64>,
         idle: bool,
     ) -> Result<String, EngineError> {
+        self.cancel_cooldown_resume(chat_id);
         let scratch_root = self
             .inner
             .scratch_root
@@ -2247,6 +2275,7 @@ impl SessionsEngine {
     }
 
     pub async fn interrupt(&self, chat_id: &str) -> Result<bool, EngineError> {
+        self.cancel_cooldown_resume(chat_id);
         self.note_user_stop(chat_id);
         self.terminate(chat_id).await
     }
@@ -2677,6 +2706,7 @@ impl SessionsEngine {
     }
 
     pub async fn shutdown(&self) {
+        lock(&self.inner.cooldown_resumes).clear();
         self.inner
             .shutting_down
             .store(true, std::sync::atomic::Ordering::Release);
@@ -4365,12 +4395,17 @@ impl Inner {
         current: Option<&str>,
         provider: ProviderSession<'_>,
     ) -> Option<String> {
-        let side_chat = self
+        let chat = self
             .workspace()
-            .and_then(|ws| ws.chat(chat_id).ok().flatten())
+            .and_then(|ws| ws.chat(chat_id).ok().flatten());
+        let side_chat = chat
+            .as_ref()
             .is_some_and(|chat| chat.parent_chat_id.is_some());
+        let rewound = chat
+            .as_ref()
+            .is_some_and(|chat| chat.harness_session_id.as_deref() == Some(""));
         let switched = doc.provider_switched();
-        if native_command(prompt, harness_id) || !(side_chat || switched) {
+        if native_command(prompt, harness_id) || !(side_chat || switched || rewound) {
             return None;
         }
         let mut entries = doc.read_entries().unwrap_or_default();
@@ -4412,6 +4447,8 @@ impl Inner {
             "While you were away, this conversation continued with a different AI provider. The messages you missed are below; answer the final request as the continuation of the whole conversation. Tool calls listed below ran on the other provider — do not assume their state is still live."
         } else if switched {
             "This conversation was started with a different AI provider and you are now taking over. The earlier messages are below as context; answer the final request as the continuation of that conversation. Tool calls listed below ran on the previous provider — do not assume their state is still live."
+        } else if rewound {
+            "This conversation continues in a new session from the earlier messages below."
         } else {
             "Continue this side conversation using the following prior conversation as context."
         };
@@ -5954,6 +5991,9 @@ async fn drive_run(
 ) {
     let device_id = inner.device_id.clone();
     let harness_id = harness.id();
+    let mut usage_turn =
+        crate::usage::TurnUsage::new(chat_id.clone(), harness_id, request.model.clone());
+    let resumed_cost_session = request.resume.clone();
     let user_prompt = request.prompt.clone();
     let run_cwd = request.cwd.clone();
     let resumed_session = request.resume.clone();
@@ -7404,10 +7444,61 @@ async fn drive_run(
             }
             continue;
         }
+        if let AgentEvent::SessionStarted { model, .. } = &event {
+            usage_turn.set_model(model);
+        }
         if let AgentEvent::ContextUsage { tokens, window } = &event {
             if let Err(err) = doc_ref.update_context_usage(*tokens, *window) {
                 tracing::warn!(%chat_id, error = %err, "context usage write failed");
             }
+            continue;
+        }
+        if matches!(
+            &event,
+            AgentEvent::Usage { .. } | AgentEvent::UsageDetails { .. }
+        ) {
+            // Some adapters deliver the final usage just after Done. Attribute
+            // that snapshot to the completed turn without reopening the chat.
+            let id = if idle_since.is_some() {
+                usage_turn.record.as_ref().map(|record| record.id.clone())
+            } else {
+                Some(entry_id.clone())
+            };
+            if let (Some(id), Some(store)) = (id, inner.usage.get()) {
+                let at = if idle_since.is_some() {
+                    usage_turn
+                        .record
+                        .as_ref()
+                        .map(|record| {
+                            record
+                                .started_at
+                                .saturating_add(record.totals.active_ms as i64)
+                        })
+                        .unwrap_or_else(now_ms)
+                } else {
+                    now_ms()
+                };
+                let record = usage_turn.observe(&id, segment_started, at, &event);
+                let saved = if let AgentEvent::UsageDetails {
+                    cost_session_id: Some(session),
+                    cost_usd: Some(total),
+                    ..
+                } = &event
+                {
+                    store.record_session_cost(
+                        record,
+                        session,
+                        *total,
+                        resumed_cost_session.as_deref() == Some(session),
+                    )
+                } else {
+                    store.record(record)
+                };
+                if let Err(error) = saved {
+                    tracing::warn!(%error,"usage snapshot write failed");
+                }
+            }
+            inner.publish(&chat_id, &event);
             continue;
         }
         let turn_was_active = idle_since.is_none();
@@ -7757,6 +7848,12 @@ async fn drive_run(
             ..
         } = &event
         {
+            if turn_was_active && let Some(store) = inner.usage.get() {
+                let record = usage_turn.observe(&entry_id, segment_started, now_ms(), &event);
+                if let Err(error) = store.record(record) {
+                    tracing::warn!(%error,"steered turn usage write failed");
+                }
+            }
             inner.publish(&chat_id, &event);
             self_continued_turn = false;
             {
@@ -7945,6 +8042,15 @@ async fn drive_run(
             event.clone()
         };
         inner.publish_with_execution_key(&chat_id, &published_event, event_exec_key.as_deref());
+
+        if matches!(&event, AgentEvent::Done { .. }) && turn_was_active {
+            if let Some(store) = inner.usage.get() {
+                let record = usage_turn.observe(&entry_id, segment_started, now_ms(), &event);
+                if let Err(error) = store.record(record) {
+                    tracing::warn!(%error,"turn usage write failed");
+                }
+            }
+        }
 
         let skip_fold = matches!(&event, AgentEvent::SessionStarted { .. }) && !folded.is_empty();
         if !skip_fold {

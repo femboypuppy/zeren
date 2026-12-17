@@ -1,6 +1,5 @@
 #![allow(unexpected_cfgs)]
 
-
 pub mod links;
 
 use std::sync::Mutex;

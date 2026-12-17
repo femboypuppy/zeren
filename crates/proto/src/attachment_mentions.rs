@@ -2,6 +2,8 @@ use std::ops::Range;
 
 pub const IMAGE_MENTION_SCHEME: &str = "zeren-image:";
 pub const ATTACHMENT_MENTION_SCHEME: &str = "zeren-attachment:";
+const LEGACY_IMAGE_MENTION_SCHEME: &str = "zeron-image:";
+const LEGACY_ATTACHMENT_MENTION_SCHEME: &str = "zeron-attachment:";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AttachmentMention {
@@ -92,7 +94,15 @@ fn unescape_label(raw: &str) -> Option<String> {
 }
 
 pub fn attachment_mentions(text: &str) -> Vec<AttachmentMention> {
-    if !text.contains(IMAGE_MENTION_SCHEME) && !text.contains(ATTACHMENT_MENTION_SCHEME) {
+    if ![
+        IMAGE_MENTION_SCHEME,
+        ATTACHMENT_MENTION_SCHEME,
+        LEGACY_IMAGE_MENTION_SCHEME,
+        LEGACY_ATTACHMENT_MENTION_SCHEME,
+    ]
+    .iter()
+    .any(|scheme| text.contains(scheme))
+    {
         return Vec::new();
     }
     let mut image_depth = 0;
@@ -117,8 +127,12 @@ pub fn attachment_mentions(text: &str) -> Vec<AttachmentMention> {
             };
             let (scheme, is_image) = if dest_url.starts_with(IMAGE_MENTION_SCHEME) {
                 (IMAGE_MENTION_SCHEME, true)
-            } else {
+            } else if dest_url.starts_with(LEGACY_IMAGE_MENTION_SCHEME) {
+                (LEGACY_IMAGE_MENTION_SCHEME, true)
+            } else if dest_url.starts_with(ATTACHMENT_MENTION_SCHEME) {
                 (ATTACHMENT_MENTION_SCHEME, false)
+            } else {
+                (LEGACY_ATTACHMENT_MENTION_SCHEME, false)
             };
             let digits = dest_url.strip_prefix(scheme)?;
             if digits.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
@@ -127,7 +141,9 @@ pub fn attachment_mentions(text: &str) -> Vec<AttachmentMention> {
             let index: u32 = digits.parse().ok().filter(|index| *index > 0)?;
             let source = &text[range.clone()];
             let label = if is_image {
-                (source == attachment_mention_link(index, None)).then(|| image_label(index))?
+                let canonical =
+                    attachment_mention_link(index, None).replace(IMAGE_MENTION_SCHEME, scheme);
+                (source == canonical).then(|| image_label(index))?
             } else {
                 let tail = format!("]({scheme}{index})");
                 unescape_label(source.strip_prefix('[')?.strip_suffix(&tail)?)?
@@ -181,6 +197,13 @@ mod tests {
 
     fn image(index: u32) -> String {
         attachment_mention_link(index, None)
+    }
+
+    #[test]
+    fn legacy_attachment_chips_remain_readable() {
+        let old = "[Image 2](zeron-image:2) [notes.md](zeron-attachment:3)";
+        assert_eq!(attachment_mention_indices(old), vec![2, 3]);
+        assert_eq!(attachment_mention_prompt(old), "Image 2 notes.md");
     }
 
     #[test]

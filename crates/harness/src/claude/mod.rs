@@ -43,6 +43,19 @@ with its task id first, so the person sees this chat waiting rather than finishe
 you leave running on purpose (a dev server, a watcher). Zeren tools may be deferred: load it \
 with tool search first.";
 
+/// Decode a Claude Code `tool_use` block (name + input) into a typed
+/// [`zeren_proto::ToolCall`] — the live driver's mapping, shared with the
+/// engine's import of on-disk Claude transcripts.
+pub fn decode_tool_use(name: &str, input: &Value) -> zeren_proto::ToolCall {
+    normalize::decode_tool_use(name, input)
+}
+
+/// CLI-synthesized user-frame text that is not conversation
+/// (`<system-reminder>` injections, the interruption marker).
+pub fn is_synthetic_user_text(text: &str) -> bool {
+    normalize::is_synthetic_user_text(text)
+}
+
 fn resolve_claude_executable() -> Option<PathBuf> {
     let mut extra = Vec::new();
     if let Some(home) = crate::executable::home_dir() {

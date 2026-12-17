@@ -11,6 +11,10 @@ fn main() -> anyhow::Result<()> {
         return result;
     }
     match std::env::args().nth(1).as_deref() {
+        Some("--agy-permission-hook") => {
+            zeren_harness::agy::run_permission_hook()?;
+            Ok(())
+        }
         Some("--noop-browser") => Ok(()),
         Some("mcp-proxy") => zeren_mcp::proxy::run(),
         Some("--version" | "-V") => {

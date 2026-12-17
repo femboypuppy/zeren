@@ -248,9 +248,12 @@ mod tests {
             methods::DESCRIBE_APP,
             methods::CHECK_PLUGIN_UPDATES,
         ] {
-            let answered = tokio::time::timeout(Duration::from_secs(1), rpc.handle(method, serde_json::json!({})))
-                .await
-                .unwrap_or_else(|_| panic!("{method} hung during setup"));
+            let answered = tokio::time::timeout(
+                Duration::from_secs(1),
+                rpc.handle(method, serde_json::json!({})),
+            )
+            .await
+            .unwrap_or_else(|_| panic!("{method} hung during setup"));
             assert!(
                 matches!(&answered, Err(RpcError::Capability(code)) if code == SETUP_INCOMPLETE),
                 "{method}: {:?}",
@@ -264,10 +267,16 @@ mod tests {
         }
 
         state_tx.send_replace(DeferredState::Waiting);
-        let waiting = tokio::time::timeout(Duration::from_millis(100), rpc.handle(methods::LIST_PLUGINS, serde_json::json!({}))).await;
+        let waiting = tokio::time::timeout(
+            Duration::from_millis(100),
+            rpc.handle(methods::LIST_PLUGINS, serde_json::json!({})),
+        )
+        .await;
         assert!(waiting.is_err(), "assembling: waits rather than refusing");
         state_tx.send_replace(DeferredState::Failed("boom".into()));
-        let failed = rpc.handle(methods::LIST_PLUGINS, serde_json::json!({})).await;
+        let failed = rpc
+            .handle(methods::LIST_PLUGINS, serde_json::json!({}))
+            .await;
         assert!(matches!(failed, Err(RpcError::Failed(m)) if m == "boom"));
     }
 }

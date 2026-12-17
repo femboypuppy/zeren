@@ -9,9 +9,9 @@ impl RegistryAgent {
     pub fn new(registry_id: &str) -> Option<Self> {
         let valid = !registry_id.is_empty()
             && registry_id.len() <= 64
-            && registry_id
-                .bytes()
-                .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'_' | b'.'))
+            && registry_id.bytes().all(|b| {
+                b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'_' | b'.')
+            })
             && registry_id.as_bytes()[0].is_ascii_alphanumeric();
         valid.then(|| Self(intern(&format!("{REGISTRY_SLUG_PREFIX}{registry_id}"))))
     }
@@ -202,8 +202,14 @@ mod registry_slug_tests {
     fn registry_agents_round_trip_as_namespaced_slugs() {
         let id = HarnessId::from_slug("acp.gemini").expect("a registry slug");
         assert_eq!(id.as_str(), "acp.gemini");
-        assert_eq!(id.registry().map(RegistryAgent::registry_id), Some("gemini"));
-        assert_eq!(serde_json::to_value(id).unwrap(), serde_json::json!("acp.gemini"));
+        assert_eq!(
+            id.registry().map(RegistryAgent::registry_id),
+            Some("gemini")
+        );
+        assert_eq!(
+            serde_json::to_value(id).unwrap(),
+            serde_json::json!("acp.gemini")
+        );
         let back: HarnessId = serde_json::from_value(serde_json::json!("acp.gemini")).unwrap();
         assert_eq!(back, id);
         assert_eq!(RegistryAgent::new("gemini").map(HarnessId::Registry), Some(id));
@@ -1097,6 +1103,19 @@ pub enum AgentEvent {
         input_tokens: u64,
         output_tokens: u64,
     },
+    /// Optional billing details for the same turn as the latest Usage snapshot.
+    #[serde(rename_all = "camelCase")]
+    UsageDetails {
+        cached_tokens: u64,
+        cache_write_tokens: u64,
+        cost_usd: Option<f64>,
+        /// Present when cost is a running native-session total, not a turn delta.
+        #[serde(default)]
+        cost_session_id: Option<String>,
+    },
+    /// The agent advertised (or changed) its slash-command set — ACP
+    /// `available_commands_update`. The engine caches the latest list per
+    /// harness for the composer's `/` popup; never persisted to docs.
     #[serde(rename_all = "camelCase")]
     AvailableCommands {
         commands: Vec<SlashCommand>,

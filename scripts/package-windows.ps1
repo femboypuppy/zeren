@@ -325,6 +325,29 @@ try {
     if (-not $beta) {
         Copy-Item -LiteralPath $built -Destination "$stage.exe"
     }
+    if (-not $beta) {
+        $legacy = Join-Path $out "zeron-$version-windows-$arch.exe"
+        Copy-Item -LiteralPath "$stage.exe" -Destination $legacy
+        $legacyProbe = Join-Path $out 'zeron.exe'
+        Copy-Item -LiteralPath $legacy -Destination $legacyProbe
+        try {
+            $probe.FileName = $legacyProbe
+            $process = [Diagnostics.Process]::Start($probe)
+            try {
+                $stdout = $process.StandardOutput.ReadToEndAsync()
+                $stderr = $process.StandardError.ReadToEndAsync()
+                if (-not $process.WaitForExit(10000)) {
+                    $process.Kill()
+                    throw 'Legacy executable version probe timed out'
+                }
+                if ($process.ExitCode -ne 0 -or $stdout.Result.Trim() -ne "zeron $version") {
+                    throw "Legacy executable cannot satisfy the old updater: exit=$($process.ExitCode), stdout='$($stdout.Result.Trim())', stderr='$($stderr.Result.Trim())'"
+                }
+            } finally { $process.Dispose() }
+        } finally {
+            Remove-Item -LiteralPath $legacyProbe -Force
+        }
+    }
     $iscc = Find-InnoSetupCompiler
     $zgxDefines = if ($ZgxVersion) { @('/DZgx=1', "/DFileVersion=$(($version -split '-')[0])") } else { @() }
     & $iscc /Qp "/DAppVersion=$version" "/DArch=$arch" @zgxDefines `

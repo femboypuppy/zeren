@@ -491,6 +491,7 @@ pub trait Harness: Send + Sync {
 pub mod acp;
 pub mod acp_registry;
 pub(crate) mod adapter_install;
+pub mod agy;
 pub mod approval;
 pub mod archive_install;
 mod background;
@@ -500,11 +501,12 @@ mod catalog;
 pub mod catalog_env;
 mod catalog_failure;
 pub(crate) mod code_signature;
-pub use zeren_proto::redact;
 pub use catalog_failure::{CatalogFailure, CatalogFailureCode};
+/// Secret redaction, shared with the doc fold (command output tails).
+pub use zeren_proto::redact;
+pub mod agent_ports;
 pub mod claude;
 pub mod codex;
-pub mod agent_ports;
 pub mod cursor;
 pub(crate) mod executable;
 pub fn binary_version(path: &std::path::Path) -> Option<String> {
@@ -524,6 +526,7 @@ pub mod process;
 mod scratch;
 pub mod shell_env;
 pub(crate) mod skills;
+pub use skills::read_skill as read_skill_metadata;
 #[cfg(windows)]
 pub mod windows_process;
 
@@ -846,12 +849,13 @@ pub(crate) fn crash_message(
 }
 
 pub use acp::AcpHarness;
+pub use agy::AgyCliHarness;
 pub use claude::ClaudeHarness;
 pub use codex::CodexHarness;
 pub use cursor::CursorHarness;
-pub use opencode::OpencodeHarness;
 pub use muse::MuseHarness;
 pub use omp::OmpHarness;
+pub use opencode::OpencodeHarness;
 pub use pi::PiHarness;
 
 pub(crate) async fn shutdown_agent(

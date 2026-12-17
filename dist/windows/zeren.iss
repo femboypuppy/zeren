@@ -26,15 +26,15 @@ AppName=Zeren
 AppVersion={#AppVersion}
 AppVerName=Zeren {#AppVersion}
 AppPublisher=Zeren
-AppPublisherURL=https://zeron.sh
+AppPublisherURL=https://github.com/femboypuppy/zeren
 AppSupportURL=https://github.com/femboypuppy/zeren/issues
 AppUpdatesURL=https://github.com/femboypuppy/zeren/releases
 VersionInfoVersion={#FileVersion}
 PrivilegesRequired=lowest
 DefaultDirName={autopf}\Zeren
 DisableProgramGroupPage=yes
-DisableDirPage=auto
-DisableReadyPage=yes
+DisableDirPage=no
+DisableReadyPage=no
 ArchitecturesAllowed={#ArchAllowed}
 ArchitecturesInstallIn64BitMode={#ArchAllowed}
 MinVersion=10.0
@@ -77,6 +77,10 @@ Root: HKCU; Subkey: "Software\Classes\zeren"; ValueType: string; ValueName: ""; 
 Root: HKCU; Subkey: "Software\Classes\zeren"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\zeren\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\zeren.exe"",0"
 Root: HKCU; Subkey: "Software\Classes\zeren\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\zeren.exe"" ""%1"""
+Root: HKCU; Subkey: "Software\Classes\zeron"; ValueType: string; ValueName: ""; ValueData: "URL:Zeren"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Classes\zeron"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKCU; Subkey: "Software\Classes\zeron\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\zeren.exe"",0"
+Root: HKCU; Subkey: "Software\Classes\zeron\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\zeren.exe"" ""%1"""
 
 [Run]
 Filename: "{app}\zeren.exe"; Description: "{cm:LaunchProgram,Zeren}"; Flags: nowait postinstall skipifsilent

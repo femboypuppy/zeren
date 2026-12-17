@@ -713,12 +713,40 @@ mod tests {
         std::fs::write(root.join("src/kept.rs"), "keep").unwrap();
         let taken = create(root, "src/kept.rs", WorkspaceEntryKind::File).unwrap_err();
         assert_eq!(taken.0, Reason::DestinationExists);
-        assert_eq!(std::fs::read_to_string(root.join("src/kept.rs")).unwrap(), "keep");
-        assert_eq!(create(root, "docs", WorkspaceEntryKind::File).unwrap_err().0, Reason::DestinationExists);
-        assert_eq!(create(root, "missing/x.rs", WorkspaceEntryKind::File).unwrap_err().0, Reason::InvalidDestination);
-        assert_eq!(create(root, "../out.rs", WorkspaceEntryKind::File).unwrap_err().0, Reason::InvalidPath);
-        assert_eq!(create(root, "a//b", WorkspaceEntryKind::File).unwrap_err().0, Reason::InvalidPath);
-        assert_eq!(create(root, "x", WorkspaceEntryKind::Symlink).unwrap_err().0, Reason::Unsupported);
+        assert_eq!(
+            std::fs::read_to_string(root.join("src/kept.rs")).unwrap(),
+            "keep"
+        );
+        assert_eq!(
+            create(root, "docs", WorkspaceEntryKind::File)
+                .unwrap_err()
+                .0,
+            Reason::DestinationExists
+        );
+        assert_eq!(
+            create(root, "missing/x.rs", WorkspaceEntryKind::File)
+                .unwrap_err()
+                .0,
+            Reason::InvalidDestination
+        );
+        assert_eq!(
+            create(root, "../out.rs", WorkspaceEntryKind::File)
+                .unwrap_err()
+                .0,
+            Reason::InvalidPath
+        );
+        assert_eq!(
+            create(root, "a//b", WorkspaceEntryKind::File)
+                .unwrap_err()
+                .0,
+            Reason::InvalidPath
+        );
+        assert_eq!(
+            create(root, "x", WorkspaceEntryKind::Symlink)
+                .unwrap_err()
+                .0,
+            Reason::Unsupported
+        );
     }
     #[cfg(unix)]
     #[test]

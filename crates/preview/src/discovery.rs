@@ -495,7 +495,9 @@ impl Origins {
 
 fn has_variable(environment: &[u8], name: &str) -> bool {
     let prefix = format!("{name}=");
-    environment.split(|b| *b == 0).any(|entry| entry.starts_with(prefix.as_bytes()))
+    environment
+        .split(|b| *b == 0)
+        .any(|entry| entry.starts_with(prefix.as_bytes()))
 }
 
 fn origin_marker(environment: &[u8]) -> Option<String> {
@@ -1545,10 +1547,34 @@ mod tests {
     #[test]
     fn an_agents_sign_in_is_never_probed() {
         let processes: HashMap<u32, Process> = [
-            (100, Process { parent: 1, started_at: 1 }),
-            (101, Process { parent: 100, started_at: 2 }),
-            (102, Process { parent: 101, started_at: 3 }),
-            (103, Process { parent: 100, started_at: 4 }),
+            (
+                100,
+                Process {
+                    parent: 1,
+                    started_at: 1,
+                },
+            ),
+            (
+                101,
+                Process {
+                    parent: 100,
+                    started_at: 2,
+                },
+            ),
+            (
+                102,
+                Process {
+                    parent: 101,
+                    started_at: 3,
+                },
+            ),
+            (
+                103,
+                Process {
+                    parent: 100,
+                    started_at: 4,
+                },
+            ),
         ]
         .into();
         let read = |pid: u32| {

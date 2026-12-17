@@ -88,11 +88,20 @@ pub fn parse(raw: Vec<u8>, format: &str, prefix: &str, keep_path: impl Fn(&str) 
         SigCheck::BadSignature => return Err(words.bad_signature.into()),
     };
     let hash = signing::sha256_hex(&raw);
-    Ok(Verified { manifest, key, files: decoded, raw, hash })
+    Ok(Verified {
+        manifest,
+        key,
+        files: decoded,
+        raw,
+        hash,
+    })
 }
 
 pub fn hashes(files: &BTreeMap<String, Vec<u8>>) -> FileHashes {
-    files.iter().map(|(rel, bytes)| (rel.clone(), signing::sha256_hex(bytes))).collect()
+    files
+        .iter()
+        .map(|(rel, bytes)| (rel.clone(), signing::sha256_hex(bytes)))
+        .collect()
 }
 
 pub fn plain_path(rel: &str) -> bool {
@@ -141,7 +150,13 @@ mod tests {
     #[test]
     fn a_package_path_that_escapes_on_windows_is_refused() {
         let (key, _) = SigningKey::generate().unwrap();
-        for bad in ["D:x.cmd", "C:../Roaming/Microsoft/Windows/Start Menu/Programs/Startup/x.cmd", "ui/NUL.luau", "init.luau.", "a:stream"] {
+        for bad in [
+            "D:x.cmd",
+            "C:../Roaming/Microsoft/Windows/Start Menu/Programs/Startup/x.cmd",
+            "ui/NUL.luau",
+            "init.luau.",
+            "a:stream",
+        ] {
             let mut files = BTreeMap::new();
             files.insert("init.luau".to_string(), b"return 1".to_vec());
             files.insert(bad.to_string(), b"evil".to_vec());
@@ -155,7 +170,20 @@ mod tests {
     #[test]
     fn plain_paths_only() {
         assert!(plain_path("init.luau") && plain_path("ui/badge.luau"));
-        for bad in ["", "/etc/x", "../x", "a/../b", ".git/config", "a//b", "a\\b", "D:x.cmd", "CON", "com1.luau", "a. ", "x."] {
+        for bad in [
+            "",
+            "/etc/x",
+            "../x",
+            "a/../b",
+            ".git/config",
+            "a//b",
+            "a\\b",
+            "D:x.cmd",
+            "CON",
+            "com1.luau",
+            "a. ",
+            "x.",
+        ] {
             assert!(!plain_path(bad), "{bad}");
         }
     }

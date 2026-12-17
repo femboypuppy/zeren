@@ -59,9 +59,9 @@
 			path = ZerenLiveActivity;
 			sourceTree = "<group>";
 		};
-		A5000000000000000000G001 /* ZeronShared */ = {
+		A5000000000000000000G001 /* ZerenShared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = ZeronShared;
+			path = ZerenShared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -164,7 +164,7 @@
 				A2000000000000000000G001 /* ZerenTests */,
 				A3000000000000000000G001 /* ZerenUITests */,
 				A4000000000000000000G001 /* ZerenLiveActivity */,
-				A5000000000000000000G001 /* ZeronShared */,
+				A5000000000000000000G001 /* ZerenShared */,
 				A1000000000000000000G002 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -200,7 +200,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				A1000000000000000000G001 /* Zeren */,
-				A5000000000000000000G001 /* ZeronShared */,
+				A5000000000000000000G001 /* ZerenShared */,
 			);
 			name = Zeren;
 			packageProductDependencies = (
@@ -265,7 +265,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				A4000000000000000000G001 /* ZerenLiveActivity */,
-				A5000000000000000000G001 /* ZeronShared */,
+				A5000000000000000000G001 /* ZerenShared */,
 			);
 			name = ZerenLiveActivity;
 			packageProductDependencies = (

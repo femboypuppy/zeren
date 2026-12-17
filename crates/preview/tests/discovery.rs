@@ -107,7 +107,11 @@ async fn only_agent_started_http_processes_are_exposed_and_removals_are_live() {
         let snapshot = service.catalog().snapshot();
         assert_eq!(snapshot.error, None);
         assert_ne!(snapshot.proxy_port, 7331);
-        assert!(snapshot.services[0].url(snapshot.proxy_port).ends_with(&format!(":{}", snapshot.proxy_port)));
+        assert!(
+            snapshot.services[0]
+                .url(snapshot.proxy_port)
+                .ends_with(&format!(":{}", snapshot.proxy_port))
+        );
     }
     tokio::time::sleep(Duration::from_secs(5)).await;
     wait(&service, Some(local.0.id())).await;

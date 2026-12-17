@@ -15,9 +15,9 @@ pub use caller::{Caller, caller, with_caller};
 pub use client::{RpcClient, RpcSubscription, connect_ipc, connect_ipc_as_agent, connect_ws};
 pub use device_room::{
     CallerProof, CallerProofFn, DeviceFrameHeader, DeviceLink, HostRelay, HostRelayConfig,
-    LinkCache, LinkCacheConfig, caller_proof_message,
-    NudgeHandler, PeerLiveness, PeerLivenessProbe, StaticToken, TokenError, TokenSource,
-    decode_device_frame, device_room_ws_url, encode_device_frame, is_liveness_probe,
+    LinkCache, LinkCacheConfig, NudgeHandler, PeerLiveness, PeerLivenessProbe, StaticToken,
+    TokenError, TokenSource, caller_proof_message, decode_device_frame, device_room_ws_url,
+    encode_device_frame, is_liveness_probe,
 };
 pub use server::{agent_service, serve_connection, serve_ws_listener, serve_ws_listener_scoped};
 
@@ -56,6 +56,10 @@ pub mod methods {
     pub const SET_HARNESS_ENABLED: &str = "SetHarnessEnabled";
     pub const LIST_MODELS: &str = "ListModels";
     pub const LIST_SKILLS: &str = "ListSkills";
+    pub const LIST_INSTALLED_SKILLS: &str = "ListInstalledSkills";
+    pub const INSTALL_SKILLS: &str = "InstallSkills";
+    pub const CHANGE_INSTALLED_SKILL: &str = "ChangeInstalledSkill";
+    pub const GET_USAGE_REPORT: &str = "GetUsageReport";
     pub const LIST_COMMANDS: &str = "ListCommands";
     pub const QUEUE_COMMAND: &str = "QueueCommand";
     pub const WARM_START: &str = "WarmStart";
@@ -128,6 +132,18 @@ pub mod methods {
     pub const GET_WORKTREE_SETTINGS: &str = "GetWorktreeSettings";
     pub const SET_WORKTREE_SETTINGS: &str = "SetWorktreeSettings";
     pub const LIST_DRIVES: &str = "ListDrives";
+    /// Project folders other coding agents (Claude Code, Codex, opencode, …)
+    /// have worked in on the device — the New project flow's import source.
+    pub const LIST_AGENT_PROJECTS: &str = "ListAgentProjects";
+    /// Conversations one agent recorded in a project folder on the device.
+    pub const LIST_AGENT_SESSIONS: &str = "ListAgentSessions";
+    /// A bounded, read-only preview of one agent conversation.
+    pub const PREVIEW_AGENT_SESSION: &str = "PreviewAgentSession";
+    /// Copy one agent conversation into a new chat that resumes it.
+    pub const IMPORT_AGENT_SESSION: &str = "ImportAgentSession";
+    /// Rewind: fork a chat into a new one just before one of its user messages.
+    pub const FORK_CHAT: &str = "ForkChat";
+    /// Folders under the host's home by name (new-project picker).
     pub const SEARCH_HOME_FOLDERS: &str = "SearchHomeFolders";
     pub const RELEASE_HOME_FOLDER_SEARCH: &str = "ReleaseHomeFolderSearch";
     pub const SEARCH_FILES: &str = "SearchFiles";
@@ -186,6 +202,7 @@ pub mod methods {
     pub const DISCARD_WORKING_TREE: &str = "DiscardWorkingTree";
     pub const GET_CHECKOUT_FILE_DIFF_TEXT: &str = "GetCheckoutFileDiffText";
     pub const LIST_AGENT_ACCOUNTS: &str = "ListAgentAccounts";
+    pub const COOLDOWN_RESUME: &str = "CooldownResume";
     pub const ACTIVATE_AGENT_ACCOUNT: &str = "ActivateAgentAccount";
     pub const FORGET_AGENT_ACCOUNT: &str = "ForgetAgentAccount";
     pub const ADD_AGENT_API_KEY: &str = "AddAgentApiKey";
@@ -1004,8 +1021,15 @@ mod tests {
     struct WhoAsked;
     #[async_trait]
     impl RpcService for WhoAsked {
-        async fn handle(&self, _method: &str, _params: serde_json::Value) -> Result<RpcReply, RpcError> {
-            Ok(RpcReply::Value(serde_json::json!(format!("{:?}", crate::caller()))))
+        async fn handle(
+            &self,
+            _method: &str,
+            _params: serde_json::Value,
+        ) -> Result<RpcReply, RpcError> {
+            Ok(RpcReply::Value(serde_json::json!(format!(
+                "{:?}",
+                crate::caller()
+            ))))
         }
     }
 
@@ -1014,7 +1038,11 @@ mod tests {
         let tokens = ipc_auth::IpcTokens::generate().unwrap();
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
-        tokio::spawn(serve_ws_listener_scoped(listener, Arc::new(WhoAsked), tokens.clone()));
+        tokio::spawn(serve_ws_listener_scoped(
+            listener,
+            Arc::new(WhoAsked),
+            tokens.clone(),
+        ));
         let url = format!("ws://127.0.0.1:{port}");
 
         let agent = connect_ws(&url, Some(&tokens.agent)).await.unwrap();
@@ -1046,11 +1074,17 @@ mod tests {
         ] {
             assert!(!agent_allowed(method), "{method}");
             match agent.call(method, serde_json::json!({})).await {
-                Err(RpcError::Failed(message)) => assert!(message.contains("isn't open to agents"), "{method}: {message}"),
+                Err(RpcError::Failed(message)) => assert!(
+                    message.contains("isn't open to agents"),
+                    "{method}: {message}"
+                ),
                 other => panic!("an agent reached {method}: {other:?}"),
             }
         }
-        let asked = agent.call(methods::LIST_PLUGINS, serde_json::json!({})).await.unwrap();
+        let asked = agent
+            .call(methods::LIST_PLUGINS, serde_json::json!({}))
+            .await
+            .unwrap();
         assert!(asked.as_str().unwrap().starts_with("Agent"), "{asked}");
         let asked = agent.call(methods::EXPORT_PLUGIN, serde_json::json!({})).await.unwrap();
         assert!(asked.as_str().unwrap().starts_with("Agent"), "{asked}");
@@ -1062,7 +1096,10 @@ mod tests {
         for method in [methods::LIST_THEMES, methods::GET_THEME, methods::CREATE_THEME, methods::UPDATE_THEME, methods::DELETE_THEME, methods::USE_THEME] {
             assert!(agent_allowed(method), "{method}");
             let asked = agent.call(method, serde_json::json!({})).await.unwrap();
-            assert!(asked.as_str().unwrap().starts_with("Agent"), "{method}: {asked}");
+            assert!(
+                asked.as_str().unwrap().starts_with("Agent"),
+                "{method}: {asked}"
+            );
         }
 
         let app = connect_ws(&url, Some(&tokens.full)).await.unwrap();
@@ -1084,7 +1121,10 @@ mod tests {
         assert!(!peer_refused(methods::INSTALL_PLUGIN, &serde_json::json!({"url": "https://x", "path": null})));
         assert!(peer_refused(methods::REVIEW_TEMPLATE, &serde_json::json!({})));
         assert!(peer_refused(methods::SIGN_PLUGIN, &serde_json::json!({})));
-        assert!(peer_refused(methods::DELETE_ACCOUNT, &serde_json::json!({})));
+        assert!(peer_refused(
+            methods::DELETE_ACCOUNT,
+            &serde_json::json!({})
+        ));
     }
 
     #[test]

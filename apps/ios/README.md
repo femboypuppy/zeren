@@ -55,7 +55,7 @@ Zeren/
 ZerenLiveActivity/  Widget extension: the voice call's Live Activity (Dynamic
                Island + Lock Screen), with the orb's states exported from
                zeren-orb as vector assets
-ZeronShared/   Compiled into the app and the extension: the activity's
+ZerenShared/   Compiled into the app and the extension: the activity's
                attributes and its mute/end App Intents
 ```
 

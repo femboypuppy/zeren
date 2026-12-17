@@ -138,7 +138,7 @@ enum WallpaperStore {
     private static let lock = NSLock()
     private static var cache: [String: Render] = [:]
     private static var generation = 0
-    private static let queue = DispatchQueue(label: "sh.zeron.wallpaper", qos: .userInitiated)
+    private static let queue = DispatchQueue(label: "sh.zeren.wallpaper", qos: .userInitiated)
 
     static func render(dark: Bool, completion: @escaping (Render?) -> Void) {
         guard isSet else { return completion(nil) }

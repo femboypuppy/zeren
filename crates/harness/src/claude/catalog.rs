@@ -20,8 +20,21 @@ pub(crate) fn supports_xhigh(model: &str) -> bool {
     contains_any(
         model,
         &[
-            "fable-5", "opus-4-7", "opus-4-8", "opus-4-9", "opus-5", "opus-6", "opus-7", "opus-8",
-            "opus-9", "sonnet-5", "sonnet-6", "sonnet-7", "sonnet-8", "sonnet-9",
+            "fable-5",
+            "opus-4-7",
+            "opus-4-8",
+            "opus-4-9",
+            "opus-5",
+            "opus-6",
+            "opus-7",
+            "opus-8",
+            "opus-9",
+            "sonnet-5",
+            "sonnet-6",
+            "sonnet-7",
+            "sonnet-8",
+            "sonnet-9",
+            "haiku-5-5",
         ],
     )
 }
@@ -464,6 +477,13 @@ pub fn static_models() -> Vec<Model> {
             vec![],
         ),
         model(
+            "claude-haiku-5-5",
+            "Haiku 5.5",
+            "Fastest model for everyday tasks, with adaptive thinking and 1M context",
+            XHIGH_LADDER,
+            vec![],
+        ),
+        model(
             "claude-haiku-4-5",
             "Haiku 4.5",
             "Previous generation Haiku",
@@ -856,8 +876,61 @@ mod tests {
         assert!(supports_xhigh("claude-opus-5-5"));
         assert!(supports_xhigh("claude-opus-5-5[1m]"));
         assert!(supports_xhigh("claude-opus-4-7-20260101"));
+        assert!(supports_xhigh("claude-sonnet-5-5"));
+        assert!(supports_xhigh("claude-sonnet-5-5[1m]"));
+        assert!(supports_xhigh("claude-haiku-5-5"));
+        assert!(!supports_xhigh("claude-haiku-4-5"));
         assert!(!supports_xhigh("claude-opus-4-5"));
         assert!(!supports_xhigh("claude-sonnet-4-5"));
+    }
+
+    #[test]
+    fn catalog_contains_sonnet_5_5() {
+        let models = static_models();
+        let sonnet = models
+            .iter()
+            .find(|model| model.id == "claude-sonnet-5-5")
+            .expect("Sonnet 5.5 in catalog");
+        assert_eq!(sonnet.label, "Sonnet 5.5");
+        assert!(sonnet.reasoning_levels.contains(&ReasoningLevel::XHigh));
+    }
+
+    #[test]
+    fn haiku_5_5_has_effort_without_legacy_thinking_toggle() {
+        let models = static_models();
+        let haiku = models
+            .iter()
+            .find(|model| model.id == "claude-haiku-5-5")
+            .expect("Haiku 5.5 in catalog");
+        assert_eq!(haiku.label, "Haiku 5.5");
+        assert_eq!(haiku.reasoning_levels, XHIGH_LADDER);
+        assert!(haiku.options.is_empty());
+        assert_eq!(
+            to_effort(Some(ReasoningLevel::XHigh), Some(&haiku.id)),
+            Some("xhigh")
+        );
+        let legacy = models
+            .iter()
+            .find(|model| model.id == "claude-haiku-4-5")
+            .unwrap();
+        assert!(legacy.reasoning_levels.is_empty());
+        assert!(legacy.options.iter().any(|option| option.id == "thinking"));
+    }
+
+    #[test]
+    fn live_catalog_keeps_haiku_5_5_when_cli_only_reports_older_models() {
+        let response = serde_json::json!({"response": {"models": [{
+            "value": "haiku",
+            "resolvedModel": "claude-haiku-4-5",
+            "displayName": "Haiku"
+        }]}});
+        let models = with_discovered_models(static_models(), &response).unwrap();
+        let haiku = models
+            .iter()
+            .find(|model| model.id == "claude-haiku-5-5")
+            .expect("Haiku 5.5 survives live discovery");
+        assert_eq!(haiku.label, "Haiku 5.5");
+        assert_eq!(haiku.reasoning_levels, XHIGH_LADDER);
     }
 
     #[test]

@@ -15,6 +15,11 @@ fn main() -> anyhow::Result<()> {
     if let Some(result) = zeren_mcp::cli::try_fast_path() {
         return result;
     }
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--agy-permission-hook"))
+    {
+        zeren_harness::agy::run_permission_hook()?;
+        return Ok(());
+    }
     match zeren_cli::run(zeren_update::current_version(), Engines::InProcess) {
         Launch::Done(result) => result,
         Launch::Engine(command) => zeren_app::run_engine_command(command),

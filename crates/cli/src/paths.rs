@@ -5,8 +5,19 @@ pub fn data_dir() -> PathBuf {
     resolve_data_dir(|name| std::env::var_os(name))
 }
 
+fn adopt_legacy_data_dir(current: PathBuf, legacy: PathBuf) -> PathBuf {
+    if current.exists() || !legacy.exists() {
+        return current;
+    }
+    if std::fs::rename(&legacy, &current).is_ok() {
+        current
+    } else {
+        legacy
+    }
+}
+
 pub fn resolve_data_dir(mut env: impl FnMut(&str) -> Option<OsString>) -> PathBuf {
-    if let Some(dir) = env("ZEREN_DATA_DIR") {
+    if let Some(dir) = env("ZEREN_DATA_DIR").or_else(|| env("ZERON_DATA_DIR")) {
         return PathBuf::from(dir);
     }
     #[cfg(windows)]
@@ -20,19 +31,17 @@ pub fn resolve_data_dir(mut env: impl FnMut(&str) -> Option<OsString>) -> PathBu
                     .map(|home| PathBuf::from(home).join("AppData").join("Local"))
             })
             .expect("LOCALAPPDATA and USERPROFILE not set; set ZEREN_DATA_DIR");
-        local.join("Zeren")
+        adopt_legacy_data_dir(local.join("Zeren"), local.join("Zeron"))
     }
     #[cfg(not(windows))]
     {
         let home = PathBuf::from(env("HOME").expect("HOME not set"));
         let dir = home.join(".zeren");
-        if !dir.exists() {
-            let old = home.join(".comet-native");
-            if old.exists() && std::fs::rename(&old, &dir).is_ok() {
-                eprintln!("migrated data dir {} -> {}", old.display(), dir.display());
-            }
+        if home.join(".zeron").exists() {
+            adopt_legacy_data_dir(dir, home.join(".zeron"))
+        } else {
+            adopt_legacy_data_dir(dir, home.join(".comet-native"))
         }
-        dir
     }
 }
 
@@ -54,6 +63,20 @@ mod tests {
             resolve(&[("ZEREN_DATA_DIR", "custom data")]),
             PathBuf::from("custom data")
         );
+    }
+
+    #[test]
+    fn legacy_data_dir_is_adopted() {
+        let root = tempfile::tempdir().unwrap();
+        let legacy = root.path().join("Zeron");
+        std::fs::create_dir(&legacy).unwrap();
+        std::fs::write(legacy.join("chat.txt"), "saved").unwrap();
+        let current = adopt_legacy_data_dir(root.path().join("Zeren"), legacy);
+        assert_eq!(
+            std::fs::read_to_string(current.join("chat.txt")).unwrap(),
+            "saved"
+        );
+        assert_eq!(current, root.path().join("Zeren"));
     }
 
     #[cfg(windows)]

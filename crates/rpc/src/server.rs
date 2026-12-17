@@ -220,7 +220,11 @@ pub fn agent_service(inner: Arc<dyn RpcService>, chat: String) -> Arc<dyn RpcSer
 
 #[async_trait::async_trait]
 impl RpcService for AgentGuard {
-    async fn handle(&self, method: &str, params: serde_json::Value) -> Result<crate::RpcReply, RpcError> {
+    async fn handle(
+        &self,
+        method: &str,
+        params: serde_json::Value,
+    ) -> Result<crate::RpcReply, RpcError> {
         if !crate::agent_allowed(method) {
             tracing::warn!(method, chat = ?self.chat, "rpc: refused an agent's call outside its scope");
             return Err(RpcError::Failed(format!(
@@ -275,7 +279,9 @@ async fn serve_ws_socket(stream: TcpStream, service: Arc<dyn RpcService>, tokens
                 .get(crate::ipc_auth::CHAT_HEADER)
                 .and_then(|value| value.to_str().ok())
                 .map(|chat| chat.chars().take(128).collect::<String>());
-            *scope.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(chat);
+            *scope
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(chat);
         }
         Ok(resp)
     };

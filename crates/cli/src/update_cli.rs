@@ -18,7 +18,10 @@ pub async fn update(edge_url: &str, check_only: bool) -> anyhow::Result<()> {
     ) {
         Offer::Newer | Offer::Switch => {}
         Offer::Held(why) => {
-            println!("zeren {current}: {} isn't installable here. {why}", manifest.version);
+            println!(
+                "zeren {current}: {} isn't installable here. {why}",
+                manifest.version
+            );
             return Ok(());
         }
         Offer::Current => {
@@ -52,7 +55,9 @@ pub async fn update(edge_url: &str, check_only: bool) -> anyhow::Result<()> {
             .unwrap_or_else(|| zeren_update::current_version().to_owned());
             let requested = zeren_update::transaction::request(
                 &data_dir,
-                zeren_update::transaction::Layout::Versioned { app_root: app_root.clone() },
+                zeren_update::transaction::Layout::Versioned {
+                    app_root: app_root.clone(),
+                },
                 &from,
                 &manifest.version,
                 zeren_update::transaction::RestartMode::Service {
@@ -67,7 +72,10 @@ pub async fn update(edge_url: &str, check_only: bool) -> anyhow::Result<()> {
                 );
                 bail!("couldn't restart the engine service: {err:#}");
             }
-            println!("engine service restarting; waiting for {} to prove it's ready…", manifest.version);
+            println!(
+                "engine service restarting; waiting for {} to prove it's ready…",
+                manifest.version
+            );
             wait_for_outcome(&data_dir, &requested).await
         }
         InstallKind::Managed { app_root } => {

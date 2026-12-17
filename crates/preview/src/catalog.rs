@@ -1,5 +1,4 @@
 use crate::discovery::{Listener, command_identity, framework};
-use zeren_preview_label::process_label;
 use anyhow::Context;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -9,6 +8,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 use tokio::sync::watch;
+use zeren_preview_label::process_label;
 use zeren_proto::{PREVIEW_PROXY_PORT, PreviewService, PreviewSnapshot};
 
 #[derive(Clone)]
@@ -486,9 +486,12 @@ mod tests {
     #[test]
     fn an_advertised_service_carries_no_argument_but_its_script() {
         let temp = tempfile::tempdir().unwrap();
-        let catalog =
-            Catalog::open(&temp.path().join("previews.json"), "device-id".into(), "MacBook".into())
-                .unwrap();
+        let catalog = Catalog::open(
+            &temp.path().join("previews.json"),
+            "device-id".into(),
+            "MacBook".into(),
+        )
+        .unwrap();
         let mut listener = server(3000, 1, "server.js");
         listener.args.extend([
             // (Not hex: a record's random UUID could otherwise hold it.)

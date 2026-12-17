@@ -16,19 +16,50 @@ pub const CHOICE_FILE: &str = "theme-choice.json";
 pub const TEMPLATES_DIR: &str = "templates";
 pub const TEMPLATE_THEME_FILE: &str = "theme.luau";
 pub const SYNTAX: [&str; 12] = [
-    "comment", "keyword", "string", "number", "type", "function", "property", "variable",
-    "punctuation", "tag", "attribute", "invalid",
+    "comment",
+    "keyword",
+    "string",
+    "number",
+    "type",
+    "function",
+    "property",
+    "variable",
+    "punctuation",
+    "tag",
+    "attribute",
+    "invalid",
 ];
 pub const ANSI: [&str; 16] = [
-    "black", "red", "green", "yellow", "blue", "magenta", "cyan", "white", "bright black",
-    "bright red", "bright green", "bright yellow", "bright blue", "bright magenta", "bright cyan",
+    "black",
+    "red",
+    "green",
+    "yellow",
+    "blue",
+    "magenta",
+    "cyan",
+    "white",
+    "bright black",
+    "bright red",
+    "bright green",
+    "bright yellow",
+    "bright blue",
+    "bright magenta",
+    "bright cyan",
     "bright white",
 ];
 pub const MAX_NAME: usize = 80;
 pub const MAX_VSCODE_BYTES: usize = 1024 * 1024;
 
 const REQUIRED: [&str; 9] = [
-    "background", "raised", "text", "muted", "faint", "accent", "danger", "warning", "success",
+    "background",
+    "raised",
+    "text",
+    "muted",
+    "faint",
+    "accent",
+    "danger",
+    "warning",
+    "success",
 ];
 const OPTIONAL: [&str; 3] = ["shell", "card", "terminal"];
 const LABELS: [&str; 4] = ["id", "name", "kind", "entry"];
@@ -74,7 +105,9 @@ impl Palette {
 
     pub fn from_json(value: &Json, at: &str) -> std::result::Result<Self, Vec<String>> {
         let Some(map) = value.as_object() else {
-            return Err(vec![format!("`{at}` must be a palette: an object of colours.")]);
+            return Err(vec![format!(
+                "`{at}` must be a palette: an object of colours."
+            )]);
         };
         let mut errors = Vec::new();
         for key in map.keys() {
@@ -98,24 +131,35 @@ impl Palette {
                     errors.push(format!("`{at}.{key}` is missing."));
                     None
                 }
-                Some(Json::String(s)) => match s.parse::<Color>() {
-                    Ok(c) => Some(c),
-                    Err(_) => {
-                        errors.push(format!("`{at}.{key}`: {s:?} isn't a colour. Write it as #rrggbb or #rrggbbaa."));
-                        None
+                Some(Json::String(s)) => {
+                    match s.parse::<Color>() {
+                        Ok(c) => Some(c),
+                        Err(_) => {
+                            errors.push(format!("`{at}.{key}`: {s:?} isn't a colour. Write it as #rrggbb or #rrggbbaa."));
+                            None
+                        }
                     }
-                },
+                }
                 Some(other) => {
-                    errors.push(format!("`{at}.{key}`: {other} isn't a colour. Write it as #rrggbb or #rrggbbaa."));
+                    errors.push(format!(
+                        "`{at}.{key}`: {other} isn't a colour. Write it as #rrggbb or #rrggbbaa."
+                    ));
                     None
                 }
             }
         };
-        let required: Vec<Option<Color>> = REQUIRED.iter().map(|k| colour(k, map.get(*k), true)).collect();
+        let required: Vec<Option<Color>> = REQUIRED
+            .iter()
+            .map(|k| colour(k, map.get(*k), true))
+            .collect();
         let shell = colour("shell", map.get("shell"), false);
         let card = colour("card", map.get("card"), false);
         let terminal = colour("terminal", map.get("terminal"), false);
-        let list = |key: &str, names: &[&str], required: bool, errors: &mut Vec<String>| -> Option<Vec<Color>> {
+        let list = |key: &str,
+                    names: &[&str],
+                    required: bool,
+                    errors: &mut Vec<String>|
+         -> Option<Vec<Color>> {
             match map.get(key) {
                 None | Some(Json::Null) if !required => None,
                 Some(Json::Array(items)) if items.len() == names.len() => {
@@ -133,7 +177,11 @@ impl Palette {
                     (out.len() == names.len()).then_some(out)
                 }
                 _ => {
-                    errors.push(format!("`{at}.{key}` needs {} colours, in this order: {}.", names.len(), names.join(", ")));
+                    errors.push(format!(
+                        "`{at}.{key}` needs {} colours, in this order: {}.",
+                        names.len(),
+                        names.join(", ")
+                    ));
                     None
                 }
             }
@@ -172,7 +220,15 @@ impl Palette {
             out.insert("entry".into(), json!(entry));
         }
         for (key, c) in REQUIRED.iter().zip([
-            self.background, self.raised, self.text, self.muted, self.faint, self.accent, self.danger, self.warning, self.success,
+            self.background,
+            self.raised,
+            self.text,
+            self.muted,
+            self.faint,
+            self.accent,
+            self.danger,
+            self.warning,
+            self.success,
         ]) {
             out.insert((*key).into(), hex(c));
         }
@@ -225,8 +281,22 @@ impl Palette {
         accent.primary = self.accent;
         let s = &self.syntax;
         let ansi = self.ansi.unwrap_or([
-            self.faint, self.danger, self.success, self.warning, self.accent, s[1], s[4], self.text,
-            self.muted, self.danger, self.success, self.warning, self.accent, s[1], s[4], self.text,
+            self.faint,
+            self.danger,
+            self.success,
+            self.warning,
+            self.accent,
+            s[1],
+            s[4],
+            self.text,
+            self.muted,
+            self.danger,
+            self.success,
+            self.warning,
+            self.accent,
+            s[1],
+            s[4],
+            self.text,
         ]);
         let encoded = self.to_json(None).to_string();
         ThemeVariant {
@@ -237,7 +307,11 @@ impl Palette {
             recommended_surface_treatment: SurfaceTreatment::Opaque,
             colors,
             accent,
-            syntax: SYNTAX.iter().zip(self.syntax).map(|(k, c)| ((*k).to_string(), c)).collect::<BTreeMap<_, _>>(),
+            syntax: SYNTAX
+                .iter()
+                .zip(self.syntax)
+                .map(|(k, c)| ((*k).to_string(), c))
+                .collect::<BTreeMap<_, _>>(),
             terminal: TerminalPalette {
                 background: self.terminal.unwrap_or(bg),
                 foreground: self.text,
@@ -278,8 +352,17 @@ impl Ink {
     }
     fn hex(self) -> String {
         let byte = |x: f64| (x + 0.5).floor().clamp(0.0, 255.0) as u8;
-        let a = if self.3 < 255.0 { format!("{:02x}", byte(self.3)) } else { String::new() };
-        format!("#{:02x}{:02x}{:02x}{a}", byte(self.0), byte(self.1), byte(self.2))
+        let a = if self.3 < 255.0 {
+            format!("{:02x}", byte(self.3))
+        } else {
+            String::new()
+        };
+        format!(
+            "#{:02x}{:02x}{:02x}{a}",
+            byte(self.0),
+            byte(self.1),
+            byte(self.2)
+        )
     }
     fn parse(hex: &str) -> Self {
         Ink::of(hex.parse().unwrap_or(Color::BLACK))
@@ -297,7 +380,11 @@ impl Ink {
     fn luminance(self) -> f64 {
         let linear = |ch: f64| {
             let v = ch / 255.0;
-            if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+            if v <= 0.04045 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
         };
         0.2126 * linear(self.0) + 0.7152 * linear(self.1) + 0.0722 * linear(self.2)
     }
@@ -308,14 +395,25 @@ fn contrast(ink: &str, under: &str) -> f64 {
     let u = Ink::parse(under);
     if i.3 < 255.0 {
         let t = i.3 / 255.0;
-        i = Ink::parse(&Ink(i.0 * t + u.0 * (1.0 - t), i.1 * t + u.1 * (1.0 - t), i.2 * t + u.2 * (1.0 - t), 255.0).hex());
+        i = Ink::parse(
+            &Ink(
+                i.0 * t + u.0 * (1.0 - t),
+                i.1 * t + u.1 * (1.0 - t),
+                i.2 * t + u.2 * (1.0 - t),
+                255.0,
+            )
+            .hex(),
+        );
     }
     let (x, y) = (i.luminance(), u.luminance());
     (x.max(y) + 0.05) / (x.min(y) + 0.05)
 }
 
 fn least(ink: &str, unders: &[String]) -> f64 {
-    unders.iter().map(|u| contrast(ink, u)).fold(f64::INFINITY, f64::min)
+    unders
+        .iter()
+        .map(|u| contrast(ink, u))
+        .fold(f64::INFINITY, f64::min)
 }
 
 fn ensure(c: &str, unders: &[String], min: f64) -> String {
@@ -323,7 +421,11 @@ fn ensure(c: &str, unders: &[String], min: f64) -> String {
         return c.to_string();
     }
     let (black, white) = ("#000000", "#ffffff");
-    let target = if contrast(black, &unders[0]) >= contrast(white, &unders[0]) { black } else { white };
+    let target = if contrast(black, &unders[0]) >= contrast(white, &unders[0]) {
+        black
+    } else {
+        white
+    };
     for step in 1..=20 {
         let candidate = Ink::parse(c).mix(Ink::parse(target), step as f64 / 20.0);
         if least(&candidate, unders) >= min {
@@ -340,7 +442,12 @@ pub fn legibility(palette: &Palette, scheme: &str) -> Vec<Fix> {
     let mut fix = |role: &str, c: &str, unders: &[String], min: f64| -> String {
         let out = ensure(c, unders, min);
         if out != c {
-            fixes.push(Fix { role: role.into(), from: c.into(), to: out.clone(), min });
+            fixes.push(Fix {
+                role: role.into(),
+                from: c.into(),
+                to: out.clone(),
+                min,
+            });
         }
         out
     };
@@ -355,24 +462,70 @@ pub fn legibility(palette: &Palette, scheme: &str) -> Vec<Fix> {
     fix("text.secondary", &hex(palette.muted), &surfaces, 4.5);
     fix("text.tertiary", &hex(palette.faint), &surfaces, 3.0);
     let ansi = palette.ansi;
-    let info = ansi.map(|a| a[if dark { 12 } else { 4 }]).unwrap_or(palette.accent);
-    for (tone, c) in [("accent", palette.accent), ("danger", palette.danger), ("warning", palette.warning), ("success", palette.success), ("info", info)] {
+    let info = ansi
+        .map(|a| a[if dark { 12 } else { 4 }])
+        .unwrap_or(palette.accent);
+    for (tone, c) in [
+        ("accent", palette.accent),
+        ("danger", palette.danger),
+        ("warning", palette.warning),
+        ("success", palette.success),
+        ("info", info),
+    ] {
         let filled = fix(tone, &hex(c), &window, 3.0);
         fix(&format!("{tone} ink"), &filled, &surfaces, 4.5);
     }
-    const FIRST: [&str; 11] = ["comment", "keyword", "string", "number", "type", "function", "property", "variable", "punctuation", "tag", "attribute"];
+    const FIRST: [&str; 11] = [
+        "comment",
+        "keyword",
+        "string",
+        "number",
+        "type",
+        "function",
+        "property",
+        "variable",
+        "punctuation",
+        "tag",
+        "attribute",
+    ];
     for (i, name) in FIRST.iter().enumerate() {
         let min = if i == 0 || i == 8 { 3.0 } else { 4.5 };
-        fix(&format!("zeren.syntax.{name}"), &hex(palette.syntax[i]), &code, min);
+        fix(
+            &format!("zeren.syntax.{name}"),
+            &hex(palette.syntax[i]),
+            &code,
+            min,
+        );
     }
     if let Some(ansi) = ansi {
-        for (name, i) in [("teal", 7), ("amber", 4), ("rose", 2), ("violet", 6), ("lime", 3), ("sky", 5)] {
+        for (name, i) in [
+            ("teal", 7),
+            ("amber", 4),
+            ("rose", 2),
+            ("violet", 6),
+            ("lime", 3),
+            ("sky", 5),
+        ] {
             let c = ansi[if dark { i + 8 } else { i } - 1];
-            fix(&format!("zeren.visual.series.{name}"), &hex(c), &window, 3.0);
+            fix(
+                &format!("zeren.visual.series.{name}"),
+                &hex(c),
+                &window,
+                3.0,
+            );
         }
         for (n, c) in ansi.iter().enumerate() {
-            let dim = if dark { n == 0 || n == 8 } else { n == 7 || n == 15 };
-            fix(&format!("terminal.ansi.{n}"), &hex(*c), &surfaces, if dim { 3.0 } else { 4.5 });
+            let dim = if dark {
+                n == 0 || n == 8
+            } else {
+                n == 7 || n == 15
+            };
+            fix(
+                &format!("terminal.ansi.{n}"),
+                &hex(*c),
+                &surfaces,
+                if dim { 3.0 } else { 4.5 },
+            );
         }
     }
     fixes
@@ -387,7 +540,10 @@ pub struct Builtin {
 
 impl Builtin {
     pub fn variant(&self, dark: bool) -> Option<&'static ThemeVariant> {
-        self.variants.iter().copied().find(|v| v.appearance.is_dark() == dark)
+        self.variants
+            .iter()
+            .copied()
+            .find(|v| v.appearance.is_dark() == dark)
     }
 }
 
@@ -397,10 +553,18 @@ pub fn builtin() -> Vec<Builtin> {
         let light = family.variants.iter().find(|v| !v.appearance.is_dark());
         let dark = family.variants.iter().find(|v| v.appearance.is_dark());
         let paired: Vec<&'static ThemeVariant> = [light, dark].into_iter().flatten().collect();
-        out.push(Builtin { id: family.id.clone(), name: family.name.clone(), variants: paired.clone() });
+        out.push(Builtin {
+            id: family.id.clone(),
+            name: family.name.clone(),
+            variants: paired.clone(),
+        });
         for v in &family.variants {
             if !paired.iter().any(|p| p.id == v.id) {
-                out.push(Builtin { id: v.id.clone(), name: v.name.clone(), variants: vec![v] });
+                out.push(Builtin {
+                    id: v.id.clone(),
+                    name: v.name.clone(),
+                    variants: vec![v],
+                });
             }
         }
     }
@@ -412,7 +576,10 @@ pub fn find_builtin(id: &str) -> Option<Builtin> {
 }
 
 pub fn choice_of(theme: &Builtin) -> Choice {
-    Choice { light: theme.variant(false).map(|v| v.id.clone()), dark: theme.variant(true).map(|v| v.id.clone()) }
+    Choice {
+        light: theme.variant(false).map(|v| v.id.clone()),
+        dark: theme.variant(true).map(|v| v.id.clone()),
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -431,7 +598,9 @@ fn template_variant(template: &str, scheme: &str) -> String {
 }
 
 pub fn template_themes(templates: &Path) -> Vec<TemplateTheme> {
-    let Ok(entries) = std::fs::read_dir(templates) else { return Vec::new() };
+    let Ok(entries) = std::fs::read_dir(templates) else {
+        return Vec::new();
+    };
     let mut out = Vec::new();
     for entry in entries.flatten() {
         let id = entry.file_name().to_string_lossy().into_owned();
@@ -443,9 +612,19 @@ pub fn template_themes(templates: &Path) -> Vec<TemplateTheme> {
         if !manifest.is_object() {
             continue;
         }
-        let name = manifest["name"].as_str().filter(|n| !n.trim().is_empty()).unwrap_or(&id).to_string();
-        let file = read_small(&dir.join(TEMPLATE_THEME_FILE)).and_then(|t| crate::luau_data::parse(&t)).unwrap_or(Json::Null);
-        out.push(TemplateTheme { template: id, name, file });
+        let name = manifest["name"]
+            .as_str()
+            .filter(|n| !n.trim().is_empty())
+            .unwrap_or(&id)
+            .to_string();
+        let file = read_small(&dir.join(TEMPLATE_THEME_FILE))
+            .and_then(|t| crate::luau_data::parse(&t))
+            .unwrap_or(Json::Null);
+        out.push(TemplateTheme {
+            template: id,
+            name,
+            file,
+        });
     }
     out.sort_by(|a, b| a.template.cmp(&b.template));
     out
@@ -469,11 +648,17 @@ fn read_small(path: &Path) -> Option<String> {
 }
 
 fn template_theme(t: &TemplateTheme) -> Option<(Vec<Json>, Json)> {
-    let name = t.file["name"].as_str().filter(|n| !n.trim().is_empty()).unwrap_or(&t.name).to_string();
+    let name = t.file["name"]
+        .as_str()
+        .filter(|n| !n.trim().is_empty())
+        .unwrap_or(&t.name)
+        .to_string();
     let entry = template_entry(&t.template);
     let mut palettes = Vec::new();
     for scheme in SCHEMES {
-        let Some(fields) = t.file[scheme].as_object() else { continue };
+        let Some(fields) = t.file[scheme].as_object() else {
+            continue;
+        };
         let mut p = Json::Object(fields.clone());
         p["id"] = json!(template_variant(&t.template, scheme));
         p["name"] = json!(name);
@@ -485,7 +670,10 @@ fn template_theme(t: &TemplateTheme) -> Option<(Vec<Json>, Json)> {
         return None;
     }
     let variants: Vec<Json> = palettes.iter().map(|p| p["id"].clone()).collect();
-    Some((palettes, json!({ "id": entry, "name": name, "source": "template", "template": t.template, "variants": variants })))
+    Some((
+        palettes,
+        json!({ "id": entry, "name": name, "source": "template", "template": t.template, "variants": variants }),
+    ))
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -528,28 +716,46 @@ impl Choice {
 
 fn an_id(value: &str) -> Option<String> {
     let value = value.trim();
-    let ok = !value.is_empty() && value.len() <= 128 && value.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+    let ok = !value.is_empty()
+        && value.len() <= 128
+        && value
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
     ok.then(|| value.to_string())
 }
 
 pub fn chosen(data_dir: &Path) -> Choice {
-    let file: Json = read_small(&data_dir.join(CHOICE_FILE)).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    let file: Json = read_small(&data_dir.join(CHOICE_FILE))
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
     let pick = |scheme: &str| file[scheme].as_str().and_then(an_id);
-    Choice { light: pick("light"), dark: pick("dark") }
+    Choice {
+        light: pick("light"),
+        dark: pick("dark"),
+    }
 }
 
 pub fn save_choice(data_dir: &Path, choice: &Choice) -> Result<()> {
     let bytes = serde_json::to_vec_pretty(&choice.to_json())?;
-    write_atomically(&data_dir.join(CHOICE_FILE), &bytes).map_err(|e| anyhow!("Couldn't keep the theme: {e}"))
+    write_atomically(&data_dir.join(CHOICE_FILE), &bytes)
+        .map_err(|e| anyhow!("Couldn't keep the theme: {e}"))
 }
 
 pub fn choose(data_dir: &Path, asked: &Json) -> Result<Choice> {
     let mut choice = chosen(data_dir);
     for scheme in SCHEMES {
-        let Some(want) = asked.get(scheme) else { continue };
-        let want = want.as_str().ok_or_else(|| anyhow!("A theme is chosen by its id"))?;
+        let Some(want) = asked.get(scheme) else {
+            continue;
+        };
+        let want = want
+            .as_str()
+            .ok_or_else(|| anyhow!("A theme is chosen by its id"))?;
         let slot = choice.slot(scheme).expect("a scheme");
-        *slot = if want.is_empty() { None } else { Some(an_id(want).ok_or_else(|| anyhow!("That isn't a theme"))?) };
+        *slot = if want.is_empty() {
+            None
+        } else {
+            Some(an_id(want).ok_or_else(|| anyhow!("That isn't a theme"))?)
+        };
     }
     save_choice(data_dir, &choice)?;
     Ok(choice)
@@ -562,7 +768,10 @@ fn write_atomically(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)?;
     }
-    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
     let tmp = path.with_file_name(format!(".{name}.{}.tmp", std::process::id()));
     std::fs::write(&tmp, bytes)?;
     std::fs::rename(&tmp, path)
@@ -576,7 +785,8 @@ pub fn describe(library: &CustomThemeLibrary, templates: &[TemplateTheme], choic
             list.push(variant_json(v, &b.id));
         }
         let variants: Vec<&str> = b.variants.iter().map(|v| v.id.as_str()).collect();
-        entries.push(json!({ "id": b.id, "name": b.name, "source": "builtin", "variants": variants }));
+        entries
+            .push(json!({ "id": b.id, "name": b.name, "source": "builtin", "variants": variants }));
     }
     for t in templates {
         if let Some((palettes, entry)) = template_theme(t) {
@@ -600,7 +810,8 @@ pub fn describe(library: &CustomThemeLibrary, templates: &[TemplateTheme], choic
             "variants": entry.family.variants.iter().map(|v| v.id.clone()).collect::<Vec<_>>(),
         }));
     }
-    let mut out = json!({ "state": "ready", "list": list, "entries": entries, "chosen": choice.to_json() });
+    let mut out =
+        json!({ "state": "ready", "list": list, "entries": entries, "chosen": choice.to_json() });
     if let Some(warning) = warning {
         out["warning"] = json!(warning);
     }
@@ -608,7 +819,11 @@ pub fn describe(library: &CustomThemeLibrary, templates: &[TemplateTheme], choic
 }
 
 fn variant_json(v: &ThemeVariant, entry: &str) -> Json {
-    let kind = if v.appearance.is_dark() { "dark" } else { "light" };
+    let kind = if v.appearance.is_dark() {
+        "dark"
+    } else {
+        "light"
+    };
     Palette::of(v).to_json(Some((&v.id, &v.name, kind, entry)))
 }
 
@@ -617,7 +832,12 @@ pub fn describe_dir(data_dir: &Path) -> Json {
         Ok(library) => (library, None),
         Err(error) => (CustomThemeLibrary::default(), Some(error.to_string())),
     };
-    describe(&library, &template_themes(&data_dir.join(TEMPLATES_DIR)), &chosen(data_dir), warning.as_deref())
+    describe(
+        &library,
+        &template_themes(&data_dir.join(TEMPLATES_DIR)),
+        &chosen(data_dir),
+        warning.as_deref(),
+    )
 }
 
 fn source_said(source: &str) -> &'static str {
@@ -631,17 +851,43 @@ fn source_said(source: &str) -> &'static str {
 fn worn(described: &Json, data_dir: &Path) -> BTreeMap<&'static str, (String, String)> {
     let entries = described["entries"].as_array().cloned().unwrap_or_default();
     let list = described["list"].as_array().cloned().unwrap_or_default();
-    let kind_of = |id: &str| list.iter().find(|p| p["id"] == id).and_then(|p| p["kind"].as_str().map(str::to_string));
-    let entry_of = |variant: &str| entries.iter().find(|e| e["variants"].as_array().is_some_and(|v| v.iter().any(|x| x == variant)));
+    let kind_of = |id: &str| {
+        list.iter()
+            .find(|p| p["id"] == id)
+            .and_then(|p| p["kind"].as_str().map(str::to_string))
+    };
+    let entry_of = |variant: &str| {
+        entries.iter().find(|e| {
+            e["variants"]
+                .as_array()
+                .is_some_and(|v| v.iter().any(|x| x == variant))
+        })
+    };
     let running = running_template(&data_dir.join(TEMPLATES_DIR)).map(|t| template_entry(&t));
     let mut out = BTreeMap::new();
     for scheme in SCHEMES {
-        let chosen = described["chosen"][scheme].as_str().filter(|id| kind_of(id).as_deref() == Some(scheme)).map(str::to_string);
-        let suggested = running.as_ref().and_then(|e| entries.iter().find(|x| x["id"] == e.as_str())).and_then(|e| {
-            e["variants"].as_array()?.iter().filter_map(Json::as_str).find(|v| kind_of(v).as_deref() == Some(scheme)).map(str::to_string)
-        });
-        let variant = chosen.or(suggested).unwrap_or_else(|| format!("zeren-{scheme}"));
-        let theme = entry_of(&variant).and_then(|e| e["id"].as_str()).unwrap_or("zeren").to_string();
+        let chosen = described["chosen"][scheme]
+            .as_str()
+            .filter(|id| kind_of(id).as_deref() == Some(scheme))
+            .map(str::to_string);
+        let suggested = running
+            .as_ref()
+            .and_then(|e| entries.iter().find(|x| x["id"] == e.as_str()))
+            .and_then(|e| {
+                e["variants"]
+                    .as_array()?
+                    .iter()
+                    .filter_map(Json::as_str)
+                    .find(|v| kind_of(v).as_deref() == Some(scheme))
+                    .map(str::to_string)
+            });
+        let variant = chosen
+            .or(suggested)
+            .unwrap_or_else(|| format!("zeren-{scheme}"));
+        let theme = entry_of(&variant)
+            .and_then(|e| e["id"].as_str())
+            .unwrap_or("zeren")
+            .to_string();
         out.insert(scheme, (theme, variant));
     }
     out
@@ -650,20 +896,33 @@ fn worn(described: &Json, data_dir: &Path) -> BTreeMap<&'static str, (String, St
 pub fn list(data_dir: &Path) -> Json {
     let described = describe_dir(data_dir);
     let list = described["list"].as_array().cloned().unwrap_or_default();
-    let kind_of = |id: &str| list.iter().find(|p| p["id"] == id).and_then(|p| p["kind"].as_str().map(str::to_string));
+    let kind_of = |id: &str| {
+        list.iter()
+            .find(|p| p["id"] == id)
+            .and_then(|p| p["kind"].as_str().map(str::to_string))
+    };
     let worn = worn(&described, data_dir);
     let mut themes = Vec::new();
     for e in described["entries"].as_array().into_iter().flatten() {
         let source = e["source"].as_str().unwrap_or("");
         let mut variants = Map::new();
-        for v in e["variants"].as_array().into_iter().flatten().filter_map(Json::as_str) {
+        for v in e["variants"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Json::as_str)
+        {
             if let Some(kind) = kind_of(v)
                 && !variants.contains_key(&kind)
             {
                 variants.insert(kind, json!(v));
             }
         }
-        let in_use: Vec<&str> = SCHEMES.iter().copied().filter(|s| worn.get(s).is_some_and(|(t, _)| e["id"] == t.as_str())).collect();
+        let in_use: Vec<&str> = SCHEMES
+            .iter()
+            .copied()
+            .filter(|s| worn.get(s).is_some_and(|(t, _)| e["id"] == t.as_str()))
+            .collect();
         let mut theme = json!({
             "id": e["id"], "name": e["name"], "source": source_said(source), "editable": source == "imported",
             "variants": variants, "in_use": in_use,
@@ -676,7 +935,10 @@ pub fn list(data_dir: &Path) -> Json {
         }
         themes.push(theme);
     }
-    let wearing: Map<String, Json> = worn.iter().map(|(s, (t, v))| ((*s).to_string(), json!({ "theme": t, "variant": v }))).collect();
+    let wearing: Map<String, Json> = worn
+        .iter()
+        .map(|(s, (t, v))| ((*s).to_string(), json!({ "theme": t, "variant": v })))
+        .collect();
     let mut out = json!({ "themes": themes, "wearing": wearing, "chosen": described["chosen"] });
     if let Some(w) = described.get("warning") {
         out["warning"] = w.clone();
@@ -689,7 +951,12 @@ pub fn get(data_dir: &Path, id: &str) -> Result<Json> {
     let entries = described["entries"].as_array().cloned().unwrap_or_default();
     let entry = entries
         .iter()
-        .find(|e| e["id"] == id || e["variants"].as_array().is_some_and(|v| v.iter().any(|x| x == id)))
+        .find(|e| {
+            e["id"] == id
+                || e["variants"]
+                    .as_array()
+                    .is_some_and(|v| v.iter().any(|x| x == id))
+        })
         .ok_or_else(|| anyhow!("There's no theme {id}. list_themes names them."))?;
     let source = entry["source"].as_str().unwrap_or("");
     let list = described["list"].as_array().cloned().unwrap_or_default();
@@ -698,8 +965,12 @@ pub fn get(data_dir: &Path, id: &str) -> Result<Json> {
     });
     let mut adjusted = Vec::new();
     for v in entry["variants"].as_array().into_iter().flatten() {
-        let Some(p) = list.iter().find(|p| &p["id"] == v) else { continue };
-        let Some(kind) = p["kind"].as_str() else { continue };
+        let Some(p) = list.iter().find(|p| &p["id"] == v) else {
+            continue;
+        };
+        let Some(kind) = p["kind"].as_str() else {
+            continue;
+        };
         if out.get(kind).is_some() {
             continue;
         }
@@ -710,13 +981,18 @@ pub fn get(data_dir: &Path, id: &str) -> Result<Json> {
             }
         }
         if let Ok(palette) = Palette::from_json(&colours, kind) {
-            adjusted.extend(legibility(&palette, kind).into_iter().map(|f| scheme_fix(kind, f)));
+            adjusted.extend(
+                legibility(&palette, kind)
+                    .into_iter()
+                    .map(|f| scheme_fix(kind, f)),
+            );
         }
         out[kind] = colours;
     }
     out["adjusted"] = json!(adjusted);
     if source != "imported" {
-        out["note"] = json!("Read-only. To change it, call create_theme with these colours and a new name.");
+        out["note"] =
+            json!("Read-only. To change it, call create_theme with these colours and a new name.");
     }
     Ok(out)
 }
@@ -795,31 +1071,57 @@ fn palettes_asked(light: Option<&Json>, dark: Option<&Json>) -> Result<Asked> {
 }
 
 fn appearance_of(scheme: &str) -> Appearance {
-    if scheme == "dark" { Appearance::Dark } else { Appearance::Light }
+    if scheme == "dark" {
+        Appearance::Dark
+    } else {
+        Appearance::Light
+    }
 }
 
 fn saved(entry: &crate::CustomThemeEntry) -> Saved {
     let mut variants = BTreeMap::new();
     let mut adjusted = Vec::new();
     for v in &entry.family.variants {
-        let scheme = if v.appearance.is_dark() { "dark" } else { "light" };
+        let scheme = if v.appearance.is_dark() {
+            "dark"
+        } else {
+            "light"
+        };
         if variants.contains_key(scheme) {
             continue;
         }
         variants.insert(scheme.to_string(), v.id.clone());
-        adjusted.extend(legibility(&Palette::of(v), scheme).into_iter().map(|f| scheme_fix(scheme, f)));
+        adjusted.extend(
+            legibility(&Palette::of(v), scheme)
+                .into_iter()
+                .map(|f| scheme_fix(scheme, f)),
+        );
     }
-    Saved { id: entry.id.clone(), name: entry.name.clone(), variants, adjusted }
+    Saved {
+        id: entry.id.clone(),
+        name: entry.name.clone(),
+        variants,
+        adjusted,
+    }
 }
 
 fn variant_name(theme: &str, scheme: &str, alone: bool) -> String {
-    if alone { theme.to_string() } else if scheme == "dark" { "Dark".into() } else { "Light".into() }
+    if alone {
+        theme.to_string()
+    } else if scheme == "dark" {
+        "Dark".into()
+    } else {
+        "Light".into()
+    }
 }
 
 pub fn create(data_dir: &Path, name: &str, light: Option<&Json>, dark: Option<&Json>) -> Result<Saved> {
     let name = a_name(name)?;
     let asked = palettes_asked(light, dark)?;
-    let given: Vec<(&str, &Palette)> = asked.iter().filter_map(|(s, p)| p.as_ref().map(|p| (*s, p))).collect();
+    let given: Vec<(&str, &Palette)> = asked
+        .iter()
+        .filter_map(|(s, p)| p.as_ref().map(|p| (*s, p)))
+        .collect();
     if given.is_empty() {
         bail!("Give a palette for `light`, `dark` or both.");
     }
@@ -827,9 +1129,20 @@ pub fn create(data_dir: &Path, name: &str, light: Option<&Json>, dark: Option<&J
     let family_id = format!("custom-{}", slug(&name));
     let variants = given
         .iter()
-        .map(|(scheme, p)| p.variant(&family_id, &format!("{family_id}-{scheme}"), &variant_name(&name, scheme, given.len() == 1), appearance_of(scheme)))
+        .map(|(scheme, p)| {
+            p.variant(
+                &family_id,
+                &format!("{family_id}-{scheme}"),
+                &variant_name(&name, scheme, given.len() == 1),
+                appearance_of(scheme),
+            )
+        })
         .collect();
-    let id = library.install_made(ThemeFamily { id: family_id, name: name.clone(), variants })?;
+    let id = library.install_made(ThemeFamily {
+        id: family_id,
+        name: name.clone(),
+        variants,
+    })?;
     library.save(data_dir)?;
     Ok(saved(library.entry(&id).expect("just made")))
 }
@@ -843,21 +1156,35 @@ pub fn create_from_vscode(data_dir: &Path, name: Option<&str>, theme: &Json) -> 
     if text.len() > MAX_VSCODE_BYTES {
         bail!("That VS Code theme is over {} KB.", MAX_VSCODE_BYTES / 1024);
     }
-    let parsed: Json = json5::from_str(&text).map_err(|e| anyhow!("That isn't a VS Code theme's JSON: {e}"))?;
+    let parsed: Json =
+        json5::from_str(&text).map_err(|e| anyhow!("That isn't a VS Code theme's JSON: {e}"))?;
     if parsed.get("include").is_some() {
         bail!("A theme given inline can't `include` another file. Put its colours in this one.");
     }
     let name = a_name(name.or(parsed["name"].as_str()).unwrap_or("VS Code theme"))?;
     std::fs::create_dir_all(data_dir)?;
-    let dir = data_dir.join(format!(".theme-import-{}-{:x}", std::process::id(), Sha256::digest(text.as_bytes())[0]));
+    let dir = data_dir.join(format!(
+        ".theme-import-{}-{:x}",
+        std::process::id(),
+        Sha256::digest(text.as_bytes())[0]
+    ));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir)?;
     let file = dir.join("theme.json");
     let made = (|| -> Result<Saved> {
         std::fs::write(&file, text.as_bytes())?;
-        let compilation = CustomThemeLibrary::compile(&file, &format!("custom-{}", slug(&name)), &name)?;
+        let compilation =
+            CustomThemeLibrary::compile(&file, &format!("custom-{}", slug(&name)), &name)?;
         if !compilation.failures.is_empty() && compilation.family.variants.is_empty() {
-            bail!("{}", compilation.failures.iter().map(|f| f.message.clone()).collect::<Vec<_>>().join("; "));
+            bail!(
+                "{}",
+                compilation
+                    .failures
+                    .iter()
+                    .map(|f| f.message.clone())
+                    .collect::<Vec<_>>()
+                    .join("; ")
+            );
         }
         let mut library = CustomThemeLibrary::load(data_dir)?;
         let id = library.install(compilation, &[], InstallMode::Snapshot)?;
@@ -879,27 +1206,54 @@ pub struct Imported {
 }
 
 pub fn source_name(path: &Path) -> String {
-    let path = if path.file_name().and_then(|n| n.to_str()) == Some("package.json") { path.parent().unwrap_or(path) } else { path };
-    path.file_stem().and_then(|n| n.to_str()).filter(|n| !n.is_empty()).unwrap_or("Custom theme").to_owned()
+    let path = if path.file_name().and_then(|n| n.to_str()) == Some("package.json") {
+        path.parent().unwrap_or(path)
+    } else {
+        path
+    };
+    path.file_stem()
+        .and_then(|n| n.to_str())
+        .filter(|n| !n.is_empty())
+        .unwrap_or("Custom theme")
+        .to_owned()
 }
 
 pub fn import(data_dir: &Path, path: &Path) -> Result<Imported> {
     let name = source_name(path);
     let compilation = CustomThemeLibrary::compile(path, &format!("custom-{}", slug(&name)), &name)?;
-    let skipped: Vec<String> = compilation.failures.iter().map(|f| format!("{}: {}", f.name, f.message)).collect();
+    let skipped: Vec<String> = compilation
+        .failures
+        .iter()
+        .map(|f| format!("{}: {}", f.name, f.message))
+        .collect();
     let mut library = CustomThemeLibrary::load(data_dir)?;
     let entry = library.install(compilation, &[], InstallMode::Snapshot)?;
     library.save(data_dir)?;
-    let variants = library.entry(&entry).map(|e| e.family.variants.iter().map(|v| v.id.clone()).collect()).unwrap_or_default();
-    Ok(Imported { entry, variants, skipped })
+    let variants = library
+        .entry(&entry)
+        .map(|e| e.family.variants.iter().map(|v| v.id.clone()).collect())
+        .unwrap_or_default();
+    Ok(Imported {
+        entry,
+        variants,
+        skipped,
+    })
 }
 
 fn not_yours(data_dir: &Path, id: &str) -> anyhow::Error {
     let described = describe_dir(data_dir);
-    let known = described["entries"].as_array().into_iter().flatten().find(|e| e["id"] == id);
+    let known = described["entries"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|e| e["id"] == id);
     match known.and_then(|e| e["source"].as_str()) {
-        Some("builtin") => anyhow!("{id} is built in, so it can't be changed. Make a copy: get_theme {id}, then create_theme with its colours and a new name."),
-        Some("template") => anyhow!("{id} is a template's own theme, so it can't be changed here. Make a copy: get_theme {id}, then create_theme with its colours and a new name."),
+        Some("builtin") => anyhow!(
+            "{id} is built in, so it can't be changed. Make a copy: get_theme {id}, then create_theme with its colours and a new name."
+        ),
+        Some("template") => anyhow!(
+            "{id} is a template's own theme, so it can't be changed here. Make a copy: get_theme {id}, then create_theme with its colours and a new name."
+        ),
         _ => anyhow!("There's no theme of yours {id}. list_themes names them."),
     }
 }
@@ -908,7 +1262,9 @@ pub fn update(data_dir: &Path, id: &str, name: Option<&str>, light: Option<&Json
     let asked = palettes_asked(light, dark)?;
     let name = name.map(a_name).transpose()?;
     let mut library = CustomThemeLibrary::load(data_dir)?;
-    let Some(entry) = library.entries.iter_mut().find(|e| e.id == id) else { return Err(not_yours(data_dir, id)) };
+    let Some(entry) = library.entries.iter_mut().find(|e| e.id == id) else {
+        return Err(not_yours(data_dir, id));
+    };
     if let Some(name) = &name {
         entry.name = name.clone();
         entry.family.name = name.clone();
@@ -916,7 +1272,11 @@ pub fn update(data_dir: &Path, id: &str, name: Option<&str>, light: Option<&Json
     let theme = entry.name.clone();
     for (scheme, palette) in &asked {
         let dark = *scheme == "dark";
-        let at = entry.family.variants.iter().position(|v| v.appearance.is_dark() == dark);
+        let at = entry
+            .family
+            .variants
+            .iter()
+            .position(|v| v.appearance.is_dark() == dark);
         match (palette, at) {
             (None, Some(i)) => {
                 let gone = entry.family.variants.remove(i);
@@ -926,7 +1286,12 @@ pub fn update(data_dir: &Path, id: &str, name: Option<&str>, light: Option<&Json
             (None, None) => {}
             (Some(p), Some(i)) => {
                 let old = &entry.family.variants[i];
-                let made = p.variant(&entry.family.id, &old.id.clone(), &old.name.clone(), appearance_of(scheme));
+                let made = p.variant(
+                    &entry.family.id,
+                    &old.id.clone(),
+                    &old.name.clone(),
+                    appearance_of(scheme),
+                );
                 entry.reports.remove(&made.id);
                 entry.family.variants[i] = made;
             }
@@ -938,7 +1303,12 @@ pub fn update(data_dir: &Path, id: &str, name: Option<&str>, light: Option<&Json
                     vid = format!("{base}-{n}");
                     n += 1;
                 }
-                entry.family.variants.push(p.variant(&entry.family.id, &vid, "", appearance_of(scheme)));
+                entry.family.variants.push(p.variant(
+                    &entry.family.id,
+                    &vid,
+                    "",
+                    appearance_of(scheme),
+                ));
                 entry.selected_variant_ids.push(vid);
             }
         }
@@ -949,22 +1319,36 @@ pub fn update(data_dir: &Path, id: &str, name: Option<&str>, light: Option<&Json
     let alone = entry.family.variants.len() == 1;
     let made_here = |v: &ThemeVariant| v.source.format == "zeren-palette";
     for v in &mut entry.family.variants {
-        let scheme = if v.appearance.is_dark() { "dark" } else { "light" };
+        let scheme = if v.appearance.is_dark() {
+            "dark"
+        } else {
+            "light"
+        };
         if alone || made_here(v) || v.name.is_empty() {
             v.name = variant_name(&theme, scheme, alone);
         }
     }
-    entry.family.variants.sort_by_key(|v| v.appearance.is_dark());
+    entry
+        .family
+        .variants
+        .sort_by_key(|v| v.appearance.is_dark());
     entry.status = CustomThemeStatus::Ready;
     let out = saved(entry);
     library.save(data_dir)?;
     let kept: Vec<String> = out.variants.values().cloned().collect();
-    let gone: Vec<String> = asked.iter().filter(|(_, p)| p.is_none()).map(|(s, _)| format!("{id}-{s}")).collect();
+    let gone: Vec<String> = asked
+        .iter()
+        .filter(|(_, p)| p.is_none())
+        .map(|(s, _)| format!("{id}-{s}"))
+        .collect();
     if !gone.is_empty() {
         let mut choice = chosen(data_dir);
         for scheme in SCHEMES {
             let slot = choice.slot(scheme).expect("a scheme");
-            if slot.as_ref().is_some_and(|v| v.starts_with(id) && !kept.contains(v)) {
+            if slot
+                .as_ref()
+                .is_some_and(|v| v.starts_with(id) && !kept.contains(v))
+            {
                 *slot = None;
             }
         }
@@ -975,7 +1359,10 @@ pub fn update(data_dir: &Path, id: &str, name: Option<&str>, light: Option<&Json
 
 pub fn remove(data_dir: &Path, id: &str) -> Result<bool> {
     let mut library = CustomThemeLibrary::load(data_dir)?;
-    let variants: Vec<String> = library.entry(id).map(|e| e.family.variants.iter().map(|v| v.id.clone()).collect()).unwrap_or_default();
+    let variants: Vec<String> = library
+        .entry(id)
+        .map(|e| e.family.variants.iter().map(|v| v.id.clone()).collect())
+        .unwrap_or_default();
     let removed = library.remove(id);
     if removed {
         library.save(data_dir)?;
@@ -995,13 +1382,21 @@ pub fn remove(data_dir: &Path, id: &str) -> Result<bool> {
 }
 
 pub fn delete(data_dir: &Path, id: &str) -> Result<()> {
-    if remove(data_dir, id)? { Ok(()) } else { Err(not_yours(data_dir, id)) }
+    if remove(data_dir, id)? {
+        Ok(())
+    } else {
+        Err(not_yours(data_dir, id))
+    }
 }
 
 pub fn rename(data_dir: &Path, id: &str, name: &str) -> Result<()> {
     let name = a_name(name)?;
     let mut library = CustomThemeLibrary::load(data_dir)?;
-    let entry = library.entries.iter_mut().find(|e| e.id == id).ok_or_else(|| anyhow!("There's no imported theme {id}"))?;
+    let entry = library
+        .entries
+        .iter_mut()
+        .find(|e| e.id == id)
+        .ok_or_else(|| anyhow!("There's no imported theme {id}"))?;
     entry.name = name.clone();
     entry.family.name = name.clone();
     if let [only] = entry.family.variants.as_mut_slice() {
@@ -1013,20 +1408,39 @@ pub fn rename(data_dir: &Path, id: &str, name: &str) -> Result<()> {
 pub fn use_theme(data_dir: &Path, id: &str, slot: &str) -> Result<Json> {
     let described = describe_dir(data_dir);
     let list = described["list"].as_array().cloned().unwrap_or_default();
-    let kind_of = |v: &str| list.iter().find(|p| p["id"] == v).and_then(|p| p["kind"].as_str().map(str::to_string));
+    let kind_of = |v: &str| {
+        list.iter()
+            .find(|p| p["id"] == v)
+            .and_then(|p| p["kind"].as_str().map(str::to_string))
+    };
     let entry = described["entries"]
         .as_array()
         .into_iter()
         .flatten()
-        .find(|e| e["id"] == id || e["variants"].as_array().is_some_and(|v| v.iter().any(|x| x == id)))
+        .find(|e| {
+            e["id"] == id
+                || e["variants"]
+                    .as_array()
+                    .is_some_and(|v| v.iter().any(|x| x == id))
+        })
         .ok_or_else(|| anyhow!("There's no theme {id}. list_themes names them."))?;
     let name = entry["name"].as_str().unwrap_or(id);
     let variants: Vec<String> = if entry["id"] == id {
-        entry["variants"].as_array().into_iter().flatten().filter_map(|v| v.as_str().map(str::to_string)).collect()
+        entry["variants"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str().map(str::to_string))
+            .collect()
     } else {
         vec![id.to_string()]
     };
-    let of = |scheme: &str| variants.iter().find(|v| kind_of(v).as_deref() == Some(scheme)).cloned();
+    let of = |scheme: &str| {
+        variants
+            .iter()
+            .find(|v| kind_of(v).as_deref() == Some(scheme))
+            .cloned()
+    };
     let schemes: Vec<&str> = match slot {
         "both" | "" => SCHEMES.to_vec(),
         "light" | "dark" => vec![slot],
@@ -1040,7 +1454,9 @@ pub fn use_theme(data_dir: &Path, id: &str, slot: &str) -> Result<Json> {
             }
             None if slot == "light" || slot == "dark" => {
                 let other = if *scheme == "dark" { "light" } else { "dark" };
-                bail!("{name} has no {scheme} version. Use it for {other}, or pick another theme for {scheme}.");
+                bail!(
+                    "{name} has no {scheme} version. Use it for {other}, or pick another theme for {scheme}."
+                );
             }
             None => {}
         }
@@ -1049,7 +1465,9 @@ pub fn use_theme(data_dir: &Path, id: &str, slot: &str) -> Result<Json> {
         bail!("{name} has no palette to wear.");
     }
     let choice = choose(data_dir, &Json::Object(asked.clone()))?;
-    Ok(json!({ "theme": entry["id"], "name": name, "worn_for": asked.keys().collect::<Vec<_>>(), "chosen": choice.to_json() }))
+    Ok(
+        json!({ "theme": entry["id"], "name": name, "worn_for": asked.keys().collect::<Vec<_>>(), "chosen": choice.to_json() }),
+    )
 }
 
 pub fn library_path(data_dir: &Path) -> PathBuf {
@@ -1065,7 +1483,12 @@ mod tests {
     }
 
     fn palette(seed: &str) -> Json {
-        let v = builtin_registry().families.iter().flat_map(|f| &f.variants).find(|v| v.id == seed).unwrap();
+        let v = builtin_registry()
+            .families
+            .iter()
+            .flat_map(|f| &f.variants)
+            .find(|v| v.id == seed)
+            .unwrap();
         Palette::of(v).to_json(None)
     }
 
@@ -1084,7 +1507,10 @@ mod tests {
         let back = Palette::of(&p.variant("custom-x", "custom-x-dark", "X", Appearance::Dark));
         assert_eq!(back.background, p.background);
         assert_eq!(back.shell, Some(p.background));
-        assert_eq!(Palette::of(&back.variant("custom-x", "custom-x-dark", "X", Appearance::Dark)), back);
+        assert_eq!(
+            Palette::of(&back.variant("custom-x", "custom-x-dark", "X", Appearance::Dark)),
+            back
+        );
     }
 
     #[test]
@@ -1119,12 +1545,21 @@ mod tests {
     fn made_got_changed_used_and_deleted() {
         let d = data();
         let dir = d.path();
-        let made = create(dir, "Ink", Some(&palette("github-light")), Some(&palette("tokyo-night"))).unwrap();
+        let made = create(
+            dir,
+            "Ink",
+            Some(&palette("github-light")),
+            Some(&palette("tokyo-night")),
+        )
+        .unwrap();
         assert_eq!(made.id, "custom-ink");
         assert_eq!(made.variants["light"], "custom-ink-light");
         assert_eq!(made.variants["dark"], "custom-ink-dark");
         let got = get(dir, "custom-ink").unwrap();
-        assert_eq!((got["editable"].as_bool(), got["source"].as_str()), (Some(true), Some("yours")));
+        assert_eq!(
+            (got["editable"].as_bool(), got["source"].as_str()),
+            (Some(true), Some("yours"))
+        );
         assert_eq!(got["dark"], palette("tokyo-night"), "colours as given");
         let listed = list(dir);
         let ink = listed["themes"].as_array().unwrap().iter().find(|t| t["id"] == "custom-ink").unwrap();
@@ -1143,7 +1578,10 @@ mod tests {
         assert_eq!(listed["wearing"]["dark"], json!({ "theme": "custom-ink", "variant": "custom-ink-dark" }));
         update(dir, "custom-ink", None, Some(&Json::Null), None).unwrap();
         assert!(get(dir, "custom-ink").unwrap().get("light").is_none());
-        assert!(update(dir, "custom-ink", None, None, Some(&Json::Null)).is_err(), "never none");
+        assert!(
+            update(dir, "custom-ink", None, None, Some(&Json::Null)).is_err(),
+            "never none"
+        );
         delete(dir, "custom-ink").unwrap();
         assert!(chosen(dir).is_empty());
         assert!(delete(dir, "custom-ink").is_err());
@@ -1161,15 +1599,29 @@ mod tests {
         std::fs::write(t.join("zeron-template.json"), r#"{"name":"Ledger"}"#).unwrap();
         std::fs::write(t.join("theme.luau"), "return { name = \"Ledger Ink\", dark = { background = \"#2e3440\" } }").unwrap();
         std::fs::write(dir.join("templates/.active"), "ledger").unwrap();
-        assert!(delete(dir, "template-ledger").unwrap_err().to_string().contains("template's own"));
+        assert!(
+            delete(dir, "template-ledger")
+                .unwrap_err()
+                .to_string()
+                .contains("template's own")
+        );
         let listed = list(dir);
         assert_eq!(listed["wearing"]["dark"]["theme"], "template-ledger", "nothing chosen: the running template's");
         let dracula = get(dir, "dracula").unwrap();
         assert_eq!(dracula["editable"], false);
-        assert!(dracula.get("light").is_none() && dracula["note"].as_str().unwrap().contains("create_theme"));
+        assert!(
+            dracula.get("light").is_none()
+                && dracula["note"].as_str().unwrap().contains("create_theme")
+        );
         let copy = create(dir, "My Dracula", None, Some(&dracula["dark"])).unwrap();
         assert_eq!(get(dir, &copy.id).unwrap()["dark"], dracula["dark"]);
-        assert_eq!(copy.adjusted, get(dir, "dracula").unwrap()["adjusted"].as_array().unwrap().clone());
+        assert_eq!(
+            copy.adjusted,
+            get(dir, "dracula").unwrap()["adjusted"]
+                .as_array()
+                .unwrap()
+                .clone()
+        );
     }
 
     #[test]
@@ -1177,13 +1629,26 @@ mod tests {
         let d = data();
         let dir = d.path();
         let both = use_theme(dir, "gruvbox", "both").unwrap();
-        assert_eq!(both["chosen"], json!({ "light": "gruvbox-light", "dark": "gruvbox-dark" }));
+        assert_eq!(
+            both["chosen"],
+            json!({ "light": "gruvbox-light", "dark": "gruvbox-dark" })
+        );
         let err = use_theme(dir, "dracula", "light").unwrap_err().to_string();
         assert!(err.contains("no light version"), "{err}");
         use_theme(dir, "dracula", "both").unwrap();
-        assert_eq!(chosen(dir), Choice { light: Some("gruvbox-light".into()), dark: Some("dracula".into()) });
+        assert_eq!(
+            chosen(dir),
+            Choice {
+                light: Some("gruvbox-light".into()),
+                dark: Some("dracula".into())
+            }
+        );
         use_theme(dir, "github-light", "both").unwrap();
-        assert_eq!(chosen(dir).light.as_deref(), Some("github-light"), "a variant's id works too");
+        assert_eq!(
+            chosen(dir).light.as_deref(),
+            Some("github-light"),
+            "a variant's id works too"
+        );
         assert!(use_theme(dir, "gruvbox", "sideways").is_err());
         assert!(use_theme(dir, "nope", "both").is_err());
     }
@@ -1198,7 +1663,12 @@ mod tests {
         assert_eq!(text.from, "#eeeeee");
         assert!(contrast(&text.to, "#ffffff") >= 4.5);
         let saved = create(data().path(), "Faint", Some(&faint), None).unwrap();
-        assert!(saved.adjusted.iter().any(|f| f["role"] == "text.primary" && f["scheme"] == "light"));
+        assert!(
+            saved
+                .adjusted
+                .iter()
+                .any(|f| f["role"] == "text.primary" && f["scheme"] == "light")
+        );
     }
 
     #[test]
@@ -1213,10 +1683,19 @@ mod tests {
         let saved = create_from_vscode(dir, None, &theme).unwrap();
         assert_eq!(saved.name, "Harbor Night");
         assert!(saved.variants.contains_key("dark"));
-        assert_eq!(get(dir, &saved.id).unwrap()["dark"]["background"], "#14181f");
+        assert_eq!(
+            get(dir, &saved.id).unwrap()["dark"]["background"],
+            "#14181f"
+        );
         assert!(create_from_vscode(dir, None, &json!({ "include": "./other.json" })).is_err());
         assert!(create_from_vscode(dir, None, &json!(3)).is_err());
-        assert!(std::fs::read_dir(dir).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().starts_with(".theme-import")), "nothing left behind");
+        assert!(
+            std::fs::read_dir(dir)
+                .unwrap()
+                .flatten()
+                .all(|e| !e.file_name().to_string_lossy().starts_with(".theme-import")),
+            "nothing left behind"
+        );
     }
 
     #[test]
@@ -1239,11 +1718,29 @@ mod tests {
         let all = builtin();
         assert_eq!(all[0].id, "zeren");
         let ayu = find_builtin("ayu").unwrap();
-        assert_eq!(ayu.variants.iter().map(|v| v.id.as_str()).collect::<Vec<_>>(), ["ayu-light", "ayu-dark"]);
+        assert_eq!(
+            ayu.variants
+                .iter()
+                .map(|v| v.id.as_str())
+                .collect::<Vec<_>>(),
+            ["ayu-light", "ayu-dark"]
+        );
         assert_eq!(find_builtin("ayu-mirage").unwrap().variants.len(), 1);
-        let variants: usize = builtin_registry().families.iter().map(|f| f.variants.len()).sum();
-        assert_eq!(all.iter().map(|b| b.variants.len()).sum::<usize>(), variants);
-        let described = describe(&CustomThemeLibrary::default(), &[], &Choice::default(), None);
+        let variants: usize = builtin_registry()
+            .families
+            .iter()
+            .map(|f| f.variants.len())
+            .sum();
+        assert_eq!(
+            all.iter().map(|b| b.variants.len()).sum::<usize>(),
+            variants
+        );
+        let described = describe(
+            &CustomThemeLibrary::default(),
+            &[],
+            &Choice::default(),
+            None,
+        );
         assert_eq!(described["list"].as_array().unwrap().len(), variants);
     }
 }
