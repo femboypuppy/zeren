@@ -44,7 +44,9 @@ jobs:
     secrets: inherit
     with:
       version: ${{ needs.version.outputs.version }}
-      platforms: ${{ github.event_name == 'push' && 'macos linux windows' || inputs.platforms }}
+      # Hosted Apple-silicon runners are often unavailable, so a tag builds Linux and Windows;
+      # run this workflow by hand with `macos` added to build the Mac app too.
+      platforms: ${{ github.event_name == 'push' && 'linux windows' || inputs.platforms }}
       windows-feed: ${{ github.repository != 'zeronsh/zeron' && format('https://github.com/{0}/releases/latest/download', github.repository) || 'https://zeron.sh/releases' }}
 
   publish:
@@ -65,7 +67,6 @@ jobs:
           ver="${GITHUB_REF_NAME#v}"
           ls dist/
           for platform in linux-x86_64.tar.gz linux-aarch64.tar.gz \
-              macos-arm64.dmg macos-arm64-app.tar.gz \
               windows-x86_64.zip windows-x86_64.exe windows-x86_64-setup.exe; do
             test -f "dist/zeren-$ver-$platform" \
               || { echo "missing artifact for tag v$ver: $platform — check builds and Cargo.toml version"; exit 1; }
