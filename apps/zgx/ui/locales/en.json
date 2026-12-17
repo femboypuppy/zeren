@@ -494,6 +494,7 @@
         "projects_first": "Projects first",
         "empty_projects": "Empty projects",
         "activity": "Activity",
+        "activity_by_project": "Group by project",
         "activity_settings": "Activity settings…"
       },
       "empty": "No sessions yet",
@@ -1408,6 +1409,29 @@
         }
       }
     },
+    "usage": {
+      "title": "Usage",
+      "terms": "tokens cost spend spent million budget stats history",
+      "range": {
+        "label": "Period",
+        "terms": "days week month all time",
+        "week": "7 days",
+        "month": "30 days",
+        "quarter": "90 days",
+        "all": "All time"
+      },
+      "tokens": "Tokens",
+      "cost": "Cost",
+      "turns": "Turns",
+      "active": "Active time",
+      "daily": "Tokens per day",
+      "models": "By model",
+      "providers": "By agent",
+      "failed": {
+        "title": "Usage isn't available",
+        "body": "The engine didn't send the usage history. Retry in a moment."
+      }
+    },
     "notifications": {
       "title": "Notifications",
       "terms": "alerts sounds banners",
@@ -1436,6 +1460,15 @@
         "label": "Task completed",
         "terms": "done finished audio sound",
         "name": "Task completed sound"
+      },
+      "done_sound": {
+        "label": "Completion sound",
+        "terms": "chime bell drop choose tone audio sound",
+        "description": "Which sound plays when a task finishes.",
+        "done": "Classic",
+        "done-soft-chime": "Soft chime",
+        "done-warm-bell": "Warm bell",
+        "done-quiet-drop": "Quiet drop"
       },
       "sound_request": {
         "label": "Input required",

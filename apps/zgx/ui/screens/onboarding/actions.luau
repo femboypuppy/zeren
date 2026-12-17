@@ -211,7 +211,7 @@ function M.signed_out()
 	state.name_done:set(false)
 	state.claimed:set(false)
 	M.forget_org()
-	state.step:set("signin")
+	state.step:set("appearance")
 end
 
 function M.org_made(organization_id: string, name: string)

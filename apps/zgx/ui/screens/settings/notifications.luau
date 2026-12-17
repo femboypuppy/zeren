@@ -18,6 +18,7 @@ search.index(M.ID, ui.t("settings.notifications.title"), ui.t("settings.notifica
 	{ key = "background_only", title = ui.t("settings.notifications.background_only.label"), section = ui.t("settings.notifications.desktop_section"), terms = ui.t("settings.notifications.background_only.terms") },
 	{ key = "sounds", title = ui.t("settings.notifications.sounds.label"), section = ui.t("settings.notifications.sounds_section"), terms = ui.t("settings.notifications.sounds.terms") },
 	{ key = "sound_done", title = ui.t("settings.notifications.sound_done.label"), section = ui.t("settings.notifications.sounds_section"), terms = ui.t("settings.notifications.sound_done.terms") },
+	{ key = "sound_done_choice", title = ui.t("settings.notifications.done_sound.label"), section = ui.t("settings.notifications.sounds_section"), terms = ui.t("settings.notifications.done_sound.terms") },
 	{ key = "sound_request", title = ui.t("settings.notifications.sound_request.label"), section = ui.t("settings.notifications.sounds_section"), terms = ui.t("settings.notifications.sound_request.terms") },
 	{ key = "sound_attention", title = ui.t("settings.notifications.sound_attention.label"), section = ui.t("settings.notifications.sounds_section"), terms = ui.t("settings.notifications.sound_attention.terms") },
 })
@@ -124,6 +125,25 @@ function M.view(): Node
 				under(prefs.sounds, "sound_done", {
 					label = ui.t("settings.notifications.sound_done.label"),
 					control = ds.Switch { value = prefs.sound("done"), label = ui.t("settings.notifications.sound_done.name") },
+				}),
+				under(prefs.sounds, "sound_done_choice", {
+					label = ui.t("settings.notifications.done_sound.label"),
+					description = ui.t("settings.notifications.done_sound.description"),
+					control = ds.Select {
+						value = prefs.done_sound,
+						name = ui.t("settings.notifications.done_sound.label"),
+						w = 168,
+						options = function(): { any }
+							local out = {}
+							for _, id in prefs.DONE_SOUNDS do
+								table.insert(out, { value = id, label = ui.t(`settings.notifications.done_sound.{id}`):get() })
+							end
+							return out
+						end,
+						on_change = function(id: any)
+							host.invoke("sound.play", id)
+						end,
+					},
 				}),
 				under(prefs.sounds, "sound_request", {
 					label = ui.t("settings.notifications.sound_request.label"),

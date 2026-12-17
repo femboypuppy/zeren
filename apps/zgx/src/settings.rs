@@ -24,6 +24,7 @@ const ENGINE_METHODS: &[&str] = &[
     "GetBackgroundSettings",
     "SetBackgroundSettings",
     "SetViewportFocus",
+    "GetUsageReport",
 ];
 
 pub fn install(_cx: &mut WindowContext, host: &ScriptHost) {
@@ -217,6 +218,9 @@ pub fn install(_cx: &mut WindowContext, host: &ScriptHost) {
             "done" => SOUND_DONE,
             "request" => SOUND_REQUEST,
             "attention" => SOUND_ATTENTION,
+            "done-soft-chime" => SOUND_DONE_SOFT_CHIME,
+            "done-warm-bell" => SOUND_DONE_WARM_BELL,
+            "done-quiet-drop" => SOUND_DONE_QUIET_DROP,
             _ => return,
         };
         std::thread::spawn(move || play(data));
@@ -361,6 +365,9 @@ const AGENT_UPDATES: &str = "agentUpdateNotifications";
 static SOUND_DONE: &[u8] = include_bytes!("../sounds/done.wav");
 static SOUND_REQUEST: &[u8] = include_bytes!("../sounds/request.wav");
 static SOUND_ATTENTION: &[u8] = include_bytes!("../sounds/attention.wav");
+static SOUND_DONE_SOFT_CHIME: &[u8] = include_bytes!("../sounds/done-soft-chime.wav");
+static SOUND_DONE_WARM_BELL: &[u8] = include_bytes!("../sounds/done-warm-bell.wav");
+static SOUND_DONE_QUIET_DROP: &[u8] = include_bytes!("../sounds/done-quiet-drop.wav");
 
 fn ui_settings_path() -> Option<std::path::PathBuf> {
     engine::get().ipc_endpoint().map(|(_, dir)| dir.join("ui-settings.json"))
@@ -700,7 +707,7 @@ mod tests {
     #[cfg(target_os = "macos")]
     #[test]
     fn every_sound_registers_with_the_system_sound_server() {
-        for data in [SOUND_DONE, SOUND_REQUEST, SOUND_ATTENTION, crate::appshots::SOUND] {
+        for data in [SOUND_DONE, SOUND_REQUEST, SOUND_ATTENTION, SOUND_DONE_SOFT_CHIME, SOUND_DONE_WARM_BELL, SOUND_DONE_QUIET_DROP, crate::appshots::SOUND] {
             let path = sound_file(data).expect("write the sound");
             let registered = crate::system_sound::register(&path);
             let _ = std::fs::remove_file(&path);

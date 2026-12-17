@@ -789,15 +789,14 @@ local M = {}
 M.user = user
 M.account = {
 	on_user = function()
-		route.settings("profile")
+		route.settings("general")
 	end,
 	user_open = function(): boolean
-		local c = route.current:get()
-		return c.name == "settings" and c.page == "profile"
+		return false
 	end,
 	on_settings = function()
 		local c = route.current:peek()
-		if c.name == "settings" and c.page ~= "profile" then
+		if c.name == "settings" then
 			route.leave_settings()
 		else
 			route.settings(if c.name == "settings" then "general" else nil)
@@ -805,7 +804,7 @@ M.account = {
 	end,
 	settings_open = function(): boolean
 		local c = route.current:get()
-		return c.name == "settings" and c.page ~= "profile"
+		return c.name == "settings"
 	end,
 }
 
@@ -1507,6 +1506,7 @@ M.Sidebar = ui.component(function(props: Props): Node
 			return groups:get().list
 		end :: any,
 		activity = activity.on,
+		activity_by_project = activity.by_project,
 		on_activity_settings = function()
 			route.settings("activity")
 		end,

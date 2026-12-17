@@ -10,7 +10,7 @@ local M = {}
 
 M.PATHS = {
 	signed_in = { "signin", "appearance", "username", "card", "org", "invite", "github", "providers", "done" },
-	skipped = { "signin", "appearance", "providers", "done" },
+	skipped = { "appearance", "providers", "done" },
 } :: { [Path]: { Step } }
 
 M.WELCOME = { "signin", "username", "card", "done" } :: { Step }
@@ -32,7 +32,7 @@ M.device_done = ui.persist("onboarding_done", {} :: { [string]: boolean })
 M.passed = ui.state("passed", {} :: { [string]: boolean })
 M.replay = ui.shared("onboarding.replay", false):peek() == true
 
-local start = ui.shared("onboarding.start", "signin"):peek() :: Step
+local start = ui.shared("onboarding.start", "appearance"):peek() :: Step
 M.step = ui.state("step", start)
 M.path = ui.state("path", "skipped" :: Path)
 M.name_done = ui.state("name_done", false)

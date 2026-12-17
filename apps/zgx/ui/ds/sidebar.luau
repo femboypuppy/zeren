@@ -99,6 +99,7 @@ export type Props = {
 	on_page: ((page: any) -> ())?,
 	on_archive: ((id: string) -> ())?,
 	activity: State<boolean>?,
+	activity_by_project: State<boolean>?,
 	on_activity_settings: (() -> ())?,
 	on_user: (() -> ())?,
 	user_open: (() -> boolean)?,
@@ -275,6 +276,7 @@ type Item = {
 	sec: Section?,
 	n: number?,
 	title: string?,
+	label: string?,
 	text: string?,
 	fold: (() -> Fold)?,
 	open: State<boolean>?,
@@ -2491,7 +2493,34 @@ return ui.component(function(props: Props): Node
 			local lf = fold.activity()
 			add({ kind = "title", key = "title:activity", place = "regular", chain = {}, title = "ds.sidebar.activity", n = #list, fold = fold.activity, open = fold.activity_open, base = title_h })
 			if lf.present then
-				sessions_rows("activity", ranked(list), "none", { lf }, "regular")
+				local by_project = props.activity_by_project ~= nil and props.activity_by_project:get() == true
+				if not by_project then
+					sessions_rows("activity", ranked(list), "none", { lf }, "regular")
+				else
+					local buckets: { [string]: { Session } } = {}
+					local names: { [string]: string } = {}
+					local order: { string } = {}
+					for _, s in ranked(list) do
+						local p = index:get().project_of[s.id]
+						local id = if p then p.id else "::none"
+						if not buckets[id] then
+							buckets[id] = {}
+							names[id] = if p then p.name else locale.s("shell.sidebar.chats")
+							table.insert(order, id)
+						end
+						table.insert(buckets[id], s)
+					end
+					for _, id in order do
+						local key = `proj:{id}`
+						local pf = fold.group(key)
+						add({ kind = "title", key = `title:{key}`, place = "regular", chain = { lf }, title = "", label = names[id], n = #buckets[id], fold = function(): Fold
+							return fold.group(key)
+						end, open = opened[key], base = title_h })
+						if pf.present then
+							sessions_rows("activity", buckets[id], "none", { lf, pf }, "regular")
+						end
+					end
+				end
 			end
 			local shelves = {
 				{ key = "working", title = "ds.sidebar.working", sessions = ranked(shelved.working) },
@@ -3623,7 +3652,7 @@ fn layer(input:LayerInput)->vec4<f32> {
 				end
 			end
 			if it.kind == "title" then
-				node = section(locale.t(it.title :: string), fold.switch(it.fold :: () -> Fold, it.open :: State<boolean>), function(): number
+				node = section(if it.label then it.label :: string else locale.t(it.title :: string), fold.switch(it.fold :: () -> Fold, it.open :: State<boolean>), function(): number
 					return now().n or 0
 				end)
 			elseif it.kind == "own" then
@@ -4358,6 +4387,19 @@ fn layer(input:LayerInput)->vec4<f32> {
 								view_open:set(false)
 							end,
 						},
+						if props.activity_by_project
+							then Menu.Row {
+								icon = "folder",
+								label = locale.s("ds.sidebar.view.activity_by_project"),
+								checked = function(): boolean
+									return (props.activity_by_project :: State<boolean>):get() == true
+								end,
+								on_click = function()
+									local st = props.activity_by_project :: State<boolean>
+									st:set(not st:peek())
+								end,
+							}
+							else nil,
 						if props.on_activity_settings
 							then Menu.Row {
 								icon = "settings",

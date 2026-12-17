@@ -177,10 +177,10 @@ test("the organization turning out to be had moves on by its role", function()
 	expect(state.step:peek()).to_be("github")
 end)
 
-test("without an account: the look, the agents, done, and back to Sign in", function()
+test("without an account: the look, the agents, done, and back", function()
 	expect(run { path = "skipped" }).to_be("appearance")
 	expect(forward("appearance")).to_equal({ "appearance", "providers", "done" })
-	expect(backward("done")).to_equal({ "done", "providers", "appearance", "signin" })
+	expect(backward("done")).to_equal({ "done", "providers", "appearance" })
 end)
 
 test("an account that finished every page opens on done, and Back still works", function()

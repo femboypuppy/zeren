@@ -494,6 +494,7 @@
         "projects_first": "项目优先",
         "empty_projects": "空项目",
         "activity": "动态",
+        "activity_by_project": "按项目分组",
         "activity_settings": "动态设置…"
       },
       "empty": "暂无会话",
@@ -1408,6 +1409,29 @@
         }
       }
     },
+    "usage": {
+      "title": "用量",
+      "terms": "令牌 token 费用 花费 统计 历史 usage",
+      "range": {
+        "label": "时间范围",
+        "terms": "天 周 月 全部",
+        "week": "7 天",
+        "month": "30 天",
+        "quarter": "90 天",
+        "all": "全部"
+      },
+      "tokens": "令牌",
+      "cost": "费用",
+      "turns": "轮次",
+      "active": "活跃时间",
+      "daily": "每日令牌",
+      "models": "按模型",
+      "providers": "按智能体",
+      "failed": {
+        "title": "无法获取用量",
+        "body": "引擎没有返回用量历史，请稍后重试。"
+      }
+    },
     "notifications": {
       "title": "通知",
       "terms": "提醒 声音 横幅 alerts sounds banners",
@@ -1436,6 +1460,15 @@
         "label": "任务已完成",
         "terms": "完成 音频 声音 done finished audio sound",
         "name": "任务完成提示音"
+      },
+      "done_sound": {
+        "label": "完成提示音",
+        "terms": "提示音 铃声 选择 声音 chime bell audio sound",
+        "description": "任务完成时播放的声音。",
+        "done": "经典",
+        "done-soft-chime": "轻柔铃声",
+        "done-warm-bell": "温暖钟声",
+        "done-quiet-drop": "安静水滴"
       },
       "sound_request": {
         "label": "需要输入",

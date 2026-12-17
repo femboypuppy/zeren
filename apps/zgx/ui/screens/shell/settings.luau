@@ -367,7 +367,13 @@ function M.View(props: { inset: boolean?, collapsed: State<boolean>? }?): Node
 							items = "center",
 							page.view(),
 						}
-					end, { w_full = true, items = "center" }),
+					end, {
+						w_full = true,
+						items = "center",
+						mode = "wait",
+						enter = motion.transition { opacity = { 0, 1 }, y = { 10, 0 }, duration = 260, ease = "outExpo" },
+						exit = motion.transition { opacity = 0, duration = 100, ease = "inQuad" },
+					}),
 				},
 			},
 		},

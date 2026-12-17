@@ -58,6 +58,18 @@ local each = {
 	attention = ui.persist("settings_sound_attention", true),
 }
 
+M.done_sound = ui.persist("settings_done_sound", "done")
+M.DONE_SOUNDS = { "done", "done-soft-chime", "done-warm-bell", "done-quiet-drop" }
+
+-- The file the "task completed" chime plays: the one picked in Settings → Notifications.
+function M.sound_file(kind: string): string
+	if kind ~= "done" then
+		return kind
+	end
+	local chosen = M.done_sound:peek()
+	return if table.find(M.DONE_SOUNDS, chosen) then chosen else "done"
+end
+
 function M.sound(kind: string): State<boolean>
 	return each[kind] or M.sounds
 end
