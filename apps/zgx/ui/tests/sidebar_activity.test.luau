@@ -1,12 +1,14 @@
 local SIDE = "#shell-sidebar"
 local ON = "screens/shell/activity.luau::shell_sidebar_activity"
 local FOLDED = "screens/shell/sidebar.luau::shell_sidebar_folded"
+local BY_PROJECT = "screens/shell/activity.luau::activity_by_project"
 
 local function open(): any
 	local app = mount("shell_fixture.luau")
 	app:resize(1200, 900)
 	app:frames(30)
 	app:set_state(ON, true)
+	app:set_state(BY_PROJECT, false)
 	app:frames(40)
 	return app
 end
@@ -48,6 +50,15 @@ test("Activity: Activity lists every chat newest first, no groups, its shelves f
 	expect(shows(app, "Old experiment")).to_be(false)
 	expect(top(app, "Working 1") - top(app, "Answer the review") > 200).to_be(true)
 	expect(top(app, "Working 1") < top(app, "Archived 1")).to_be(true)
+end)
+
+test("Activity: grouped by project, each project is a heading over its chats", function()
+	local app = open()
+	app:set_state(BY_PROJECT, true)
+	settle(app)
+	expect(shows(app, "Atlas")).to_be(true)
+	expect(shows(app, "Borealis")).to_be(true)
+	expect(shows(app, "Write the docs")).to_be(true)
 end)
 
 test("Activity: a shelf opens from its title and stays open", function()
