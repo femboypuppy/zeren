@@ -3,6 +3,8 @@ name: zgx UI tests
 # Runs the Luau UI tests (`zgx test ui`) on their own, by hand, against any branch.
 on:
   workflow_dispatch:
+  push:
+    branches: [feat/zgx-ui-restore]
 
 permissions:
   contents: read
