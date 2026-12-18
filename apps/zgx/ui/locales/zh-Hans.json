@@ -494,6 +494,8 @@
         "projects_first": "项目优先",
         "empty_projects": "空项目",
         "activity": "动态",
+        "mode": "会话排序",
+        "mode_project": "项目",
         "activity_by_project": "按项目分组",
         "activity_settings": "动态设置…"
       },
@@ -1409,7 +1411,107 @@
         }
       }
     },
-    "usage": {
+     "discord": {
+      "title": "Discord",
+      "terms": "discord rich presence 动态 状态 令牌 费用 时长",
+      "enabled": {
+        "label": "在 Discord 上显示动态",
+        "terms": "rich presence 分享 状态",
+        "description": "Zeren 运行时，仅把下面打开的内容显示为你的 Discord 动态。项目名称、提示词、文件路径和对话内容永远不会分享。需要 Discord 桌面版。"
+      },
+      "show_section": "显示内容",
+      "agent": {
+        "label": "智能体",
+        "terms": "编程智能体 claude codex",
+        "description": "你正在使用的编程智能体，例如 Claude Code。"
+      },
+      "tokens": {
+        "label": "令牌用量",
+        "terms": "输入 输出 总计 令牌",
+        "description": "输入和输出令牌。智能体未上报时显示“用量不可用”。"
+      },
+      "cost": {
+        "label": "预估费用",
+        "terms": "美元 价格 花费 api",
+        "description": "智能体自己估算的 API 费用（美元），未上报时不显示。订阅套餐可能没有 API 费用。"
+      },
+      "elapsed": {
+        "label": "已用时间",
+        "terms": "时间 时长 计时",
+        "description": "你已工作的时长。"
+      },
+      "scope": {
+        "label": "显示的用量",
+        "terms": "会话 总计 全部",
+        "description": "当前会话的用量，或 Zeren 在此设备上记录的全部用量。",
+        "session": "会话",
+        "total": "总计"
+      },
+      "status": {
+        "label": "状态",
+        "off": "已关闭。",
+        "waiting": "正在等待 Discord。启动 Discord 桌面版后 Zeren 会自动连接。",
+        "connected": "已连接到 Discord。",
+        "no_app_id": "此版本没有 Discord 应用 ID，因此无法显示。参见 docs/discord-presence.md。"
+      }
+    },
+    "phone": {
+      "title": "关联手机",
+      "terms": "手机 安卓 移动 二维码 配对 关联 设备 扫描",
+      "intro": "把 Zeren 安卓应用直接连接到这台电脑。手机直接与这台电脑通信，中间没有账号、服务器或中继，因此 Zeren 必须在这里运行，且手机能够访问到。",
+      "start": "关联手机",
+      "again": "关联另一部手机",
+      "cancel": "取消",
+      "waiting": {
+        "title": "用 Zeren 安卓应用扫描此二维码",
+        "body": "此二维码只能使用一次，{minutes} 分钟后失效。之后两个屏幕会显示一个六位数代码供核对。",
+        "image": "配对二维码"
+      },
+      "verify": {
+        "title": "两个屏幕显示的代码相同吗？",
+        "body": "{phone} 想要关联到这台电脑。仅在它显示的代码与下方相同时继续。",
+        "yes": "代码一致，关联手机",
+        "no": "不一致"
+      },
+      "trusted": {
+        "title": "手机已关联",
+        "body": "Zeren 运行时，{phone} 现在可以连接到这台电脑。"
+      },
+      "declined": "未关联任何设备。",
+      "expired": "二维码在手机使用前已失效，未关联任何设备。",
+      "failed": "关联未完成，因此未关联任何设备（{why}）。请重试。",
+      "reach": {
+        "label": "手机的连接地址",
+        "port": "端口 {port}",
+        "none": "这台电脑没有可提供给手机的地址。",
+        "lan": "同一局域网",
+        "cgnat": "运营商共享地址",
+        "public4": "公网 IPv4 地址",
+        "global6": "公网 IPv6 地址"
+      },
+      "hint": {
+        "no_network": "这台电脑没有可提供给手机的网络地址。请先连接网络。",
+        "private_only": "这里的所有地址都是私有地址，因此只有同一网络（或 VPN）中的手机能连接。若要从其他网络连接，这台电脑需要公网 IPv6 地址，或在路由器上转发端口到这台电脑。",
+        "cgnat": "你的网络运营商在多个用户之间共享此地址（运营商级 NAT），因此网络之外的手机通常无法直接连接。",
+        "firewall": "这台电脑有公网地址，任何位置的手机都可以尝试连接。请在防火墙和路由器中允许上述端口的入站 TCP 连接。",
+        "no_contact": "还没有手机连接到这台电脑。位于其他网络的手机可能被 NAT、运营商网络或防火墙阻挡，因为不会有任何中继为你转发。"
+      },
+      "contact": {
+        "bad_code": "有手机已连接，但没有使用此二维码。请重新扫描。"
+      },
+      "devices": {
+        "title": "已关联的手机",
+        "empty": "尚未关联任何手机。",
+        "added": "添加于 {date}",
+        "seen": "上次连接 {date}",
+        "never": "从未连接",
+        "name": "手机名称",
+        "revoke": "撤销",
+        "couldnt": "无法更新已关联的手机"
+      },
+      "unavailable": "暂时无法关联手机。Zeren 无法打开其数据文件夹。"
+    },
+   "usage": {
       "title": "用量",
       "terms": "令牌 token 费用 花费 统计 历史 usage",
       "range": {

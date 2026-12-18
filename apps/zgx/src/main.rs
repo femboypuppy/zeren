@@ -41,6 +41,8 @@ mod relaunch;
 mod session_home;
 mod sessions;
 mod settings;
+mod discord;
+mod phone_link;
 #[cfg(target_os = "macos")]
 mod system_sound;
 mod terminal;
@@ -693,6 +695,8 @@ fn script_host_at(cx: &mut WindowContext, path: PathBuf, entry: &str) -> ScriptH
         dictation::install(cx, &host);
         visuals::install(cx, &host);
         settings::install(cx, &host);
+        discord::install(&host);
+        phone_link::install(&host);
         fonts::install(&host);
         about::install(cx, &host);
         links::install(&host);

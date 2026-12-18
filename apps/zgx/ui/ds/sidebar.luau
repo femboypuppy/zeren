@@ -11,6 +11,7 @@ local Avatar = require("@self/avatar")
 local Switch = require("@self/switch")
 local Glass = require("@self/glass")
 local Menu = require("@self/menu")
+local Segmented = require("@self/segmented")
 local icon_button = require("@self/icon_button")
 local IconButton = icon_button.IconButton
 local ToggleButton = require("@self/toggle_button")
@@ -4377,16 +4378,19 @@ fn layer(input:LayerInput)->vec4<f32> {
 				if props.activity then
 					local on = props.activity
 					activity_rows = Menu.Group {
-						Menu.Row {
-							icon = "inbox",
-							label = locale.s("ds.sidebar.view.activity"),
-							checked = function(): boolean
-								return on:get() == true
-							end,
-							on_click = function()
-								on:set(not on:peek())
-								view_open:set(false)
-							end,
+						ui.div {
+							w_full = true,
+							px = "$space.2",
+							py = "$space.1",
+							Segmented {
+								value = on,
+								fill = true,
+								label = locale.s("ds.sidebar.view.mode"),
+								options = {
+									{ value = true, label = locale.s("ds.sidebar.view.activity") },
+									{ value = false, label = locale.s("ds.sidebar.view.mode_project") },
+								} :: any,
+							},
 						},
 						if props.activity_by_project
 							then Menu.Row {

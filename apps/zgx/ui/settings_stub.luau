@@ -43,6 +43,29 @@ local photo_word = ui.state("settings_stub_photo_word", "ok")
 local last_crop = ui.state("settings_stub_last_crop", {} :: any)
 local photo_n = 0
 
+local discord_status = ui.state("settings_stub_discord_status", "waiting")
+local discord_last = ui.state("settings_stub_discord_last", nil :: any)
+local phone_stage = ui.state("settings_stub_phone_stage", "idle")
+local phone_devices = ui.state("settings_stub_phone_devices", {} :: { any })
+local function phone_status(): any
+	local stage = phone_stage:peek()
+	return {
+		stage = stage,
+		qr = if stage == "waiting" then "phone-pairing.png" else nil,
+		expires_in = 290,
+		code = "123 456",
+		phone = "Pixel 9",
+		device = "aa11bb22cc33dd44",
+		attempts = 0,
+		listening = true,
+		port = 4000,
+		name = "Test desktop",
+		candidates = { { addr = "192.168.1.20:4000", kind = "lan" } },
+		hints = { "private_only", "no_contact" },
+		devices = phone_devices:peek(),
+	}
+end
+
 local function log(entry: string)
 	calls:push(entry)
 end
@@ -322,9 +345,64 @@ local answers: { [string]: (arg: any) -> any } = {
 			return settled(engine[get])
 		end
 		if m == "GetUsageReport" then
-			log(`settings.engine:GetUsageReport:{(arg.params and arg.params.days) or "all"}`)
+			local params = arg.params or {}
+			log(if params.chatId then `settings.engine:GetUsageReport:chat:{params.chatId}` else `settings.engine:GetUsageReport:{params.days or "all"}`)
 		end
 		return settled(engine[m])
+	end,
+	["discord.set"] = function(arg: any)
+		log(`discord.set:{if arg.enabled then "on" else "off"}`)
+		discord_last:set(arg)
+		return settled(if arg.enabled then discord_status:peek() else "off")
+	end,
+	["discord.status"] = function()
+		return settled(discord_status:peek())
+	end,
+	["phone.status"] = function()
+		return settled(phone_status())
+	end,
+	["phone.start"] = function()
+		log("phone.start")
+		phone_stage:set("waiting")
+		return settled(phone_status())
+	end,
+	["phone.cancel"] = function()
+		log("phone.cancel")
+		phone_stage:set("idle")
+		return settled(phone_status())
+	end,
+	["phone.confirm"] = function(arg: any)
+		log(`phone.confirm:{arg.accept}`)
+		if arg.accept then
+			phone_devices:push({ id = "aa11bb22cc33dd44", name = "Pixel 9", added = 1790000000 })
+			phone_stage:set("trusted")
+		else
+			phone_stage:set("declined")
+		end
+		return settled(phone_status())
+	end,
+	["phone.rename"] = function(arg: any)
+		log(`phone.rename:{arg.name}`)
+		local list = table.clone(phone_devices:peek())
+		for i, d in list do
+			if d.id == arg.id then
+				list[i] = { id = d.id, name = arg.name, added = d.added, seen = d.seen }
+			end
+		end
+		phone_devices:set(list)
+		return settled(phone_status())
+	end,
+	["phone.revoke"] = function(arg: any)
+		log(`phone.revoke:{arg.id}`)
+		local list = {}
+		for _, d in phone_devices:peek() do
+			if d.id ~= arg.id then
+				table.insert(list, d)
+			end
+		end
+		phone_devices:set(list)
+		phone_stage:set("idle")
+		return settled(phone_status())
 	end,
 	["notifications.get"] = function()
 		if refuse:peek() then

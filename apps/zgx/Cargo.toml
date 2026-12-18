@@ -40,6 +40,9 @@ open = "5"
 tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 libc = "0.2"
 base64 = "0.22"
+getrandom = "0.3"
+qrcode = { version = "0.14", default-features = false }
+snow = "=0.9.6"
 zatex = { path = "../../crates/zatex", features = ["bundled"] }
 zeren-theme = { path = "../../crates/theme" }
 zeren-preview-label = { path = "../../crates/preview-label" }

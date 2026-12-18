@@ -494,6 +494,8 @@
         "projects_first": "Projects first",
         "empty_projects": "Empty projects",
         "activity": "Activity",
+        "mode": "Session order",
+        "mode_project": "Project",
         "activity_by_project": "Group by project",
         "activity_settings": "Activity settings…"
       },
@@ -1409,7 +1411,107 @@
         }
       }
     },
-    "usage": {
+     "discord": {
+      "title": "Discord",
+      "terms": "discord rich presence activity status game tokens cost elapsed",
+      "enabled": {
+        "label": "Show activity on Discord",
+        "terms": "rich presence share status",
+        "description": "While Zeren is running, shows only what you switch on below as your Discord activity. Project names, prompts, file paths and conversations are never shared. Needs the Discord desktop app."
+      },
+      "show_section": "What to show",
+      "agent": {
+        "label": "Agent",
+        "terms": "coding agent claude codex",
+        "description": "The coding agent you're using, such as Claude Code."
+      },
+      "tokens": {
+        "label": "Token usage",
+        "terms": "input output total tokens",
+        "description": "Input and output tokens. Says \"Usage unavailable\" when the agent doesn't report them."
+      },
+      "cost": {
+        "label": "Estimated cost",
+        "terms": "dollars price spend api",
+        "description": "The agent's own estimate of API cost in dollars, left out when it reports none. Subscription plans may not have an API cost."
+      },
+      "elapsed": {
+        "label": "Elapsed time",
+        "terms": "time duration timer",
+        "description": "How long you've been working."
+      },
+      "scope": {
+        "label": "Usage shown",
+        "terms": "session total all time",
+        "description": "The open session's usage, or everything Zeren has recorded on this device.",
+        "session": "Session",
+        "total": "Total"
+      },
+      "status": {
+        "label": "Status",
+        "off": "Off.",
+        "waiting": "Waiting for Discord. Start the Discord desktop app and Zeren connects by itself.",
+        "connected": "Connected to Discord.",
+        "no_app_id": "This build has no Discord application ID, so nothing can be shown. See docs/discord-presence.md."
+      }
+    },
+    "phone": {
+      "title": "Link phone",
+      "terms": "phone android mobile qr code pair link device scan",
+      "intro": "Connect the Zeren Android app straight to this computer. The phone talks to this computer directly, with no account, server or relay in between, so Zeren has to be running here and reachable from the phone.",
+      "start": "Link a phone",
+      "again": "Link another phone",
+      "cancel": "Cancel",
+      "waiting": {
+        "title": "Scan this code with the Zeren Android app",
+        "body": "The code works once and expires in {minutes} min. Both screens will then show a six-digit code to compare.",
+        "image": "Pairing QR code"
+      },
+      "verify": {
+        "title": "Do both screens show the same code?",
+        "body": "{phone} wants to link to this computer. Only continue if it shows the same code as below.",
+        "yes": "Codes match, link phone",
+        "no": "They differ"
+      },
+      "trusted": {
+        "title": "Phone linked",
+        "body": "{phone} can now reach this computer while Zeren is running."
+      },
+      "declined": "Nothing was linked.",
+      "expired": "The code expired before a phone used it. Nothing was linked.",
+      "failed": "Linking didn't finish, so nothing was linked ({why}). Try again.",
+      "reach": {
+        "label": "Where the phone connects",
+        "port": "Port {port}",
+        "none": "This computer has no address to give a phone.",
+        "lan": "Same local network",
+        "cgnat": "Mobile-carrier address, shared with others",
+        "public4": "Public IPv4 address",
+        "global6": "Public IPv6 address"
+      },
+      "hint": {
+        "no_network": "This computer has no network address to give a phone. Connect to a network first.",
+        "private_only": "Every address here is private, so only a phone on the same network (or a VPN) can connect. From another network, this computer needs a public IPv6 address or a router port forwarded to it.",
+        "cgnat": "Your internet provider shares this address between customers (carrier-grade NAT), so phones outside your network usually can't connect directly.",
+        "firewall": "This computer has a public address, so a phone anywhere can try it. Allow incoming TCP connections on the port above in your firewall and router.",
+        "no_contact": "No phone has reached this computer yet. Phones on another network can be blocked by NAT, a carrier network or a firewall, because nothing is relayed for you."
+      },
+      "contact": {
+        "bad_code": "A phone connected but didn't use this code. Scan it again."
+      },
+      "devices": {
+        "title": "Linked phones",
+        "empty": "No phones are linked yet.",
+        "added": "Added {date}",
+        "seen": "last connected {date}",
+        "never": "never connected",
+        "name": "Phone name",
+        "revoke": "Revoke",
+        "couldnt": "Couldn't update linked phones"
+      },
+      "unavailable": "Phone linking isn't available right now. Zeren couldn't open its data folder."
+    },
+   "usage": {
       "title": "Usage",
       "terms": "tokens cost spend spent million budget stats history",
       "range": {
