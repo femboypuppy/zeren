@@ -1,20 +1,26 @@
-# Phone linking (protocol v1)
+# Phone linking (pairing v1, connection v2)
 
-Links the Zeren Android app to a desktop **directly**, with no account, hosted signaling service, STUN, TURN or
-relay. Source: `apps/zgx/src/phone_link.rs` (desktop), `apps/zgx/ui/screens/settings/phone.luau` (**Settings → Link
-phone**). This is separate from Zeren's account-based multi-device sync (`crates/sync`) and shares nothing with it.
+Links the Zeren Link Android app ([docs/android-link.md](android-link.md)) to a desktop **directly**, with no account,
+hosted signaling service, STUN, TURN or relay. Source: `apps/zgx/src/phone_link.rs` (connection and pairing),
+`phone_net.rs` (router port forwarding), `phone_bridge.rs` (what a linked phone may ask),
+`apps/zgx/ui/screens/settings/phone.luau` (**Settings → Link phone**). This is separate from Zeren's account-based
+multi-device sync (`crates/sync`) and shares nothing with it.
 
 ## What it can and cannot do
 
-The desktop listens on a TCP port; the phone connects to one of the desktop's own addresses. That is the whole
-transport. So:
+The desktop listens on a TCP port; the phone connects to one of the desktop's addresses. That is the whole
+transport. It works across networks only where the desktop can be reached, so:
 
 - The desktop must be **running** and **reachable** from the phone. Nothing is ever relayed, queued or forwarded,
   and Zeren never silently falls back to a hosted service.
-- Same network, a VPN/mesh the user already runs, or a public IPv6 address with the port allowed in the firewall
-  all work. A phone on mobile data behind carrier NAT, or a desktop behind a home router with only a private IPv4
-  address, **cannot** connect without a port forward: with no third party there is no way to punch through NAT, and
-  the settings page says so, from the addresses it can see:
+- Same network, a VPN/mesh the user already runs, a public IPv6 address with the port allowed in the firewall, or a
+  router that forwards the port (below) all work. The phone is always the one that dials out, so the phone's own NAT
+  (a mobile carrier's, say) does not matter: only the desktop has to be reachable.
+- A desktop behind a router that refuses to forward, or behind a second NAT (carrier-grade NAT), **cannot** be reached
+  directly. With no third party there is no way to punch through, so Zeren does not claim to: the settings page says
+  why, from what it can see. **Nothing is relayed and no STUN or signaling service is used.** If you want those, they
+  are a deliberate, separate decision (below).
+- The hints the page can show:
 
   | Hint | Meaning |
   | --- | --- |
@@ -23,10 +29,24 @@ transport. So:
   | `cgnat` | a `100.64.0.0/10` carrier-grade-NAT address: outside phones usually can't reach it |
   | `firewall` | a public address exists: allow inbound TCP on the port |
   | `no_contact` | pairing opened or expired and no phone has connected yet |
+  | `mapped` | the router forwards the port: a phone on another network can try the address marked "Forwarded" |
+  | `upnp_no_router` | no router answered the automatic request (no UPnP, or it is switched off) |
+  | `upnp_refused` | the router answered and refused |
+  | `upnp_double_nat` | the router's own address is private or shared: another router sits in front of it |
+  | `upnp_no_address` | this computer has no local address to forward to |
 
-- Addresses are found by asking the OS which interface it would route through (a UDP `connect` sends nothing). The
-  desktop's public IPv4 address cannot be learned without asking a server, so it is not shown; a user who forwards
-  a port can add it on the phone by hand (not implemented in the foundation).
+- Addresses are found by asking the OS which interface it would route through (a UDP `connect` sends nothing).
+- **Automatic port forwarding (UPnP).** While the listener runs, and unless the person turns off *Open a port on my
+  router automatically*, Zeren asks the router on the local network (UPnP IGD, SSDP multicast + SOAP to the router
+  itself, via the `igd-next` crate) to forward the TCP port here, with a one-hour lease it renews every 30 minutes and
+  removes when the listener stops. The router also reports its public address, so the QR gains a forwarded address
+  with no third party. A router address that is private or `100.64.0.0/10` means a second NAT: the forward is removed
+  and the page says so. This opens a port on the person's router, which is why it is a visible switch. NAT-PMP/PCP and
+  IPv6 pinholes are not implemented.
+- A phone can always be given an address by hand (Computers → Add an address), for a forward set up manually or a VPN.
+- **What would make cross-network links reliable everywhere** is a rendezvous/STUN service and a relay (for carrier
+  NAT on both ends). That means a hosted dependency and its trust and cost questions, so it is **not** included; it
+  would be added only if the maintainers decide to, as an opt-in the person sees.
 - Port: chosen once, kept in `phone-link.json`, reused so a router port forward keeps working.
 - The listener runs only while a pairing is open or at least one phone is linked.
 
@@ -80,7 +100,7 @@ A different key, secret or tampered message gives a different `h`, hence differe
 
 ### Messages (JSON, encrypted)
 
-Pair, in order:
+Pair, in order (pairing stays v1; a v2 phone pairs exactly like a v1 phone):
 
 | From | Message |
 | --- | --- |
@@ -97,17 +117,50 @@ Reconnect (linked phones):
 | --- | --- |
 | phone | `{"type":"hello","v":1}` |
 | desktop | `{"type":"ready","v":1,"name":"Desk"}` |
-| either | `{"type":"ping"}` → `{"type":"pong"}`; anything else is answered `{"type":"error","code":"unsupported"}` |
+| either | `{"type":"ping"}` → `{"type":"pong"}` |
 
-The desktop drops an unknown or revoked key right after the handshake, without a message, and closes idle
-connections after 60 s. The foundation carries no application data yet; new message types need a new `v`.
+`hello.v` is the newest version the phone speaks; `ready.v` is `min(hello.v, 2)` (this computer's newest) and
+`ready.features` lists what a v2 phone may ask (`["sessions","history","send"]`; empty for v1). Anything not listed is
+answered `{"type":"error","id":…,"code":"unsupported"}`.
+
+**Removing a phone, from either side.** The phone sends `{"type":"unlink"}`: the desktop removes it and answers
+`{"type":"unlinked"}`. The desktop removing a phone (the Revoke button) takes effect on the next message of an open
+connection, and a connected or reconnecting phone is told with `{"type":"error","code":"unlinked"}` (a phone it
+does not know gets the same answer right after the handshake), so the phone can show "removed on your computer"
+instead of retrying forever. The desktop closes idle connections after 60 s.
+
+### Connection v2: requests (phone → computer)
+
+Every request has an integer `id`; the answer repeats it. The computer answers one request at a time, in order, and
+checks every field: ids are `[A-Za-z0-9_-]{1,80}`, texts are bounded, and anything else is `bad_request`. Replies
+are at most ~56 KB (a frame holds 65519): a list or history that would be bigger loses its oldest entries and says so.
+
+| Request | Answer |
+| --- | --- |
+| `{"type":"sessions","id":1}` | `{"type":"sessions","id":1,"projects":[{"id","name"}],"sessions":[{"id","title","project"?,"agent"?,"status":"running"\|"waiting"\|"idle","updated":<unix s>}],"cut"?:true}` (newest 150, archived left out) |
+| `{"type":"history","id":2,"chat":"…","limit"?:1..60,"before"?:n}` | `{"type":"history","id":2,"chat","messages":[{"id","role":"user"\|"assistant","text","cut","at"}],"from":n,"total":n,"running","more"}`: user and assistant text only (tool calls and reasoning are not sent); `from` is the index of the first message returned, so older ones are asked with `before: from`; `cut` marks a text shortened to 8000 characters; `more` says the computer itself has only loaded the tail |
+| `{"type":"send","id":3,"chat":"…","cid":"…","text":"…"}` | `{"type":"sent","id":3,"cid","queued":bool}` or, for a repeat of the same `cid`, `{"type":"sent",…,"duplicate":true}` |
+
+`send` goes to the engine's `QueueMessage` (the same path other devices' messages take), held for the end of the
+current turn when the session is running (`queued: true`). The computer remembers the last 512 delivered `cid`s, so a
+phone that never saw the answer can resend the same `cid` without sending the message twice. Errors:
+`{"type":"error","id","code"}` with `bad_request`, `engine` (this computer's engine did not answer), `unavailable`,
+`unsupported`.
+
+**Not offered: approvals.** There is no request for answering a pending approval. Whether a phone should be able to
+approve tool use is a security decision this protocol does not make for you; the Android app says so on screen and
+approvals stay on the computer.
+
+Nothing in these replies is logged or cached on the computer.
 
 ## Desktop data
 
-`phone-link.json` in the engine data folder: the desktop's identity key, the port, and the linked phones
-(`id`, `name`, public key, added, last seen). Written atomically; on Unix with mode 0600. A file that cannot be
-parsed is left untouched and linking is reported unavailable. Phones can be renamed and revoked in the page;
-revoking takes effect for the next message of an open connection.
+`phone-link.json` in the engine data folder: the desktop's identity key, the port, whether router forwarding is on,
+and the linked phones (`id`, `name`, public key, added, last seen). Written atomically. **The private key is sealed**:
+on Windows with DPAPI (`CryptProtectData`, readable only by that Windows user on that computer; an older plain key is
+sealed the next time it is used), elsewhere stored plain in a file only the user can read (mode 0600). There is no
+OS-keychain integration on macOS/Linux yet. A file that cannot be parsed is left untouched and linking is reported
+unavailable. Phones can be renamed and revoked in the page.
 
 ## Security notes
 
@@ -116,11 +169,13 @@ revoking takes effect for the next message of an open connection.
 - Anyone who photographs the QR in its 5-minute window can start a pairing, but cannot finish it without the user
   confirming matching digits on both screens.
 - At most 4 connections are handled at once; handshake reads time out after 10 s.
-- Not implemented (deliberately, in the foundation): rate-limiting repeated failures, entering an address by hand
-  on the phone, UPnP/NAT-PMP port mapping (it would open the router without the user's say-so), key rotation.
+- Not implemented: rate-limiting repeated failures, NAT-PMP/PCP, key rotation, any relay or rendezvous service.
 
 ## Tests
 
-`cargo test --features beta --bin zeren-zgx -- phone_link::` runs a full phone-side implementation against the
-desktop over loopback (pairing, decline, wrong secret, reconnect, revoke) — a working reference for the Android
-implementation — and `zgx test ui` runs `tests/phone_settings.test.luau`.
+`cargo test --features beta --bin zeren-zgx -- phone_link:: phone_bridge:: phone_net::` runs a phone-side implementation
+against the desktop over loopback (pairing, decline, wrong secret, reconnect, v1/v2 negotiation, unlink and revoke
+from both sides, forwarded-address QR redraw) and the bridge and router-mapping logic with fakes, and `zgx test ui`
+runs `tests/phone_settings.test.luau`. The Android app has its own copy of the protocol checked against the same
+Noise reference vectors (`apps/android-link/app/src/test/resources/noise-vectors.json`) and against a Kotlin
+implementation of the desktop side (`FakeDesktop`).

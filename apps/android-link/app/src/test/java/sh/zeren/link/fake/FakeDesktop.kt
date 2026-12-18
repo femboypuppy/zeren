@@ -100,11 +100,12 @@ class FakeDesktop(val key: KeyPair = KeyPair.generate(), val name: String = "Tes
         secure.send(JSONObject().put("type", "ready").put("v", v).put("name", name)
             .put("features", if (v >= 2) JSONArray(listOf("sessions", "history", "send")) else JSONArray()))
         while (true) {
+            val request = secure.receive()
+            // Like the real desktop: a phone removed meanwhile is told so by the next thing it sends.
             if (id !in trusted) {
                 secure.send(JSONObject().put("type", "error").put("code", "unlinked"))
                 return
             }
-            val request = secure.receive()
             val reply = when (request.optString("type")) {
                 "ping" -> JSONObject().put("type", "pong")
                 "unlink" -> { trusted.remove(id); secure.send(JSONObject().put("type", "unlinked")); return }
