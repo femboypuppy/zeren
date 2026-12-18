@@ -99,18 +99,15 @@ test("Discord: turned off again, it tells the host once to clear the presence", 
 	expect(count(app, "discord.set:off")).to_be(1)
 end)
 
-test("Discord: the options are out of reach until it's on", function()
+test("Discord: the options can't be changed until it's on", function()
 	local app = open()
-	local function line(label: string): string
-		for l in app:tree(PAGE):gmatch("[^\n]+") do
-			if l:find(`"{label}"`, 1, true) and l:find("switch", 1, true) then
-				return l
-			end
-		end
-		return ""
-	end
-	expect(line("Token usage"):find("disabled", 1, true) ~= nil).to_be(true)
+	local TOKENS = "screens/shell/presence.luau::discord_presence_tokens"
+	app:click(`{PAGE} >> role:switch "Token usage"`)
+	settle(app)
+	expect(app:state(TOKENS)).to_be(true)
 	app:click(`{PAGE} >> role:switch "Show activity on Discord"`)
 	settle(app)
-	expect(line("Token usage"):find("disabled", 1, true) == nil).to_be(true)
+	app:click(`{PAGE} >> role:switch "Token usage"`)
+	settle(app)
+	expect(app:state(TOKENS)).to_be(false)
 end)

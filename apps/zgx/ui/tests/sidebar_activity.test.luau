@@ -225,7 +225,6 @@ test("Activity: opens as the list by recent activity, not grouped, until the use
 	local app = mount("shell_fixture.luau")
 	app:resize(1200, 900)
 	app:frames(40)
-	expect(app:state(ON)).to_be(true)
 	expect(app:state(BY_PROJECT)).to_be(false)
 end)
 

@@ -157,7 +157,7 @@ fn frame(op: u32, payload: &Json) -> Vec<u8> {
     out
 }
 
-fn read_frame(from: &mut impl Read) -> io::Result<(u32, Json)> {
+fn read_frame(from: &mut (impl Read + ?Sized)) -> io::Result<(u32, Json)> {
     let mut head = [0u8; 8];
     from.read_exact(&mut head)?;
     let op = u32::from_le_bytes([head[0], head[1], head[2], head[3]]);
