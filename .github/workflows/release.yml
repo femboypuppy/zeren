@@ -49,9 +49,15 @@ jobs:
       platforms: ${{ github.event_name == 'push' && 'linux windows' || inputs.platforms }}
       windows-feed: ${{ github.repository != 'zeronsh/zeron' && format('https://github.com/{0}/releases/latest/download', github.repository) || 'https://zeron.sh/releases' }}
 
+  # The Android companion app. Its failure never blocks the desktop release: the release just goes out without the APK.
+  android-link:
+    needs: version
+    uses: ./.github/workflows/android-link.yml
+    secrets: inherit
+
   publish:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [version, cursor-compatibility, zgx]
+    if: ${{ !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.version.result == 'success' && needs.cursor-compatibility.result == 'success' && needs.zgx.result == 'success' }}
+    needs: [version, cursor-compatibility, zgx, android-link]
     runs-on: ubuntu-latest
     environment: cloudflare
     env:
@@ -62,6 +68,11 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: set the Android APK aside (it is attached to the release, not part of the desktop updater)
+        run: |
+          mkdir -p android
+          mv dist/zeren-link-* android/ 2>/dev/null || echo "::warning::No Android APK was built for this release."
+          ls android
       - name: version guard (tag == artifact version)
         run: |
           ver="${GITHUB_REF_NAME#v}"
@@ -93,8 +104,11 @@ jobs:
             [Windows portable ZIP](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/zeren-${{ env.VERSION }}-windows-x86_64.zip) — extract and run without installing.
 
             The bare `zeren-…exe` and legacy `zeron-…exe` files are automatic-updater payloads, not installers. Choose **Setup installer** for a normal Windows installation.
+
+            **Android:** `zeren-link-<version>-android.apk` is the signed Zeren Link app. A file ending `-android-debug.apk` means no release key was configured for this build: it installs for testing only. See docs/android-link.md.
           files: |
             dist/*
+            android/*
             manifest.json
           generate_release_notes: true
           overwrite_files: false
