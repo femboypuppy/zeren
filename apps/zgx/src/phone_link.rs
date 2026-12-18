@@ -944,9 +944,11 @@ mod tests {
 
         core.revoke(&fingerprint(&public)).unwrap();
         let (stranger, _) = keypair();
-        let mut refused = dial(port, MODE_RECONNECT, &desktop_key, None, &stranger).unwrap();
-        let _ = send(&mut refused.t, &mut refused.stream, &json!({ "type": "hello", "v": 1 }));
-        assert!(recv(&mut refused.t, &mut refused.stream).is_err(), "an unknown phone is dropped without an answer");
+        // With its last phone revoked the listener stops, so the stranger may not even get a connection.
+        if let Ok(mut refused) = dial(port, MODE_RECONNECT, &desktop_key, None, &stranger) {
+            let _ = send(&mut refused.t, &mut refused.stream, &json!({ "type": "hello", "v": 1 }));
+            assert!(recv(&mut refused.t, &mut refused.stream).is_err(), "an unknown phone is dropped without an answer");
+        }
     }
 
     #[test]
