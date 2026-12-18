@@ -744,13 +744,16 @@ impl Client {
                     } else {
                         format!("{user_id}@{org_id}")
                     }),
-                    Credentials::Demo(_) => None,
+                    Credentials::Demo(_) | Credentials::Link(_) => None,
                 };
-                crate::crash::maybe_spawn_startup_upload(
-                    inner.config.data_dir.clone(),
-                    inner.config.edge_base().to_owned(),
-                    initial_bearer,
-                );
+                // A linked computer is no crash-report endpoint: nothing is uploaded to it.
+                if !matches!(credentials, Credentials::Link(_)) {
+                    crate::crash::maybe_spawn_startup_upload(
+                        inner.config.data_dir.clone(),
+                        inner.config.edge_base().to_owned(),
+                        initial_bearer,
+                    );
+                }
                 catalog::DiskCatalog::new(&inner.config.data_dir).warm_labels();
                 inner.load_restored_dismissed();
                 LiveBackend::new(

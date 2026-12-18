@@ -1,0 +1,43 @@
+name: Phone link tests
+
+# The phone link (crates/link, the engine's phone_link, the client's link): its unit tests, and an end-to-end test where a
+# real client pairs with an engine over iroh, starts a chat and is unlinked by the computer (crates/engine/tests/phone_link.rs).
+on:
+  workflow_dispatch:
+  push:
+    branches: [feat/zgx-ui-restore]
+    paths:
+      - 'crates/link/**'
+      - 'crates/client/**'
+      - 'crates/engine/**'
+      - 'crates/mobile/**'
+      - 'crates/rpc/**'
+      - 'crates/doc/**'
+      - 'Cargo.lock'
+      - '.github/workflows/phone-link-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Rust toolchain and system packages
+        run: |
+          rustup show active-toolchain || rustup toolchain install
+          bash scripts/ci/apt-install.sh pkg-config cmake mold libasound2-dev
+          echo "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS=-C link-arg=-fuse-ld=mold" >> "$GITHUB_ENV"
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          key: phone-link
+      - name: the link crate
+        run: cargo test --locked -p zeren-link
+      - name: the engine and client build with it
+        run: cargo check --locked -p zeren-engine -p zeren-client -p zeren-mobile --tests
+      - name: a phone pairs with an engine over iroh
+        run: cargo test --locked -p zeren-engine --test phone_link -- --nocapture
