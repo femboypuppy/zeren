@@ -7,6 +7,7 @@ local store = require("@app/screens/chat/store")
 local route = require("@app/screens/shell/route")
 require("@app/screens/shell/activity").on:set(false)
 require("@app/screens/shell/sidebar").options.organize:set({})
+require("@app/screens/shell/sidebar").options.details.project_icon:set(true) -- the app hides the letter tiles by default; the home's rows are tested with them
 local lanes = require("@app/screens/chat/lanes")
 
 local said = ui.state("calls", "")
