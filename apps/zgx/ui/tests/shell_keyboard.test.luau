@@ -66,7 +66,7 @@ test("Tab reads each part of the shell in its order: the sidebar's rows, the pag
 	local order = {
 		'"New chat"',
 		'"Fix the build"',
-		'"Local"',
+		'"Settings"',
 		'textbox "Message"',
 		'"Browser"',
 		'"Resize files"',
