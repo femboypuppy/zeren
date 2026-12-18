@@ -211,6 +211,7 @@ async fn a_linked_phone_runs_a_chat_on_the_computer() {
             device_name: "Test phone".into(),
             platform: "android".into(),
             app_version: "test".into(),
+            relay_layer: false,
         },
         zeren_client::Credentials::Link(creds.clone()),
         Arc::new(Quiet),
