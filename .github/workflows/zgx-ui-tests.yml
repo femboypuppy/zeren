@@ -49,4 +49,4 @@ jobs:
           workspaces: apps/zgx -> target
       - name: Discord presence and phone linking
         working-directory: apps/zgx
-        run: cargo test --locked --features beta --bin zeren-zgx -- discord:: phone_link::
+        run: 'cargo test --locked --features beta --bin zeren-zgx -- discord:: phone_link::'
