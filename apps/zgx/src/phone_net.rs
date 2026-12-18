@@ -59,7 +59,9 @@ fn lan_v4() -> Option<IpAddr> {
 impl Router for Upnp {
     fn map(&mut self, port: u16) -> Result<IpAddr, &'static str> {
         let local = SocketAddr::new(lan_v4().ok_or("no_address")?, port);
-        let options = igd_next::SearchOptions { timeout: Some(Duration::from_secs(3)), ..Default::default() };
+        // `SearchOptions` is non-exhaustive: it is built from its default and changed.
+        let mut options = igd_next::SearchOptions::default();
+        options.timeout = Some(Duration::from_secs(3));
         let gateway = igd_next::search_gateway(options).map_err(|_| "no_router")?;
         gateway
             .add_port(igd_next::PortMappingProtocol::TCP, port, local, LEASE_SECONDS, "Zeren phone link")

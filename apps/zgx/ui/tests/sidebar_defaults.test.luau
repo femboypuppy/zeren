@@ -9,5 +9,5 @@ test("the sidebar opens with Activity, and with Activity off a compact list by p
 	expect(seen.compact).to_be(true)
 	expect(seen.archived).to_be(false)
 	expect(seen.harness).to_be(true)
-	expect(seen.project_icon).to_be(true)
+	expect(seen.project_icon).to_be(false)
 end)

@@ -8,6 +8,8 @@ require("@app/screens/shell/activity").on:set(false)
 local sidebar_options = require("@app/screens/shell/sidebar").options
 sidebar_options.organize:set("project")
 sidebar_options.details.empty_projects:set(true)
+-- The app hides the project letter tiles by default; these tests are about rows that carry one.
+sidebar_options.details.project_icon:set(true)
 local actions = require("@screens/onboarding/actions")
 local store = require("@app/screens/chat/store")
 local lanes = require("@app/screens/chat/lanes")
