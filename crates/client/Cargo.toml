@@ -28,6 +28,8 @@ reqwest.workspace = true
 sha2.workspace = true
 base64 = "0.22"
 async-trait.workspace = true
+# Phone link: pairing with a computer and the tunnel to it (link.rs).
+zeren-link.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

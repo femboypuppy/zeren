@@ -12,6 +12,7 @@ import javax.crypto.spec.GCMParameterSpec
 import org.json.JSONObject
 import uniffi.zeren_core.AuthTokens
 import uniffi.zeren_core.Credentials
+import uniffi.zeren_core.LinkCredentials
 
 class CredentialStore(context: Context) {
     private val prefs = context.getSharedPreferences("credentials", Context.MODE_PRIVATE)
@@ -58,6 +59,18 @@ class CredentialStore(context: Context) {
                 AuthTokens(json.getString("access"), json.getString("refresh")),
             )
             "dev" -> Credentials.Dev(json.getString("userId"), json.getString("orgId"))
+            // Linked to one computer by its QR code (no account).
+            "link" -> Credentials.Link(
+                LinkCredentials(
+                    address = json.getString("address"),
+                    computerDeviceId = json.getString("computerDeviceId"),
+                    computerName = json.getString("computerName"),
+                    phoneKey = json.getString("phoneKey"),
+                    token = json.getString("token"),
+                    orgId = json.getString("orgId"),
+                    userId = json.getString("userId"),
+                ),
+            )
             else -> null
         }
     }
@@ -71,6 +84,17 @@ class CredentialStore(context: Context) {
                 .put("access", credentials.tokens.accessToken)
                 .put("refresh", credentials.tokens.refreshToken)
             is Credentials.Dev -> JSONObject().put("kind", "dev").put("userId", credentials.userId).put("orgId", credentials.orgId)
+            is Credentials.Link -> credentials.link.let { link ->
+                JSONObject()
+                    .put("kind", "link")
+                    .put("address", link.address)
+                    .put("computerDeviceId", link.computerDeviceId)
+                    .put("computerName", link.computerName)
+                    .put("phoneKey", link.phoneKey)
+                    .put("token", link.token)
+                    .put("orgId", link.orgId)
+                    .put("userId", link.userId)
+            }
             is Credentials.Demo -> return
         }
         prefs.edit().putString("sealed", seal(json.toString())).remove("credentials").apply()

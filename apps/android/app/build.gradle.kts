@@ -111,6 +111,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation("${libs.jna.get()}@aar")
     implementation(libs.webrtc)
+    implementation(libs.play.services.code.scanner)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
 }

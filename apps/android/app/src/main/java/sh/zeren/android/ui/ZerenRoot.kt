@@ -77,15 +77,31 @@ fun ZerenRoot(model: AppModel) {
     ZerenTheme(appearance) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             val client by model.client.collectAsState()
+            val linkFlow by model.linkFlow.collectAsState()
+            // The link screen keeps its last step while it fades out (linking clears the flow).
+            val shownLink = remember { arrayOf<AppModel.LinkFlow>(AppModel.LinkFlow.Start) }
+            linkFlow?.let { shownLink[0] = it }
+            val page = when {
+                // Linking from the demo (a code opened with the camera app) replaces it.
+                linkFlow != null && (client == null || client?.isDemo() == true) -> RootPage.Link
+                client != null -> RootPage.Main
+                else -> RootPage.SignIn
+            }
             Box(Modifier.fillMaxSize()) {
-                AnimatedContent(client != null, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "root") { signedIn ->
-                    if (signedIn) MainNav(model) else SignInScreen(model)
+                AnimatedContent(page, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "root") { target ->
+                    when (target) {
+                        RootPage.Main -> MainNav(model)
+                        RootPage.Link -> LinkComputerScreen(model, linkFlow ?: shownLink[0])
+                        RootPage.SignIn -> SignInScreen(model)
+                    }
                 }
                 sh.zeron.android.voice.VoiceHost(model.voice)
             }
         }
     }
 }
+
+private enum class RootPage { SignIn, Link, Main }
 
 object Routes {
     const val HOME = "home"

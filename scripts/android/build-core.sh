@@ -15,6 +15,9 @@ if command -v cargo-ndk >/dev/null && [[ -n "${ANDROID_NDK_HOME:-}" ]]; then
   if [[ "$PROFILE" == "mobile-dist" ]]; then LUAU=(LUAU_CXXFLAGS=-DNDEBUG); fi
   env ${LUAU[@]+"${LUAU[@]}"} cargo ndk "${ABIS[@]}" --link-libcxx-shared -o "$OUT/jniLibs" \
     build --locked -p zeren-mobile --lib --profile "$PROFILE"
+  # A dependency that also declares a cdylib (iroh, for the phone link) leaves
+  # its own .so beside the core, which links it statically: keep only ours.
+  find "$OUT/jniLibs" -name '*.so' ! -name libzeren_mobile.so ! -name libc++_shared.so -delete
   echo "jniLibs: $OUT/jniLibs"
   if [[ "$PROFILE" == "mobile-dist" ]]; then
     for abi in ${ZEREN_ANDROID_ABIS:-arm64-v8a x86_64}; do

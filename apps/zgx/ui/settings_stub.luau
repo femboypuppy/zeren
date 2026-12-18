@@ -47,24 +47,19 @@ local discord_status = ui.state("settings_stub_discord_status", "waiting")
 local discord_last = ui.state("settings_stub_discord_last", nil :: any)
 local phone_stage = ui.state("settings_stub_phone_stage", "idle")
 local phone_devices = ui.state("settings_stub_phone_devices", {} :: { any })
-local phone_upnp = ui.state("settings_stub_phone_upnp", true)
+local phone_enabled = ui.state("settings_stub_phone_enabled", true)
 local function phone_status(): any
 	local stage = phone_stage:peek()
 	return {
-		stage = stage,
+		stage = if stage == "trusted" or stage == "declined" then "idle" else stage,
+		enabled = phone_enabled:peek(),
+		online = true,
 		qr = if stage == "waiting" then "phone-pairing.png" else nil,
 		expires_in = 290,
+		lan_only = false,
+		request = if stage == "verifying" then "req1" else nil,
 		code = "123 456",
 		phone = "Pixel 9",
-		device = "aa11bb22cc33dd44",
-		attempts = 0,
-		listening = true,
-		port = 4000,
-		name = "Test desktop",
-		candidates = { { addr = "192.168.1.20:4000", kind = "lan" } },
-		hints = { "private_only", "no_contact" },
-		upnp = phone_upnp:peek(),
-		mapping = if phone_upnp:peek() then { state = "unavailable", why = "no_router" } else { state = "off" },
 		devices = phone_devices:peek(),
 	}
 end
@@ -369,9 +364,9 @@ local answers: { [string]: (arg: any) -> any } = {
 		phone_stage:set("waiting")
 		return settled(phone_status())
 	end,
-	["phone.set_upnp"] = function(arg: any)
-		log(`phone.set_upnp:{arg.on}`)
-		phone_upnp:set(arg.on == true)
+	["phone.enable"] = function(arg: any)
+		log(`phone.enable:{arg.on}`)
+		phone_enabled:set(arg.on == true)
 		return settled(phone_status())
 	end,
 	["phone.cancel"] = function()
@@ -387,17 +382,6 @@ local answers: { [string]: (arg: any) -> any } = {
 		else
 			phone_stage:set("declined")
 		end
-		return settled(phone_status())
-	end,
-	["phone.rename"] = function(arg: any)
-		log(`phone.rename:{arg.name}`)
-		local list = table.clone(phone_devices:peek())
-		for i, d in list do
-			if d.id == arg.id then
-				list[i] = { id = d.id, name = arg.name, added = d.added, seen = d.seen }
-			end
-		end
-		phone_devices:set(list)
 		return settled(phone_status())
 	end,
 	["phone.revoke"] = function(arg: any)

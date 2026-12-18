@@ -93,7 +93,15 @@ class MainActivity : ComponentActivity() {
         }
         val data = intent?.data ?: return
         if (data.scheme != "zeren") return
-        if (data.host == "callback") model.handleCallback(data.toString()) else model.browser.links.tryEmit(data)
+        when (data.host) {
+            "callback" -> model.handleCallback(data.toString())
+            // A computer's link code, scanned with the camera app.
+            "link" -> {
+                model.openLink()
+                model.beginLink(data.toString())
+            }
+            else -> model.browser.links.tryEmit(data)
+        }
     }
 
     override fun onResume() {

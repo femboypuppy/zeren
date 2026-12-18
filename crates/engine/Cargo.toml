@@ -45,7 +45,7 @@ tokio-util = { workspace = true, features = ["rt"] }
 sha2.workspace = true
 reqwest.workspace = true
 bytes = "1"
-hyper = { version = "1", features = ["http1"] }
+hyper = { version = "1", features = ["server", "http1"] }
 http-body-util = "0.1"
 zeren-plugin-guard.workspace = true
 ignore.workspace = true
@@ -55,6 +55,12 @@ same-file = "1"
 tempfile.workspace = true
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "gif", "webp"] }
 sysinfo = { version = "0.31.4", default-features = false, features = ["system", "disk"] }
+# Phone link (phone_link/): the P2P transport, and the small HTTP/WebSocket
+# server a linked phone talks to over it (all already in the tree).
+zeren-link.workspace = true
+tokio-tungstenite.workspace = true
+hyper-util = { version = "0.1", features = ["tokio"] }
+
 
 [target.'cfg(target_os = "macos")'.dependencies]
 core-foundation = "0.10"
@@ -72,3 +78,5 @@ tokio-tungstenite.workspace = true
 tar = "0.4"
 flate2 = "1"
 zeren-sync = { workspace = true, features = ["mock-server"] }
+# A phone's client linked to this engine (tests/phone_link.rs).
+zeren-client.workspace = true

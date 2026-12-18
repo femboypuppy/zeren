@@ -79,6 +79,15 @@ fun SignInScreen(model: AppModel) {
             Text("Sign in", style = ButtonDefaults.textStyleFor(ButtonDefaults.MediumContainerHeight))
         }
         Spacer(Modifier.height(12.dp))
+        // Straight to one computer by its QR code: no account needed.
+        OutlinedButton(
+            onClick = { model.openLink() },
+            modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),
+            shapes = ButtonDefaults.shapes(),
+        ) {
+            Text("Link to a computer", style = ButtonDefaults.textStyleFor(ButtonDefaults.MediumContainerHeight))
+        }
+        Spacer(Modifier.height(12.dp))
         OutlinedButton(
             onClick = { model.startDemo() },
             modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),

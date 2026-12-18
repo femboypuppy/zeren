@@ -572,6 +572,26 @@ impl WorkspaceHost {
         f(&lock(&self.inner.reg))
     }
 
+    // ── phone link (this replica served as a registry room) ─────────────────
+
+    /// Every row as this replica sees it, pending writes included — what a
+    /// linked phone's registry room serves ([`crate::phone_link`]).
+    pub fn link_rows(&self) -> Vec<zeren_doc::RegistryRow> {
+        self.read(|doc| doc.link_rows())
+    }
+
+    /// A linked phone's writes, applied as this device's own (they reach the
+    /// edge, when there is one, like any local write). Returns how many
+    /// changed a row.
+    pub fn apply_link_ops(&self, ops: Vec<zeren_doc::RowOp>) -> usize {
+        self.mutate(|doc| doc.apply_link_ops(ops))
+    }
+
+    /// Ticks on every registry change.
+    pub fn watch_changes(&self) -> watch::Receiver<u64> {
+        self.inner.changed_tx.subscribe()
+    }
+
     pub fn chat(&self, chat_id: &str) -> Result<Option<Chat>, EngineError> {
         Ok(self.read(|doc| doc.chat(chat_id))?)
     }

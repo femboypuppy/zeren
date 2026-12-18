@@ -48,6 +48,9 @@ import uniffi.zeren_core.StreamSpeed
 import uniffi.zeren_core.TranscriptScale
 import uniffi.zeren_core.WorkspaceSnapshot
 import uniffi.zeren_core.WorktreeSpec
+import uniffi.zeren_core.LinkPairing
+import uniffi.zeren_core.beginLinkPairing
+import uniffi.zeren_core.linkCodeComputerName
 import uniffi.zeren_core.authExchangeCode
 import uniffi.zeren_core.authListOrgs
 import uniffi.zeren_core.authProductionEdgeUrl
@@ -240,6 +243,7 @@ class AppModel(private val app: Application) {
         val owner = when (credentials) {
             is Credentials.WorkOs -> "${credentials.userId}/${credentials.orgId}"
             is Credentials.Dev -> "${credentials.userId}/${credentials.orgId}"
+            is Credentials.Link -> "link/${credentials.link.computerDeviceId}/${credentials.link.orgId}"
             is Credentials.Demo -> return
         }
         val marker = File(coreDir, ".owner")
@@ -264,12 +268,13 @@ class AppModel(private val app: Application) {
         )
         return try {
             val client = CoreClient(config, credentials, listener)
-            if (credentials is Credentials.WorkOs) this.credentials.store(credentials)
+            if (credentials is Credentials.WorkOs || credentials is Credentials.Link) this.credentials.store(credentials)
             _client.value = client
             client.setNetworkOnline(networkPath.online)
             refreshWorkspace()
             client.preloadSessions()
-            cloud.refresh()
+            // A linked computer has no Cloud behind it (CloudStore skips it too).
+            if (credentials !is Credentials.Link) cloud.refresh()
             backfillProfile()
             true
         } catch (e: Exception) {
@@ -280,6 +285,98 @@ class AppModel(private val app: Application) {
 
     fun startDemo() {
         start(Credentials.Demo(demoOptions()))
+    }
+
+    // ── link to a computer (QR code, peer to peer, no account) ─────────────
+
+    /** Where linking stands; `null` while the link screen is closed. */
+    sealed interface LinkFlow {
+        /** Choosing how to read the computer's code. */
+        data object Start : LinkFlow
+        data class Connecting(val computer: String?) : LinkFlow
+        /** Connected: the person compares [code] with the computer's screen and allows it there. */
+        data class Waiting(val computer: String, val code: String) : LinkFlow
+        data class Failed(val message: String) : LinkFlow
+    }
+
+    private val _linkFlow = MutableStateFlow<LinkFlow?>(null)
+    val linkFlow: StateFlow<LinkFlow?> = _linkFlow.asStateFlow()
+    private var linkJob: kotlinx.coroutines.Job? = null
+    private var pairing: LinkPairing? = null
+
+    /** Signed in by linking to one computer rather than an account. */
+    val isLinked: Boolean get() = _client.value?.isLinked() == true
+
+    fun openLink() {
+        signInError.value = null
+        if (_linkFlow.value == null) _linkFlow.value = LinkFlow.Start
+    }
+
+    /** Back to choosing how to read the code (after a failure). */
+    fun restartLink() {
+        cancelLink()
+        _linkFlow.value = LinkFlow.Start
+    }
+
+    fun linkFailed(message: String) {
+        cancelLink()
+        _linkFlow.value = LinkFlow.Failed(message)
+    }
+
+    fun closeLink() {
+        cancelLink()
+        _linkFlow.value = null
+    }
+
+    /** Whether [text] (a scan, a paste, a `zeren://link` link) is a computer's link code. */
+    fun isLinkCode(text: String): Boolean = uniffi.zeren_core.isLinkCode(text.trim())
+
+    /** Connect to the computer in [code] and wait for it to allow this phone. */
+    fun beginLink(code: String) {
+        val text = code.trim()
+        if (_client.value != null && !isDemo) {
+            _linkFlow.value = null
+            toast(
+                if (isLinked) "This phone is already linked. Unlink it in Settings first."
+                else "Sign out first to link this phone to a computer.",
+            )
+            return
+        }
+        if (!isLinkCode(text)) {
+            _linkFlow.value = LinkFlow.Failed("That isn't a Zeren link code. Show the code again on your computer (Settings → Phone) and scan it.")
+            return
+        }
+        cancelLink()
+        _linkFlow.value = LinkFlow.Connecting(linkCodeComputerName(text))
+        linkJob = scope.launch {
+            try {
+                val attempt = beginLinkPairing(text, deviceId, deviceName(), "android")
+                pairing = attempt
+                _linkFlow.value = LinkFlow.Waiting(attempt.computerName(), attempt.code())
+                val link = attempt.finish()
+                pairing = null
+                if (isDemo) signOutLocally(forget = false)
+                credentials.profile = CredentialStore.Profile(name = link.computerName)
+                if (start(Credentials.Link(link))) {
+                    _linkFlow.value = null
+                } else {
+                    _linkFlow.value = LinkFlow.Failed("Linked, but the workspace didn't open. Try again.")
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                pairing = null
+                _linkFlow.value = LinkFlow.Failed(CloudStore.message(e))
+            }
+        }
+    }
+
+    private fun cancelLink() {
+        val attempt = pairing
+        pairing = null
+        linkJob?.cancel()
+        linkJob = null
+        if (attempt != null) scope.launch { runCatching { attempt.cancel() } }
     }
 
     val edgeUrl: String get() = launch.edge ?: authProductionEdgeUrl()
@@ -383,8 +480,12 @@ class AppModel(private val app: Application) {
         }
 
     val accountDetail: String
-        get() = if (isDemo) "Offline demo workspace" else credentials.profile.let { p ->
-            listOfNotNull(if (p.name != null) p.email else null, p.orgName).joinToString(" · ").ifEmpty { "Zeren account" }
+        get() = when {
+            isDemo -> "Offline demo workspace"
+            isLinked -> "Linked computer · peer to peer"
+            else -> credentials.profile.let { p ->
+                listOfNotNull(if (p.name != null) p.email else null, p.orgName).joinToString(" · ").ifEmpty { "Zeren account" }
+            }
         }
 
     private fun handle(event: ClientEvent) {
@@ -394,7 +495,11 @@ class AppModel(private val app: Application) {
             is ClientEvent.ComposerChanged -> _sessionEvents.tryEmit(event.chatId)
             is ClientEvent.ConnectivityChanged -> _connectivity.value = event.connectivity
             is ClientEvent.AuthRefreshed -> credentials.updateTokens(event.tokens)
-            is ClientEvent.AuthExpired -> signOutLocally(forget = false)
+            is ClientEvent.AuthExpired -> {
+                // A linked phone removed on its computer says so on the sign-in page; an account just returns there.
+                if (isLinked) signInError.value = event.reason
+                signOutLocally(forget = false)
+            }
         }
     }
 
@@ -539,7 +644,8 @@ class AppModel(private val app: Application) {
     fun deviceName(deviceId: String): String =
         _workspace.value?.devices?.firstOrNull { it.id == deviceId }?.name ?: "its computer"
 
-    val cloud = CloudStore(scope, { _client.value }, { refreshWorkspace() })
+    /** Cloud for this account (status, GitHub, agent logins, billing). A linked computer has none. */
+    val cloud = CloudStore(scope, { _client.value?.takeUnless { it.isLinked() } }, { refreshWorkspace() })
 
     val browser = BrowserReturns()
 

@@ -73,6 +73,9 @@ pub(crate) struct ClientInner {
     pub(crate) remote_terminals: zeren_term_link::remote::RemoteTerminals,
     pub(crate) terminals_wake: Arc<tokio::sync::Notify>,
     backgrounded_at: Mutex<Option<std::time::Instant>>,
+    /// Phone link only: the loopback tunnel to the linked computer, which
+    /// stands in for the edge (`config.edge_url` points at it).
+    link_tunnel: Option<zeren_link::Tunnel>,
 }
 
 impl Drop for ClientInner {
@@ -666,13 +669,23 @@ impl Client {
     }
 
     pub fn new(
-        config: ClientConfig,
+        mut config: ClientConfig,
         credentials: Credentials,
         listener: Arc<dyn ClientListener>,
     ) -> Result<Self> {
         if config.device_id.trim().is_empty() {
             return Err(ClientError::InvalidArgument("device_id is required".into()));
         }
+        // Phone link: the linked computer answers as the edge would, through
+        // a tunnel on this phone's loopback.
+        let link_tunnel = match &credentials {
+            Credentials::Link(link) => {
+                let tunnel = link.open_tunnel()?;
+                config.edge_url = tunnel.url();
+                Some(tunnel)
+            }
+            _ => None,
+        };
         let events = EventPump::new(listener);
         let tokens = TokenProvider::new(&credentials, config.edge_base(), events.clone());
         let (registry, store) = if credentials.is_demo() {
@@ -711,6 +724,7 @@ impl Client {
             remote_terminals: Default::default(),
             terminals_wake: Arc::new(tokio::sync::Notify::new()),
             backgrounded_at: Mutex::new(None),
+            link_tunnel,
             credentials: credentials.clone(),
             config,
         });
@@ -747,6 +761,27 @@ impl Client {
         };
         let _ = inner.backend.set(backend);
         events.start(inner.cancel.clone());
+        if let (Some(tunnel), Credentials::Link(link)) = (&inner.link_tunnel, &credentials) {
+            // Removed on the computer: sign out as an expired session would.
+            let mut state = tunnel.watch_state();
+            let events = events.clone();
+            let cancel = inner.cancel.clone();
+            let computer = link.computer_name.clone();
+            crate::runtime::shared().spawn(async move {
+                loop {
+                    if *state.borrow_and_update() == zeren_link::TunnelState::Unlinked {
+                        events.ordered(ClientEvent::AuthExpired {
+                            reason: format!("This phone was removed on {computer}."),
+                        });
+                        return;
+                    }
+                    tokio::select! {
+                        _ = cancel.cancelled() => return,
+                        changed = state.changed() => if changed.is_err() { return },
+                    }
+                }
+            });
+        }
         inner.recompute_workspace();
         match inner.backend() {
             Backend::Demo(demo) => demo.start(&inner, inner.cancel.clone()),
@@ -797,6 +832,15 @@ impl Client {
 
     pub fn org_id(&self) -> &str {
         self.inner.credentials.org_id()
+    }
+
+    /// Phone link only: whether the linked computer is reachable right now
+    /// (`None` for an account).
+    pub fn link_state(&self) -> Option<zeren_link::TunnelState> {
+        self.inner
+            .link_tunnel
+            .as_ref()
+            .map(zeren_link::Tunnel::state)
     }
 
     pub fn shutdown(&self) {

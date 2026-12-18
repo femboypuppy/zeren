@@ -41,8 +41,14 @@
                 <data android:host="voice" />
                 <data android:host="signed-in" />
                 <data android:host="cloud" />
+                <!-- A computer's link code (Settings → Phone) read by the camera app. -->
+                <data android:host="link" />
             </intent-filter>
         </activity>
+        <!-- Fetch the code scanner with the app, so the first "Scan the code" opens at once. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

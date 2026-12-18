@@ -1,0 +1,112 @@
+﻿cargo :    Compiling transcribe-cpp-sys v0.4.2
+At line:1 char:873
++ ... e\apps\zgx; cargo build --release --locked --features beta -j 2 --tar ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (   Compiling transcribe-cpp-sys v0.4.2:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+   Compiling tower-http v0.6.11
+   Compiling primal-check v0.3.4
+   Compiling piper v0.2.5
+   Compiling serde_urlencoded v0.7.1
+error: failed to run custom build command for `transcribe-cpp-sys v0.4.2`
+
+Caused by:
+  process didn't exit successfully: `C:\Users\totodrew\Documents\Zeren-ui-restore\apps\zgx\target\release\build\transcr
+ibe-cpp-sys-dc90697c19384910\build-script-build` (exit code: 101)
+  --- stdout
+  cargo:rerun-if-changed=C:\Users\totodrew\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\transcribe-cpp-sys-0.4.
+2\CMakeLists.txt
+  cargo:rerun-if-changed=C:\Users\totodrew\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\transcribe-cpp-sys-0.4.
+2\CMakePresets.json
+  cargo:rerun-if-changed=C:\Users\totodrew\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\transcribe-cpp-sys-0.4.
+2\include
+  cargo:rerun-if-changed=C:\Users\totodrew\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\transcribe-cpp-sys-0.4.
+2\src
+  cargo:rerun-if-changed=C:\Users\totodrew\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\transcribe-cpp-sys-0.4.
+2\ggml
+  cargo:rerun-if-changed=C:\Users\totodrew\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\transcribe-cpp-sys-0.4.
+2\cmake
+  cargo:rerun-if-changed=C:\Users\totodrew\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\transcribe-cpp-sys-0.4.
+2\bindings/rust/sys/build.rs
+  cargo:rerun-if-changed=C:\Users\totodrew\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\transcribe-cpp-sys-0.4.
+2\bindings/rust/sys/src
+  cargo:rerun-if-env-changed=TRANSCRIBE_DIR
+  cargo:rerun-if-env-changed=TRANSCRIBE_CMAKE_ARGS
+  cargo:rerun-if-env-changed=CMAKE_ARGS
+  CMAKE_TOOLCHAIN_FILE_x86_64-pc-windows-msvc = None
+  CMAKE_TOOLCHAIN_FILE_x86_64_pc_windows_msvc = None
+  HOST_CMAKE_TOOLCHAIN_FILE = None
+  CMAKE_TOOLCHAIN_FILE = None
+  CMAKE_GENERATOR_x86_64-pc-windows-msvc = None
+  CMAKE_GENERATOR_x86_64_pc_windows_msvc = None
+  HOST_CMAKE_GENERATOR = None
+  CMAKE_GENERATOR = Some("Ninja")
+  CMAKE_PREFIX_PATH_x86_64-pc-windows-msvc = None
+  CMAKE_PREFIX_PATH_x86_64_pc_windows_msvc = None
+  HOST_CMAKE_PREFIX_PATH = None
+  CMAKE_PREFIX_PATH = None
+  CMAKE_x86_64-pc-windows-msvc = None
+  CMAKE_x86_64_pc_windows_msvc = None
+  HOST_CMAKE = None
+  CMAKE = None
+  -- The C compiler identification is MSVC 19.44.35222.0
+  -- The CXX compiler identification is MSVC 19.44.35222.0
+  -- Detecting C compiler ABI info
+  -- Detecting C compiler ABI info - failed
+  -- Check for working C compiler: C:/Program Files/Microsoft Visual 
+Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/HostX64/x64/cl.exe
+  -- Check for working C compiler: C:/Program Files/Microsoft Visual 
+Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/HostX64/x64/cl.exe - broken
+  -- Configuring incomplete, errors occurred!
+
+  --- stderr
+  running: "cmake" 
+"C:\\Users\\totodrew\\.cargo\\registry\\src\\index.crates.io-1949cf8c6b5b557f\\transcribe-cpp-sys-0.4.2" "-B" 
+"C:\\Users\\totodrew\\AppData\\Local\\tcs\\a52281c5e8131faf\\build" "-G" "Ninja" "-DTRANSCRIBE_INSTALL=ON" 
+"-DTRANSCRIBE_BUILD_TESTS=OFF" "-DTRANSCRIBE_BUILD_EXAMPLES=OFF" "-DTRANSCRIBE_BUILD_TOOLS=OFF" 
+"-DTRANSCRIBE_BUILD_SHARED=OFF" "-DTRANSCRIBE_USE_OPENMP=OFF" 
+"-DCMAKE_INSTALL_PREFIX=C:\\Users\\totodrew\\AppData\\Local\\tcs\\a52281c5e8131faf" "-DCMAKE_C_FLAGS= /O2 /Ob2 
+/DNDEBUG -nologo -MD -Brepro -W0" "-DCMAKE_C_COMPILER=C:/Program Files/Microsoft Visual 
+Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/HostX64/x64/cl.exe" "-DCMAKE_CXX_FLAGS= /O2 /Ob2 /DNDEBUG -nologo 
+-MD -Brepro -W0" "-DCMAKE_CXX_COMPILER=C:/Program Files/Microsoft Visual 
+Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/HostX64/x64/cl.exe" "-DCMAKE_ASM_FLAGS= -nologo -MD -Brepro -W0" 
+"-DCMAKE_ASM_COMPILER=C:/Program Files/Microsoft Visual 
+Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/HostX64/x64/cl.exe" "-DCMAKE_BUILD_TYPE=Release" 
+"-DGGML_NATIVE=OFF" "-DGGML_AVX=ON" "-DGGML_AVX2=ON" "-DGGML_FMA=ON" "-DGGML_F16C=ON" "-DGGML_BMI2=ON"
+  CMake Error at C:/Program Files/Microsoft Visual Studio/2022/Community/Common7/IDE/CommonExtensions/Microsoft/CMake/C
+Make/share/cmake-3.31/Modules/CMakeTestCCompiler.cmake:67 (message):
+    The C compiler
+
+      "C:/Program Files/Microsoft Visual Studio/2022/Community/VC/Tools/MSVC/14.44.35207/bin/HostX64/x64/cl.exe"
+
+    is not able to compile a simple test program.
+
+    It fails with the following output:
+
+      Change Dir: 
+'C:/Users/totodrew/AppData/Local/tcs/a52281c5e8131faf/build/CMakeFiles/CMakeScratch/TryCompile-kepkrz'
+      
+      Run Build Command(s): C:/msys64/ucrt64/bin/ninja.exe -v cmTC_4e2a6
+      ninja: error: loading 'build.ninja': The system cannot find the file specified.
+      
+      
+      
+
+    
+
+    CMake will not be able to correctly generate this project.
+  Call Stack (most recent call first):
+    CMakeLists.txt:27 (project)
+
+
+
+  thread 'main' (20780) panicked at 
+C:\Users\totodrew\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\cmake-0.1.58\src\lib.rs:1132:5:
+
+  command did not execute successfully, got: exit code: 1
+
+  build script failed, must exit now
+  note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+warning: build failed, waiting for other jobs to finish...
+BUILD-EXIT 101

@@ -42,9 +42,7 @@ mod session_home;
 mod sessions;
 mod settings;
 mod discord;
-mod phone_bridge;
 mod phone_link;
-mod phone_net;
 #[cfg(target_os = "macos")]
 mod system_sound;
 mod terminal;

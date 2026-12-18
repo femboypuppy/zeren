@@ -49,15 +49,15 @@ jobs:
       platforms: ${{ github.event_name == 'push' && 'linux windows' || inputs.platforms }}
       windows-feed: ${{ github.repository != 'zeronsh/zeron' && format('https://github.com/{0}/releases/latest/download', github.repository) || 'https://zeron.sh/releases' }}
 
-  # The Android companion app. Its failure never blocks the desktop release: the release just goes out without the APK.
-  android-link:
+  # The Android app (it links to this computer by QR code, or signs in to Cloud). Its failure never blocks the desktop release: the release just goes out without the APK.
+  android:
     needs: version
-    uses: ./.github/workflows/android-link.yml
+    uses: ./.github/workflows/android.yml
     secrets: inherit
 
   publish:
     if: ${{ !cancelled() && github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && needs.version.result == 'success' && needs.cursor-compatibility.result == 'success' && needs.zgx.result == 'success' }}
-    needs: [version, cursor-compatibility, zgx, android-link]
+    needs: [version, cursor-compatibility, zgx, android]
     runs-on: ubuntu-latest
     environment: cloudflare
     env:
@@ -69,9 +69,23 @@ jobs:
           path: dist
           merge-multiple: true
       - name: set the Android APK aside (it is attached to the release, not part of the desktop updater)
+        env:
+          RELEASE_KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
         run: |
           mkdir -p android
-          mv dist/zeren-link-* android/ 2>/dev/null || echo "::warning::No Android APK was built for this release."
+          rm -f dist/*.aab dist/*.aab.sha256
+          for apk in dist/*-android-arm64.apk; do
+            [ -e "$apk" ] || { echo "::warning::No Android APK was built for this release."; break; }
+            if [ "$RELEASE_KEY" != "true" ]; then
+              # No release key was configured: the build is signed with a throwaway debug key. It installs, for testing only; say so in its name.
+              test_apk="${apk%.apk}-debug-signed.apk"
+              mv "$apk" "$test_apk"
+              (cd dist && sha256sum "$(basename "$test_apk")" > "$(basename "$test_apk").sha256")
+              rm -f "$apk.sha256"
+              apk="$test_apk"
+            fi
+            mv "$apk" "$apk.sha256" android/
+          done
           ls android
       - name: version guard (tag == artifact version)
         run: |
@@ -105,7 +119,7 @@ jobs:
 
             The bare `zeren-…exe` and legacy `zeron-…exe` files are automatic-updater payloads, not installers. Choose **Setup installer** for a normal Windows installation.
 
-            **Android:** `zeren-link-<version>-android.apk` is the signed Zeren Link app. A file ending `-android-debug.apk` means no release key was configured for this build: it installs for testing only. See docs/android-link.md.
+            **Android (arm64):** `zeren-<version>-<build>-android-arm64.apk` is signed with the project's release key. A file ending `-debug-signed.apk` means no release key was configured for this build: it installs for testing only and can't be updated over a release-signed one. To link the app to a computer, see docs/phone-link.md.
           files: |
             dist/*
             android/*

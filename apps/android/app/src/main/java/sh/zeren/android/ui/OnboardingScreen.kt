@@ -132,15 +132,25 @@ fun OnboardingScreen(model: AppModel, step: String?, onFinish: (startSession: Bo
     var current by rememberSaveable { mutableStateOf(OnboardingStep.named(step) ?: OnboardingStep.Github) }
     var github by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { if (model.client.value != null) cloud.refresh() }
-    val cloudWithheld = cloud.info != null && !model.cloudOffered
-    LaunchedEffect(cloudWithheld, current) { if (current == OnboardingStep.Github && cloudWithheld) current = OnboardingStep.Agents }
+    // A phone linked to one computer has no account behind it: no Sync (log in) or GitHub (Cloud) step.
+    val linked = model.isLinked
+    // The edge has answered that this account has no Cloud: its step (GitHub) and lines are left out.
+    val cloudWithheld = linked || cloud.info != null && !model.cloudOffered
+    LaunchedEffect(cloudWithheld, current) {
+        if (current == OnboardingStep.Github && cloudWithheld || current == OnboardingStep.Sync && linked) current = OnboardingStep.Agents
+    }
 
     fun go(to: OnboardingStep) {
         view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
-        current = if (to == OnboardingStep.Github && cloudWithheld) {
-            if (current.ordinal > to.ordinal) OnboardingStep.Sync else OnboardingStep.Agents
-        } else {
-            to
+        val back = current.ordinal > to.ordinal
+        current = when {
+            to == OnboardingStep.Github && cloudWithheld -> when {
+                !back -> OnboardingStep.Agents
+                linked -> OnboardingStep.Appearance
+                else -> OnboardingStep.Sync
+            }
+            to == OnboardingStep.Sync && linked -> if (back) OnboardingStep.Appearance else OnboardingStep.Agents
+            else -> to
         }
     }
 

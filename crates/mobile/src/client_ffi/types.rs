@@ -163,6 +163,8 @@ pub enum Credentials {
     },
     Dev { user_id: String, org_id: String },
     Demo { options: DemoOptions },
+    /// Linked to one computer by QR code (no account).
+    Link { link: LinkCredentials },
 }
 
 impl From<Credentials> for zc::Credentials {
@@ -179,6 +181,57 @@ impl From<Credentials> for zc::Credentials {
             },
             Credentials::Dev { user_id, org_id } => zc::Credentials::Dev { user_id, org_id },
             Credentials::Demo { options } => zc::Credentials::Demo(options.into()),
+            Credentials::Link { link } => zc::Credentials::Link(link.into()),
+        }
+    }
+}
+
+/// A linked computer, as the app keeps it in secure storage. `phone_key`
+/// and `token` are secrets.
+#[derive(Clone, PartialEq, Eq, uniffi::Record)]
+pub struct LinkCredentials {
+    pub address: String,
+    pub computer_device_id: String,
+    pub computer_name: String,
+    pub phone_key: String,
+    pub token: String,
+    pub org_id: String,
+    pub user_id: String,
+}
+
+impl std::fmt::Debug for LinkCredentials {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LinkCredentials")
+            .field("computer_device_id", &self.computer_device_id)
+            .field("computer_name", &self.computer_name)
+            .finish_non_exhaustive()
+    }
+}
+
+impl From<LinkCredentials> for zc::LinkCredentials {
+    fn from(l: LinkCredentials) -> Self {
+        Self {
+            address: l.address,
+            computer_device_id: l.computer_device_id,
+            computer_name: l.computer_name,
+            phone_key: l.phone_key,
+            token: l.token,
+            org_id: l.org_id,
+            user_id: l.user_id,
+        }
+    }
+}
+
+impl From<zc::LinkCredentials> for LinkCredentials {
+    fn from(l: zc::LinkCredentials) -> Self {
+        Self {
+            address: l.address,
+            computer_device_id: l.computer_device_id,
+            computer_name: l.computer_name,
+            phone_key: l.phone_key,
+            token: l.token,
+            org_id: l.org_id,
+            user_id: l.user_id,
         }
     }
 }

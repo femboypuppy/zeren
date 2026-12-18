@@ -27,6 +27,7 @@ members = [
     "crates/mobile",
     "crates/mobile-bindgen",
     "crates/client",
+    "crates/link",
     "crates/mcp",
     "crates/text",
     "crates/visual",
@@ -66,6 +67,7 @@ zeren-syntax = { path = "crates/syntax" }
 zeren-markdown = { path = "crates/markdown" }
 zeren-mobile = { path = "crates/mobile" }
 zeren-client = { path = "crates/client" }
+zeren-link = { path = "crates/link" }
 zeren-theme = { path = "crates/theme" }
 zeren-mcp = { path = "crates/mcp" }
 zeren-text = { path = "crates/text" }

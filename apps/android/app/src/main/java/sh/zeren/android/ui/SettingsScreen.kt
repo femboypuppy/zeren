@@ -262,7 +262,16 @@ fun SettingsScreen(
                     shapes = segmentedShapes(1, 2),
                     colors = ListItemDefaults.segmentedColors(containerColor = cardColor()),
                     leadingContent = { IconTile(ZIcons.Logout, MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.onErrorContainer) },
-                ) { Text(if (model.isDemo) "Leave demo" else "Sign out", color = MaterialTheme.colorScheme.error) }
+                ) {
+                    Text(
+                        when {
+                            model.isDemo -> "Leave demo"
+                            model.isLinked -> "Unlink this phone"
+                            else -> "Sign out"
+                        },
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
             }
         }
     }
@@ -272,13 +281,22 @@ fun SettingsScreen(
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { confirmSignOut = false },
             icon = { ZIcon(ZIcons.Logout, null) },
-            title = { Text("Sign out?") },
-            text = { Text("Local drafts stay on this device.") },
+            title = { Text(if (model.isLinked) "Unlink this phone?" else "Sign out?") },
+            text = {
+                Text(
+                    if (model.isLinked) {
+                        "This phone forgets ${model.accountName} and its key. To link again, show a new code on the computer. " +
+                            "You can also remove the phone there (Settings → Phone)."
+                    } else {
+                        "Local drafts stay on this device."
+                    },
+                )
+            },
             confirmButton = {
                 androidx.compose.material3.TextButton(onClick = {
                     confirmSignOut = false
                     model.signOut()
-                }) { Text("Sign out", color = MaterialTheme.colorScheme.error) }
+                }) { Text(if (model.isLinked) "Unlink" else "Sign out", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { androidx.compose.material3.TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") } },
         )

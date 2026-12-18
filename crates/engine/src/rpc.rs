@@ -855,6 +855,8 @@ pub struct EngineRpc {
     viewport_focus: crate::desktop_notify::ViewportFocus,
     plugins: Option<crate::plugins::Plugins>,
     mcp_servers: Option<std::sync::Arc<crate::mcp_servers::McpServers>>,
+    /// Settings → Phone (absent in bare test assemblies).
+    phone_link: Option<crate::phone_link::PhoneLink>,
     engine_info: EngineInfo,
 }
 
@@ -918,8 +920,15 @@ impl EngineRpc {
             viewport_focus: Default::default(),
             plugins: None,
             mcp_servers: None,
+            phone_link: None,
             engine_info,
         }
+    }
+
+    /// Attach the phone link (the *Phone* methods, Settings → Phone).
+    pub fn with_phone_link(mut self, link: crate::phone_link::PhoneLink) -> Self {
+        self.phone_link = Some(link);
+        self
     }
 
     pub fn with_plugins(mut self, plugins: crate::plugins::Plugins) -> Self {
@@ -3446,6 +3455,14 @@ impl RpcService for EngineRpc {
                 return Err(RpcError::Failed("MCP servers aren't available here".into()));
             };
             return Box::pin(async move { mcp_servers.handle_rpc(method, params).await }).await;
+        }
+        if crate::phone_link::handles(method) {
+            return Box::pin(crate::phone_link::dispatch(
+                self.phone_link.as_ref(),
+                method,
+                params,
+            ))
+            .await;
         }
         if crate::acp_registry::handles(method) {
             return Box::pin(crate::acp_registry::dispatch(

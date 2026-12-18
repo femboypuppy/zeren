@@ -571,6 +571,42 @@ async fn handle_host_frame(
     }
 }
 
+/// Serves one device-room client socket with no edge in between: the phone
+/// link, where the computer is its own room. Frames in are the client's
+/// (`rpc` and `echo` kinds); frames out are what the room would have relayed
+/// back. The same rules as a relayed client apply — local-only methods are
+/// refused and everything else is served as `Caller::Peer { device }`, with
+/// `device` the caller the link authenticated. Returns when `frames_in`
+/// closes; in-flight requests end with it.
+pub async fn serve_direct_client(
+    service: Arc<dyn RpcService>,
+    device: Option<String>,
+    mut frames_in: mpsc::Receiver<Vec<u8>>,
+    frames_out: mpsc::Sender<Vec<u8>>,
+) {
+    const CONN: &str = "direct";
+    let mut conns: HashMap<String, VirtualConn> = HashMap::new();
+    // Nudges reach a linked computer over HTTP; none arrive here.
+    let no_nudges: NudgeHandler = Arc::new(|_| false);
+    while let Some(bytes) = frames_in.recv().await {
+        let Ok((mut header, payload)) = decode_device_frame(&bytes) else {
+            tracing::warn!("device-room: malformed direct frame — skipping");
+            continue;
+        };
+        if header.k != RPC_KIND && header.k != ECHO_KIND {
+            continue;
+        }
+        // Stamp it the way the room would: this conn, this verified caller.
+        header.to = None;
+        header.from = Some(CONN.into());
+        header.from_device = device.clone();
+        let Ok(stamped) = encode_device_frame(&header, &payload) else {
+            continue;
+        };
+        handle_host_frame(&stamped, &mut conns, &service, &frames_out, &no_nudges).await;
+    }
+}
+
 pub struct DeviceLink {
     client: Arc<RpcClient>,
     closed_rx: watch::Receiver<Option<String>>,

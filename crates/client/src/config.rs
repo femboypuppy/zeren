@@ -45,6 +45,9 @@ pub enum Credentials {
     },
     Dev { user_id: String, org_id: String },
     Demo(DemoOptions),
+    /// Linked to one computer by QR code: no account, no edge — that
+    /// computer's engine answers directly, peer to peer ([`crate::link`]).
+    Link(crate::link::LinkCredentials),
 }
 
 impl Credentials {
@@ -52,10 +55,15 @@ impl Credentials {
         matches!(self, Credentials::Demo(_))
     }
 
+    pub fn is_link(&self) -> bool {
+        matches!(self, Credentials::Link(_))
+    }
+
     pub fn org_id(&self) -> &str {
         match self {
             Credentials::WorkOs { org_id, .. } | Credentials::Dev { org_id, .. } => org_id,
             Credentials::Demo(_) => "demo",
+            Credentials::Link(link) => &link.org_id,
         }
     }
 
@@ -63,6 +71,7 @@ impl Credentials {
         match self {
             Credentials::WorkOs { user_id, .. } | Credentials::Dev { user_id, .. } => user_id,
             Credentials::Demo(_) => "demo",
+            Credentials::Link(link) => &link.user_id,
         }
     }
 }

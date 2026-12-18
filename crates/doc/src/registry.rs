@@ -1183,6 +1183,61 @@ impl RegistryDoc {
             .collect()
     }
 
+    // ── phone link ──────────────────────────────────────────────────────────
+
+    /// Every row as a linked phone should hold it: pending ops applied and
+    /// tombstones kept (a tombstone is how a delete reaches the phone). The
+    /// computer serves these as its own registry room.
+    pub fn link_rows(&self) -> Vec<RegistryRow> {
+        let mut pending: HashMap<(&str, &str), Vec<&RowOp>> = HashMap::new();
+        for op in self.pending_ops() {
+            pending
+                .entry((op.kind.as_str(), op.id.as_str()))
+                .or_default()
+                .push(op);
+        }
+        let mut out = Vec::new();
+        for (kind, rows) in &self.authoritative {
+            for (id, row) in rows {
+                let ops = pending
+                    .remove(&(kind.as_str(), id.as_str()))
+                    .unwrap_or_default();
+                if let Some(row) = replay_row(Some(row), ops) {
+                    out.push(row);
+                }
+            }
+        }
+        // Rows that so far exist only as queued writes.
+        for ops in pending.into_values() {
+            if let Some(row) = replay_row(None, ops) {
+                out.push(row);
+            }
+        }
+        out
+    }
+
+    /// A linked phone's writes, taken as this device's own: folded straight
+    /// in on a local-only replica, queued for the edge otherwise. Returns how
+    /// many of them changed a row.
+    pub fn apply_link_ops(&mut self, ops: Vec<RowOp>) -> usize {
+        let mut overlay: HashMap<(String, String), Option<RegistryRow>> = HashMap::new();
+        let mut applied = 0;
+        for op in &ops {
+            let before = overlay
+                .entry((op.kind.clone(), op.id.clone()))
+                .or_insert_with(|| self.overlay_row_or_tombstone(&op.kind, &op.id));
+            let (next, changed) = apply_op(before.as_ref(), op);
+            if changed {
+                applied += 1;
+            }
+            if next.is_some() {
+                *before = next;
+            }
+        }
+        self.enqueue_ops(ops);
+        applied
+    }
+
     fn parse_row<R: serde::de::DeserializeOwned, T>(
         &self,
         kind: &str,

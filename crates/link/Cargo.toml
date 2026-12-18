@@ -1,0 +1,27 @@
+[package]
+name = "zeren-link"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# Phone link: a computer and a phone pair by QR code and talk over one
+# end-to-end encrypted peer-to-peer connection (iroh: QUIC, NAT traversal,
+# relay fallback; each side is identified by its own Ed25519 key). Shared by
+# the engine (the computer's side) and the mobile core (the phone's side).
+
+[dependencies]
+iroh = "=1.5.0"
+tokio.workspace = true
+tokio-util.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+sha2.workspace = true
+base64 = "0.22"
+getrandom = "0.3"
+qrcodegen = "1.8"
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["test-util"] }

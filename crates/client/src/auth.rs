@@ -305,6 +305,10 @@ impl TokenProvider {
                 tokens: Arc::new(Mutex::new(tokens.clone())),
                 refresh_gate: Arc::new(tokio::sync::Mutex::new(())),
             },
+            // The linked computer checks this phone's token on every request.
+            Credentials::Link(link) => Mode::Dev {
+                bearer: link.token.clone(),
+            },
         };
         Self {
             mode,

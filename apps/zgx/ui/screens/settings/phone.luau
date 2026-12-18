@@ -1,5 +1,5 @@
--- Settings → Link phone: pairs the Zeren Android app with this computer, directly (src/phone_link.rs, docs/phone-link.md).
--- No account or server is involved; this page only shows the QR code, the code to compare, and the phones that are linked.
+-- Settings → Link phone: pairs the Zeren Android app with this computer, peer to peer (src/phone_link.rs asks the engine, docs/phone-link.md).
+-- No account is involved; this page shows the QR code, the code to compare, and the phones that are linked.
 
 local host = require("@app/screens/settings/host")
 local ds = require("@ds")
@@ -19,7 +19,8 @@ search.index(M.ID, ui.t("settings.phone.title"), ui.t("settings.phone.terms"), {
 
 local status = ui.state("settings_phone_status", nil :: any)
 local failed = ui.state("settings_phone_failed", false)
-local upnp = ui.state("settings_phone_upnp", true)
+local notice = ui.state("settings_phone_notice", "")
+local enabled = ui.state("settings_phone_enabled", true)
 local beat = 0
 
 local function stage(): string
@@ -38,7 +39,7 @@ local function take(s: any)
 	ui.batch(function()
 		failed:set(false)
 		status:set(s)
-		upnp:set(s.upnp ~= false)
+		enabled:set(s.enabled ~= false)
 	end)
 	if s.stage == "waiting" or s.stage == "verifying" then
 		beat += 1
@@ -57,8 +58,13 @@ function load()
 	end)
 end
 
-local function act(name: string, arg: any?)
-	host.call(name, arg):after(take, function(err: any)
+local function act(name: string, arg: any?, done: (() -> ())?)
+	host.call(name, arg):after(function(s: any)
+		take(s)
+		if done then
+			done()
+		end
+	end, function(err: any)
 		toast.show { title = ui.t("settings.phone.devices.couldnt"):get(), body = if type(err) == "table" then tostring(err.message) else tostring(err), tone = "danger" }
 	end)
 end
@@ -72,41 +78,14 @@ local function minutes(): number
 	return math.max(1, math.ceil(((s and s.expires_in) or 0) / 60))
 end
 
+local function request_id(): string
+	local s = status:get()
+	return (s and s.request) or ""
+end
+
 local function phone_name(): string
 	local s = status:get()
 	return (s and s.phone) or ""
-end
-
-local function reach(): { any }
-	local s = status:get()
-	return if s then s.candidates or {} else {}
-end
-
-local function hint_list(): { any }
-	local s = status:get()
-	local out = {}
-	for _, key in if s then s.hints or {} else {} do
-		table.insert(out, { key = key })
-	end
-	if s and s.contact then
-		table.insert(out, { key = "contact", contact = s.contact })
-	end
-	return out
-end
-
-local function mapping_text(): string
-	local s = status:get()
-	local m = s and s.mapping
-	if not s or not s.upnp then
-		return ui.t("settings.phone.net.off"):get()
-	elseif not m or m.state == "off" then
-		return ui.t("settings.phone.net.idle"):get()
-	elseif m.state == "mapped" then
-		return ui.t("settings.phone.net.mapped", { addr = m.external }):get()
-	elseif m.state == "unavailable" then
-		return ui.t(`settings.phone.net.why.{m.why}`):get()
-	end
-	return ui.t("settings.phone.net.trying"):get()
 end
 
 local function when(stages: { string }): () -> boolean
@@ -120,35 +99,20 @@ local function button(label: Message, tone: string, on_click: () -> ()): Node
 end
 
 local function start()
+	notice:set("")
 	act("phone.start")
 end
 
 local function device_row(d: any): Node
-	local name = ui.state(`settings_phone_name:{d.id}`, d.name)
 	return ds.Settings.Row {
 		label = d.name,
 		description = function(): string
-			local seen = if d.seen then ui.t("settings.phone.devices.seen", { date = date(d.seen) }):get() else ui.t("settings.phone.devices.never"):get()
+			local seen = if d.connected then ui.t("settings.phone.devices.connected"):get() elseif d.seen then ui.t("settings.phone.devices.seen", { date = date(d.seen) }):get() else ui.t("settings.phone.devices.never"):get()
 			return `{ui.t("settings.phone.devices.added", { date = date(d.added) }):get()} · {seen}`
 		end,
-		stacked = true,
-		control = ui.row {
-			w_full = true,
-			gap = "$space.2",
-			ds.TextField {
-				value = name,
-				name = ui.t("settings.phone.devices.name"),
-				grow = 1,
-				on_commit = function(text: string)
-					if text ~= d.name then
-						act("phone.rename", { id = d.id, name = text })
-					end
-				end,
-			},
-			button(ui.t("settings.phone.devices.revoke"), "ghost", function()
-				act("phone.revoke", { id = d.id })
-			end),
-		},
+		control = button(ui.t("settings.phone.devices.revoke"), "ghost", function()
+			act("phone.revoke", { id = d.id })
+		end),
 	}
 end
 
@@ -170,7 +134,7 @@ function M.view(): Node
 					ds.Settings.Row {
 						label = ui.t("settings.phone.title"),
 						description = ui.t("settings.phone.intro"),
-						control = ui.show(when { "idle", "declined", "expired", "failed", "trusted" }, button(ui.t("settings.phone.start"), "primary", start)),
+						control = ui.show(when { "idle", "failed" }, button(ui.t("settings.phone.start"), "primary", start)),
 					}
 				),
 			},
@@ -178,20 +142,25 @@ function M.view(): Node
 		ds.Settings.Section {
 			ds.Settings.Group {
 				ds.Settings.Row {
-					label = ui.t("settings.phone.net.label"),
-					description = ui.t("settings.phone.net.description"),
+					label = ui.t("settings.phone.enabled.label"),
+					description = ui.t("settings.phone.enabled.description"),
 					control = ds.Switch {
-						value = upnp,
-						label = ui.t("settings.phone.net.label"),
+						value = enabled,
+						label = ui.t("settings.phone.enabled.label"),
 						on_change = function(on: boolean)
-							act("phone.set_upnp", { on = on })
+							act("phone.enable", { on = on })
 						end,
 					},
 				},
-				ds.Settings.Row {
-					label = ui.t("settings.phone.net.state"),
-					description = mapping_text,
-				},
+				ui.show(function(): boolean
+					return enabled:get()
+				end, ds.Settings.Row {
+					label = ui.t("settings.phone.online.label"),
+					description = function(): string
+						local s = status:get()
+						return if s and s.online then ui.t("settings.phone.online.yes"):get() else ui.t("settings.phone.online.no"):get()
+					end,
+				}),
 			},
 		},
 		ui.show(when { "waiting" }, ds.Settings.Section {
@@ -229,6 +198,10 @@ function M.view(): Node
 						wrap = true,
 						color = "$text.secondary",
 					},
+					ui.show(function(): boolean
+						local s = status:get()
+						return s ~= nil and s.lan_only == true
+					end, ui.text { ui.t("settings.phone.waiting.lan_only"), literal = true, wrap = true, color = "$text.secondary" }),
 					button(ui.t("settings.phone.cancel"), "secondary", function()
 						act("phone.cancel")
 					end),
@@ -250,28 +223,31 @@ function M.view(): Node
 			ui.row {
 				gap = "$space.2",
 				button(ui.t("settings.phone.verify.yes"), "primary", function()
-					act("phone.confirm", { accept = true })
+					act("phone.confirm", { accept = true, id = request_id() }, function()
+						notice:set("trusted")
+					end)
 				end),
 				button(ui.t("settings.phone.verify.no"), "secondary", function()
-					act("phone.confirm", { accept = false })
+					act("phone.confirm", { accept = false, id = request_id() }, function()
+						notice:set("declined")
+					end)
 				end),
 			},
 		}),
-		ui.show(when { "trusted" }, ds.Callout {
+		ui.show(function(): boolean
+			return notice:get() == "trusted" and stage() == "idle"
+		end, ds.Callout {
 			tone = "success",
 			title = ui.t("settings.phone.trusted.title"),
 			body = function(): string
-				local s = status:get()
-				for _, d in if s then s.devices or {} else {} do
-					if d.id == s.device then
-						return ui.t("settings.phone.trusted.body", { phone = d.name }):get()
-					end
-				end
-				return ""
+				local devices = listed()
+				local last = devices[#devices]
+				return if last then ui.t("settings.phone.trusted.body", { phone = last.name }):get() else ""
 			end,
 		}),
-		ui.show(when { "declined" }, ds.Callout { tone = "neutral", title = ui.t("settings.phone.declined") }),
-		ui.show(when { "expired" }, ds.Callout { tone = "warning", title = ui.t("settings.phone.expired") }),
+		ui.show(function(): boolean
+			return notice:get() == "declined" and stage() == "idle"
+		end, ds.Callout { tone = "neutral", title = ui.t("settings.phone.declined") }),
 		ui.show(when { "failed" }, ds.Callout {
 			tone = "warning",
 			title = function(): string
@@ -279,35 +255,6 @@ function M.view(): Node
 				return ui.t("settings.phone.failed", { why = (s and s.error) or "" }):get()
 			end,
 		}),
-		ds.Settings.Section {
-			title = ui.t("settings.phone.reach.label"),
-			ui.each(ui.computed(reach), function(c: any): Node
-				return ds.Settings.Row {
-					label = c.addr,
-					description = ui.t(`settings.phone.reach.{c.kind}`),
-				}
-			end, {
-				key = function(c: any): string
-					return c.addr
-				end,
-				w_full = true,
-			}),
-			ui.each(ui.computed(hint_list), function(h: any): Node
-				return ui.text {
-					if h.contact then ui.t(`settings.phone.contact.{h.contact}`) else ui.t(`settings.phone.hint.{h.key}`),
-					literal = true,
-					wrap = true,
-					color = "$text.secondary",
-					w_full = true,
-				}
-			end, {
-				key = function(h: any): string
-					return h.key
-				end,
-				w_full = true,
-				gap = "$space.2",
-			}),
-		},
 		search.anchor(
 			"phones",
 			ds.Settings.Section {
