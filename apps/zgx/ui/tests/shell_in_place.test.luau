@@ -573,11 +573,11 @@ test("the composer is made once: the sessions arriving, changing and growing lea
 	expect(`field @{field()}`).to_be(`field @{first}`)
 end)
 
-test("signed out, the foot says Local; Star on GitHub shows over it until put away", function()
+test("the foot shows no name, only Settings; Star on GitHub shows over it until put away", function()
 	local app = open()
-	expect(app:has(`{SIDE} >> "Local"`)).to_be(true)
+	expect(app:has(`{SIDE} >> "Local"`)).to_be(false)
 	expect(app:has(`{SIDE} >> #star-banner`)).to_be(true)
-	expect(top_of(app, SIDE, "Star on GitHub") < top_of(app, SIDE, "Local")).to_be(true)
+	expect(top_of(app, SIDE, "Star on GitHub") < top_of(app, SIDE, "Settings")).to_be(true)
 	app:click(`#star-banner >> role:button "Dismiss"`)
 	app:frames(20)
 	expect(app:has(`{SIDE} >> #star-banner`)).to_be(false)
@@ -935,7 +935,7 @@ test("the palette's In Files lists lines found in the session's files, with thei
 	expect(list:find('"Files"', 1, true) < list:find('"In Files"', 1, true)).to_be(true)
 end)
 
-test("the foot's name opens settings, and its settings button toggles them", function()
+test("the foot's settings button toggles settings, with no account name beside it", function()
 	local app = open()
 	app:frames(20)
 	expect(app:tree("#shell-sidebar")).to_contain('checkbox "Settings"')
@@ -948,10 +948,7 @@ test("the foot's name opens settings, and its settings button toggles them", fun
 	app:click('#settings-nav >> role:checkbox "Settings"')
 	app:frames(20)
 	expect(app:has("#settings-nav")).to_be(false)
-	app:click('#shell-sidebar >> role:button "Local"')
-	app:frames(20)
-	expect(app:has("#settings-nav")).to_be(true)
-	expect(app:tree()).to_contain('heading "General"')
+	expect(app:has('#shell-sidebar >> "Local"')).to_be(false)
 	local err = app:error()
 	expect(err == nil or string.find(err, "WebP is not supported", 1, true) ~= nil).to_be(true)
 end)
@@ -963,16 +960,16 @@ test("a settings search keeps the foot's you and settings at the foot", function
 	app:frames(30)
 	local function y_of(label: string): number?
 		for line in app:tree("#settings-nav"):gmatch("[^\n]+") do
-			if line:find(`"{label}"`, 1, true) and line:find("button", 1, true) then
+			if line:find(`"{label}"`, 1, true) and (line:find("button", 1, true) or line:find("checkbox", 1, true)) then
 				return tonumber(line:match(" %-?%d+,(%-?%d+) "))
 			end
 		end
 		return nil
 	end
-	local before = y_of("Local")
+	local before = y_of("Settings")
 	expect(before ~= nil).to_be(true)
 	app:type("#settings-search >> role:textbox", "theme")
 	app:frames(30)
-	expect(y_of("Local")).to_be(before)
+	expect(y_of("Settings")).to_be(before)
 	expect(app:error()).to_be_nil()
 end)

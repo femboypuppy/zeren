@@ -18,9 +18,9 @@ test("restoring: the sidebar's foot says no workspace of its own", function()
 	expect(shows(app, SIDE, "Local")).to_be(false)
 end)
 
-test("signed out, said by the engine: the sidebar's foot says Local", function()
+test("signed out, said by the engine: the sidebar's foot shows no name", function()
 	local app = open("settings_stub.signed_out")
-	expect(shows(app, SIDE, "Local")).to_be(true)
+	expect(shows(app, SIDE, "Local")).to_be(false)
 end)
 
 test("loading: the sidebar doesn't say there are no sessions", function()

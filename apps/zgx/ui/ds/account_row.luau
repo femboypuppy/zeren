@@ -12,6 +12,7 @@ export type Props = {
 	user_open: () -> boolean,
 	on_settings: () -> (),
 	settings_open: () -> boolean,
+	hide_user: boolean?,
 }
 
 local SLOT = 30
@@ -28,7 +29,7 @@ return function(props: Props): Node
 		w_full = true,
 		gap = "$zeren.list.gap",
 		items = "center",
-		Surface {
+		if props.hide_user then ui.div { grow = 1 } else Surface {
 			depth = "flat",
 			selected = props.user_open,
 			on_click = props.on_user,

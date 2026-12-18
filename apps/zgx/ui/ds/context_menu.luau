@@ -509,6 +509,9 @@ local function build_panel(props: PanelProps): Node
 			end
 			look.active = { bg = "$hover" }
 			local trigger_props = table.clone(look)
+			-- a menu_item carries the runtime's own margin (4px, 2px); the plain rows have none
+			trigger_props.mx = 0
+			trigger_props.my = 0
 			table.insert(trigger_props, glyph or Menu.glyph_space())
 			table.insert(trigger_props, name)
 			for _, t in trail do

@@ -301,6 +301,7 @@ function M.View(props: { inset: boolean?, collapsed: State<boolean>? }?): Node
 						avatar = function(): string?
 							return (sidebar.user() :: any).avatar
 						end,
+						hide_user = true,
 						on_user = sidebar.account.on_user,
 						user_open = sidebar.account.user_open,
 						on_settings = sidebar.account.on_settings,

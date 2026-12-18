@@ -100,6 +100,7 @@ export type Props = {
 	on_archive: ((id: string) -> ())?,
 	activity: State<boolean>?,
 	activity_by_project: State<boolean>?,
+	user_hidden: boolean?,
 	on_activity_settings: (() -> ())?,
 	on_user: (() -> ())?,
 	user_open: (() -> boolean)?,
@@ -3921,7 +3922,7 @@ fn layer(input:LayerInput)->vec4<f32> {
 			foot = ui.row {
 				gap = "$zeren.list.gap",
 				items = "center",
-				you,
+				if props.user_hidden then ui.div { grow = 1 } else you,
 				ToggleButton {
 					on = on,
 					label = locale.s("ds.sidebar.settings"),

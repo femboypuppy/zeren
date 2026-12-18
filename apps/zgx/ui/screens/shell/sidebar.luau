@@ -1495,6 +1495,7 @@ M.Sidebar = ui.component(function(props: Props): Node
 			return here
 		end :: any,
 		user = user,
+		user_hidden = true,
 		top = props.top,
 		card = card,
 		on_new = function(project: string?, device: string?)

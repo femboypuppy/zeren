@@ -234,3 +234,22 @@ test("Activity: idle chats are archived after the days set, never one waiting on
 	expect(shows(app, "Write the docs")).to_be(true)
 	expect(shows(app, "Ship the release")).to_be(true)
 end)
+
+test("Activity: Sleep, a submenu, lines up with the plain rows of a chat's menu", function()
+	local app = open()
+	app:right_click(`{SIDE} >> role:button "Write the docs"`)
+	settle(app)
+	local function rect(label: string): (number, number)
+		for line in app:tree():gmatch("[^\n]+") do
+			if line:find(`menuitem "{label}"`, 1, true) then
+				local x, _, w = line:match(" (%-?[%d.]+),(%-?[%d.]+) ([%d.]+)x")
+				return tonumber(x) :: number, tonumber(w) :: number
+			end
+		end
+		error(`no "{label}" in the menu`)
+	end
+	local sx, sw = rect("Sleep")
+	local ax, aw = rect("Archive")
+	expect(sx).to_be(ax)
+	expect(sw).to_be(aw)
+end)
