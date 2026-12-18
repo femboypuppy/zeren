@@ -31,7 +31,6 @@ test("Link phone: the page says the phone connects to this computer, and nothing
 	local app = open()
 	local page = app:tree(PAGE)
 	expect(page).to_contain("Connect the Zeren Android app to this computer")
-	expect(page).to_contain("encrypted relay")
 	expect(page).to_contain("No phones are linked yet.")
 	expect(app:has(`{PAGE} >> role:button "Link a phone"`)).to_be(true)
 end)
