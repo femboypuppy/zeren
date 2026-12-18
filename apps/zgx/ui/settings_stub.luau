@@ -47,6 +47,7 @@ local discord_status = ui.state("settings_stub_discord_status", "waiting")
 local discord_last = ui.state("settings_stub_discord_last", nil :: any)
 local phone_stage = ui.state("settings_stub_phone_stage", "idle")
 local phone_devices = ui.state("settings_stub_phone_devices", {} :: { any })
+local phone_upnp = ui.state("settings_stub_phone_upnp", true)
 local function phone_status(): any
 	local stage = phone_stage:peek()
 	return {
@@ -62,6 +63,8 @@ local function phone_status(): any
 		name = "Test desktop",
 		candidates = { { addr = "192.168.1.20:4000", kind = "lan" } },
 		hints = { "private_only", "no_contact" },
+		upnp = phone_upnp:peek(),
+		mapping = if phone_upnp:peek() then { state = "unavailable", why = "no_router" } else { state = "off" },
 		devices = phone_devices:peek(),
 	}
 end
@@ -364,6 +367,11 @@ local answers: { [string]: (arg: any) -> any } = {
 	["phone.start"] = function()
 		log("phone.start")
 		phone_stage:set("waiting")
+		return settled(phone_status())
+	end,
+	["phone.set_upnp"] = function(arg: any)
+		log(`phone.set_upnp:{arg.on}`)
+		phone_upnp:set(arg.on == true)
 		return settled(phone_status())
 	end,
 	["phone.cancel"] = function()

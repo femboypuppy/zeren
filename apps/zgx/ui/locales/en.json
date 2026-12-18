@@ -1487,14 +1487,35 @@
         "lan": "Same local network",
         "cgnat": "Mobile-carrier address, shared with others",
         "public4": "Public IPv4 address",
-        "global6": "Public IPv6 address"
+        "global6": "Public IPv6 address",
+        "mapped": "Forwarded by your router"
+      },
+      "net": {
+              "label": "Open a port on my router automatically",
+              "description": "Asks your own router (UPnP) to forward the connection port, so a phone on another network can reach this computer without a manual port forward. Nothing outside your network is contacted. Turn it off if you'd rather forward a port yourself.",
+              "state": "Router",
+              "off": "Off. Phones outside your network can only connect if you forward the port yourself.",
+              "idle": "Starts when a phone is linked or a code is open.",
+              "trying": "Asking your router…",
+              "mapped": "Forwarded. Phones can reach this computer at {addr}.",
+              "why": {
+                      "no_router": "No router answered. It may not support UPnP, or UPnP is turned off in its settings.",
+                      "refused": "Your router refused to forward the port.",
+                      "double_nat": "Your router's own address is private or shared, so another router sits in front of it and a forward can't help.",
+                      "no_address": "This computer has no local network address to forward."
+              }
       },
       "hint": {
         "no_network": "This computer has no network address to give a phone. Connect to a network first.",
         "private_only": "Every address here is private, so only a phone on the same network (or a VPN) can connect. From another network, this computer needs a public IPv6 address or a router port forwarded to it.",
         "cgnat": "Your internet provider shares this address between customers (carrier-grade NAT), so phones outside your network usually can't connect directly.",
         "firewall": "This computer has a public address, so a phone anywhere can try it. Allow incoming TCP connections on the port above in your firewall and router.",
-        "no_contact": "No phone has reached this computer yet. Phones on another network can be blocked by NAT, a carrier network or a firewall, because nothing is relayed for you."
+        "no_contact": "No phone has reached this computer yet. Phones on another network can be blocked by NAT, a carrier network or a firewall, because nothing is relayed for you.",
+        "mapped": "Your router forwards the port to this computer, so a phone on another network can try the address marked as forwarded. It still has to be reachable: this computer must be on and Zeren running.",
+        "upnp_no_router": "No router answered the automatic port request. Turn UPnP on in your router, or forward the port above to this computer yourself.",
+        "upnp_refused": "Your router refused the automatic port request. Forward the port above to this computer yourself.",
+        "upnp_double_nat": "Another router sits in front of yours, so a phone outside your network cannot connect directly. Connect through a VPN or mesh you already use, or ask about a relay.",
+        "upnp_no_address": "This computer has no local network address, so the router could not be asked."
       },
       "contact": {
         "bad_code": "A phone connected but didn't use this code. Scan it again."

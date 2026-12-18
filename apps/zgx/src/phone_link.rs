@@ -1,4 +1,4 @@
-//! Phone linking, protocol v1 (docs/phone-link.md).
+//! Phone linking, protocol v1 pairing and v2 connection (docs/phone-link.md).
 //!
 //! The desktop listens on a TCP port and a phone connects straight to it, using the addresses and one-time secret
 //! in a QR code. There is no server, account, signaling service, STUN or TURN involved: if the phone can't reach
@@ -23,9 +23,15 @@ use zgx_script::{ScriptHost, Value};
 
 use crate::auth::text;
 use crate::engine;
+use crate::phone_bridge::{self, Bridge};
+use crate::phone_net::{Mapper, Mapping, Router};
 use crate::plugins::json_value;
 
 const VERSION: u8 = 1;
+/// The newest connection protocol this computer speaks; a phone that says less is answered with less.
+const PROTOCOL: u64 = 2;
+const RENEW: Duration = Duration::from_secs(30 * 60);
+const RETRY: Duration = Duration::from_secs(5 * 60);
 const MODE_PAIR: u8 = 1;
 const MODE_RECONNECT: u8 = 2;
 const PAIR_PARAMS: &str = "Noise_XKpsk3_25519_ChaChaPoly_SHA256";
@@ -142,10 +148,14 @@ struct Device {
 struct Data {
     #[serde(default)]
     port: u16,
+    /// Base64 of the private key; `dpapi:` + base64 when Windows sealed it to this user.
     #[serde(default)]
     private: String,
     #[serde(default)]
     public: String,
+    /// Asking the router to forward the port is on unless the user turned it off.
+    #[serde(default)]
+    upnp_off: bool,
     #[serde(default)]
     devices: Vec<Device>,
 }
@@ -183,13 +193,76 @@ impl Store {
     fn identity(&mut self) -> Result<(Vec<u8>, Vec<u8>), Fail> {
         if self.data.private.is_empty() {
             let pair = Builder::new(params(PAIR_PARAMS)).generate_keypair().map_err(|_| "noise")?;
-            self.data.private = B64.encode(&pair.private);
+            self.data.private = seal::keep(&pair.private);
             self.data.public = B64.encode(&pair.public);
             self.save()?;
         }
-        let private = B64.decode(&self.data.private).map_err(|_| "unreadable")?;
+        let private = seal::open(&self.data.private).ok_or("unreadable")?;
         let public = B64.decode(&self.data.public).map_err(|_| "unreadable")?;
+        // A key written before it could be sealed is sealed the next time it is used.
+        if seal::available() && !self.data.private.starts_with(seal::PREFIX) {
+            self.data.private = seal::keep(&private);
+            self.save()?;
+        }
         Ok((private, public))
+    }
+}
+
+/// The private key at rest: on Windows sealed with DPAPI (readable only by this Windows user on this computer),
+/// elsewhere plain in a file only the user can read (mode 0600).
+mod seal {
+    use super::B64;
+    use base64::Engine as _;
+
+    pub const PREFIX: &str = "dpapi:";
+
+    #[cfg(windows)]
+    pub fn available() -> bool {
+        true
+    }
+    #[cfg(not(windows))]
+    pub fn available() -> bool {
+        false
+    }
+
+    #[cfg(windows)]
+    fn transform(input: &[u8], protect: bool) -> Option<Vec<u8>> {
+        use windows_sys::Win32::Foundation::LocalFree;
+        use windows_sys::Win32::Security::Cryptography::{CRYPT_INTEGER_BLOB, CryptProtectData, CryptUnprotectData};
+        let blob = CRYPT_INTEGER_BLOB { cbData: input.len() as u32, pbData: input.as_ptr().cast_mut() };
+        let mut out = CRYPT_INTEGER_BLOB { cbData: 0, pbData: std::ptr::null_mut() };
+        // SAFETY: both blobs live for the call; the output is copied and then freed as DPAPI requires.
+        unsafe {
+            let ok = if protect {
+                CryptProtectData(&blob, std::ptr::null(), std::ptr::null(), std::ptr::null(), std::ptr::null(), 0, &mut out)
+            } else {
+                CryptUnprotectData(&blob, std::ptr::null_mut(), std::ptr::null(), std::ptr::null(), std::ptr::null(), 0, &mut out)
+            };
+            if ok == 0 || out.pbData.is_null() {
+                return None;
+            }
+            let bytes = std::slice::from_raw_parts(out.pbData, out.cbData as usize).to_vec();
+            LocalFree(out.pbData.cast());
+            Some(bytes)
+        }
+    }
+
+    pub fn keep(private: &[u8]) -> String {
+        #[cfg(windows)]
+        if let Some(sealed) = transform(private, true) {
+            return format!("{PREFIX}{}", B64.encode(sealed));
+        }
+        B64.encode(private)
+    }
+
+    pub fn open(stored: &str) -> Option<Vec<u8>> {
+        match stored.strip_prefix(PREFIX) {
+            #[cfg(windows)]
+            Some(sealed) => transform(&B64.decode(sealed).ok()?, false),
+            #[cfg(not(windows))]
+            Some(_) => None,
+            None => B64.decode(stored).ok(),
+        }
     }
 }
 
@@ -230,7 +303,12 @@ struct Core {
     active: AtomicUsize,
     name: String,
     dir: Option<PathBuf>,
+    mapper: Mutex<Option<Mapper>>,
+    router: fn() -> Box<dyn Router>,
+    bridge: Arc<dyn Bridge>,
 }
+
+static DRAWN: AtomicUsize = AtomicUsize::new(0);
 
 fn computer_name() -> String {
     ["COMPUTERNAME", "HOSTNAME"]
@@ -352,7 +430,7 @@ fn pairing_link(desktop_key: &[u8], secret: &[u8; 32], found: &[Candidate], expi
 }
 
 impl Core {
-    fn new(path: Option<PathBuf>, name: String) -> Result<Arc<Self>, Fail> {
+    fn new(path: Option<PathBuf>, name: String, router: fn() -> Box<dyn Router>, bridge: Arc<dyn Bridge>) -> Result<Arc<Self>, Fail> {
         let dir = path.as_deref().and_then(Path::parent).map(Path::to_path_buf);
         Ok(Arc::new(Self {
             store: Mutex::new(Store::load(path)?),
@@ -361,7 +439,41 @@ impl Core {
             active: AtomicUsize::new(0),
             name,
             dir,
+            mapper: Mutex::new(None),
+            router,
+            bridge,
         }))
+    }
+
+    /// The addresses a phone can try: the computer's own, plus the one the router forwards here when it said yes.
+    fn candidates(&self, port: u16) -> Vec<Candidate> {
+        let mut found = candidates(port);
+        if let Some(Mapping::Mapped { external }) = lock(&self.mapper).as_ref().map(Mapper::state) {
+            if !found.iter().any(|c| c.addr == external) {
+                found.insert(0, Candidate { addr: external, kind: "mapped" });
+            }
+        }
+        found
+    }
+
+    fn mapping(&self) -> Mapping {
+        match lock(&self.mapper).as_ref() {
+            Some(mapper) => mapper.state(),
+            None => Mapping::Off,
+        }
+    }
+
+    fn start_mapper(self: &Arc<Self>, port: u16) {
+        if lock(&self.store).data.upnp_off {
+            return;
+        }
+        let weak = Arc::downgrade(self);
+        let changed = move || {
+            if let Some(core) = weak.upgrade() {
+                core.refresh_qr();
+            }
+        };
+        *lock(&self.mapper) = Some(Mapper::start((self.router)(), port, RENEW, RETRY, changed));
     }
 
     fn identity(&self) -> Result<(Vec<u8>, Vec<u8>), Fail> {
@@ -412,6 +524,8 @@ impl Core {
             std::thread::spawn(move || core.accept(listener, &stop));
         }
         *server = Some(Server { stop, port });
+        drop(server);
+        self.start_mapper(port);
         Ok(port)
     }
 
@@ -445,6 +559,8 @@ impl Core {
         if let Some(server) = lock(&self.server).take() {
             server.stop.store(true, Ordering::Relaxed);
         }
+        // Dropping the mapper takes the forward off the router.
+        lock(&self.mapper).take();
     }
 
     // -- one connection --
@@ -580,12 +696,18 @@ impl Core {
         hs.read_message(&msg3, &mut buf).map_err(|_| "noise")?;
         let id = fingerprint(hs.get_remote_static().ok_or("noise")?);
         let mut t = hs.into_transport_mode().map_err(|_| "noise")?;
-        self.seen(&id).ok_or("unknown_device")?;
+        if self.seen(&id).is_none() {
+            // The phone proved it holds a key, not that this computer knows it: say so, so it can show "unlinked".
+            let _ = send(&mut t, s, &json!({ "type": "error", "code": "unlinked" }));
+            return Err("unknown_device");
+        }
         let hello = recv(&mut t, s)?;
         if hello["type"] != "hello" {
             return Err("protocol");
         }
-        send(&mut t, s, &json!({ "type": "ready", "v": VERSION, "name": self.name }))?;
+        let v = hello["v"].as_u64().unwrap_or(1).clamp(1, PROTOCOL);
+        let features: &[&str] = if v >= 2 { phone_bridge::FEATURES } else { &[] };
+        send(&mut t, s, &json!({ "type": "ready", "v": v, "name": self.name, "features": features }))?;
         patience(s, 5);
         let mut quiet = 0;
         while quiet < IDLE_SECONDS / 5 {
@@ -593,24 +715,37 @@ impl Core {
                 Ok(sealed) => {
                     quiet = 0;
                     if self.seen(&id).is_none() {
-                        return Err("revoked");
+                        return Self::revoked(&mut t, s);
                     }
-                    let reply = match open(&mut t, &sealed)?["type"].as_str() {
+                    let request = open(&mut t, &sealed)?;
+                    let reply = match request["type"].as_str() {
                         Some("ping") => json!({ "type": "pong" }),
-                        _ => json!({ "type": "error", "code": "unsupported" }),
+                        Some("unlink") => {
+                            let _ = self.revoke(&id);
+                            send(&mut t, s, &json!({ "type": "unlinked" }))?;
+                            return Ok(());
+                        }
+                        _ => (if v >= 2 { self.bridge.handle(&request) } else { None })
+                            .unwrap_or_else(|| json!({ "type": "error", "id": request["id"], "code": "unsupported" })),
                     };
                     send(&mut t, s, &reply)?;
                 }
                 Err(e) if timed_out(&e) => {
                     quiet += 1;
                     if self.seen(&id).is_none() {
-                        return Err("revoked");
+                        return Self::revoked(&mut t, s);
                     }
                 }
                 Err(_) => return Ok(()),
             }
         }
         Ok(())
+    }
+
+    /// A phone removed on this computer while connected is told, so it does not keep retrying.
+    fn revoked(t: &mut TransportState, s: &mut TcpStream) -> Result<(), Fail> {
+        let _ = send(t, s, &json!({ "type": "error", "code": "unlinked" }));
+        Err("revoked")
     }
 
     /// Marks a trusted phone as just seen; `None` when it is not (or no longer) one.
@@ -625,17 +760,53 @@ impl Core {
 
     fn begin(self: &Arc<Self>) -> Result<(), Fail> {
         let port = self.ensure_server()?;
-        let (_, public) = self.identity()?;
         let secret = random32()?;
         let expires = now() + PAIR_SECONDS;
-        let link = pairing_link(&public, &secret, &candidates(port), expires, &self.name);
         self.forget_qr();
-        let qr = self.dir.as_ref().map(|d| d.join(format!("{QR_PREFIX}{expires}-{}.png", hex(&secret[..4]))));
-        if let Some(path) = &qr {
-            render_qr(&link, path)?;
+        *lock(&self.shared) = Shared { stage: Stage::Waiting, secret: Some(secret), expires, ..Shared::default() };
+        self.draw(&secret, expires, port).inspect_err(|_| *lock(&self.shared) = Shared::default())
+    }
+
+    /// Draws the QR for the open pairing. Each picture is its own file, so the one on screen is never a stale one.
+    fn draw(&self, secret: &[u8; 32], expires: i64, port: u16) -> Result<(), Fail> {
+        let (_, public) = self.identity()?;
+        let link = pairing_link(&public, secret, &self.candidates(port), expires, &self.name);
+        let Some(dir) = &self.dir else { return Ok(()) };
+        let path = dir.join(format!("{QR_PREFIX}{expires}-{}-{}.png", hex(&secret[..4]), DRAWN.fetch_add(1, Ordering::SeqCst)));
+        render_qr(&link, &path)?;
+        if let Some(old) = lock(&self.shared).qr.replace(path) {
+            let _ = std::fs::remove_file(old);
         }
-        let mut shared = lock(&self.shared);
-        *shared = Shared { stage: Stage::Waiting, secret: Some(secret), expires, qr, ..Shared::default() };
+        Ok(())
+    }
+
+    /// The router answered after the QR was drawn: draw it again with the new address, same secret and expiry.
+    fn refresh_qr(&self) {
+        let (secret, expires) = {
+            let shared = lock(&self.shared);
+            match (&shared.stage, shared.secret) {
+                (Stage::Waiting, Some(secret)) => (secret, shared.expires),
+                _ => return,
+            }
+        };
+        if let Some(port) = lock(&self.server).as_ref().map(|s| s.port) {
+            let _ = self.draw(&secret, expires, port);
+        }
+    }
+
+    fn set_upnp(self: &Arc<Self>, on: bool) -> Result<(), Fail> {
+        {
+            let mut store = lock(&self.store);
+            store.data.upnp_off = !on;
+            store.save()?;
+        }
+        let port = lock(&self.server).as_ref().map(|s| s.port);
+        match (port, on) {
+            (Some(port), true) if lock(&self.mapper).is_none() => self.start_mapper(port),
+            (_, false) => drop(lock(&self.mapper).take()),
+            _ => {}
+        }
+        self.refresh_qr();
         Ok(())
     }
 
@@ -687,7 +858,22 @@ impl Core {
         let store = lock(&self.store);
         let listening = lock(&self.server).as_ref().map(|s| s.port);
         let port = listening.unwrap_or(store.data.port);
-        let found = if port == 0 { Vec::new() } else { candidates(port) };
+        let found = if port == 0 { Vec::new() } else { self.candidates(port) };
+        let mapping = self.mapping();
+        let mut notes = hints(&found, &shared.stage, shared.attempts);
+        match &mapping {
+            Mapping::Mapped { .. } => notes.retain(|h| !matches!(*h, "firewall" | "private_only")),
+            Mapping::Unavailable(why) => notes.push(match *why {
+                "no_router" => "upnp_no_router",
+                "double_nat" => "upnp_double_nat",
+                "no_address" => "upnp_no_address",
+                _ => "upnp_refused",
+            }),
+            _ => {}
+        }
+        if matches!(mapping, Mapping::Mapped { .. }) {
+            notes.insert(0, "mapped");
+        }
         let (stage, extra) = match &shared.stage {
             Stage::Idle => ("idle", json!({})),
             Stage::Waiting => ("waiting", json!({ "expires_in": (shared.expires - now()).max(0) })),
@@ -707,7 +893,14 @@ impl Core {
             "name": self.name,
             "qr": qr,
             "candidates": found.iter().map(|c| json!({ "addr": c.addr.to_string(), "kind": c.kind })).collect::<Vec<_>>(),
-            "hints": hints(&found, &shared.stage, shared.attempts),
+            "hints": notes,
+            "upnp": !store.data.upnp_off,
+            "mapping": match &mapping {
+                Mapping::Off => json!({ "state": "off" }),
+                Mapping::Trying => json!({ "state": "trying" }),
+                Mapping::Mapped { external } => json!({ "state": "mapped", "external": external.to_string() }),
+                Mapping::Unavailable(why) => json!({ "state": "unavailable", "why": why }),
+            },
             "devices": store.data.devices.iter().map(|d| json!({
                 "id": d.id, "name": d.name, "added": d.added, "seen": d.seen,
             })).collect::<Vec<_>>(),
@@ -732,11 +925,26 @@ fn core() -> Result<Arc<Core>, Fail> {
     }
     // Without the engine's data folder nothing could be kept, so nothing is started (and nothing is cached).
     let path = engine::data_dir().map(|d| d.join("phone-link.json")).ok_or("unavailable")?;
-    let core = Core::new(Some(path), computer_name())?;
+    let bridge = phone_bridge::Phone::new(phone_bridge::Local::new(endpoint()));
+    let core = Core::new(Some(path), computer_name(), || Box::new(crate::phone_net::Upnp::new()), Arc::new(bridge))?;
     Ok(Arc::clone(CORE.get_or_init(|| core)))
 }
 
+type Endpoint = Arc<Mutex<Option<(u16, PathBuf)>>>;
+
+/// Where the engine listens, learnt on the main thread and read by the connections' own threads.
+fn endpoint() -> Endpoint {
+    static ENDPOINT: OnceLock<Endpoint> = OnceLock::new();
+    Arc::clone(ENDPOINT.get_or_init(Endpoint::default))
+}
+
+fn note_endpoint() {
+    *lock(&endpoint()) = engine::get().ipc_endpoint();
+}
+
 pub fn install(host: &ScriptHost) {
+    note_endpoint();
+    engine::get().on_connect(|_| note_endpoint());
     // A phone that is already linked can reconnect as soon as Zeren is running.
     if let Ok(core) = core() {
         if core.has_devices() {
@@ -772,6 +980,16 @@ pub fn install(host: &ScriptHost) {
             Ok(json_value(&core.status()))
         }
     });
+    host.async_action("phone.set_upnp", |args| {
+        let allowed = crate::plugins::preview::refuse("phone.set_upnp");
+        let on = matches!(args.field("on"), Some(Value::Bool(true)));
+        async move {
+            allowed?;
+            let core = core()?;
+            core.set_upnp(on)?;
+            Ok(json_value(&core.status()))
+        }
+    });
     host.async_action("phone.rename", |args| {
         let allowed = crate::plugins::preview::refuse("phone.rename");
         let id = args.field("id").map(text).unwrap_or_default();
@@ -798,6 +1016,32 @@ pub fn install(host: &ScriptHost) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct NoRouter;
+
+    impl Router for NoRouter {
+        fn map(&mut self, _: u16) -> Result<IpAddr, &'static str> {
+            Err("no_router")
+        }
+        fn unmap(&mut self, _: u16) {}
+    }
+
+    /// Answers `sessions` the way the engine bridge would, so the connection's own handling can be tested.
+    struct Sessions;
+
+    impl Bridge for Sessions {
+        fn handle(&self, request: &Json) -> Option<Json> {
+            (request["type"] == "sessions").then(|| json!({ "type": "sessions", "id": request["id"], "sessions": [] }))
+        }
+    }
+
+    fn core_with(path: Option<PathBuf>, name: &str, router: fn() -> Box<dyn Router>) -> Result<Arc<Core>, Fail> {
+        Core::new(path, name.into(), router, Arc::new(Sessions))
+    }
+
+    fn core_at(path: Option<PathBuf>, name: &str) -> Result<Arc<Core>, Fail> {
+        core_with(path, name, || Box::new(NoRouter))
+    }
 
     fn temp(tag: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("zeren-phone-link-{tag}-{}-{}", std::process::id(), now()));
@@ -859,7 +1103,7 @@ mod tests {
     }
 
     fn open_pairing(tag: &str) -> (Arc<Core>, u16, Vec<u8>, [u8; 32]) {
-        let core = Core::new(Some(temp(tag)), "Test desktop".into()).unwrap();
+        let core = core_at(Some(temp(tag)), "Test desktop").unwrap();
         core.begin().unwrap();
         let port = lock(&core.server).as_ref().unwrap().port;
         let (_, public) = core.identity().unwrap();
@@ -947,7 +1191,9 @@ mod tests {
         // With its last phone revoked the listener stops, so the stranger may not even get a connection.
         if let Ok(mut refused) = dial(port, MODE_RECONNECT, &desktop_key, None, &stranger) {
             let _ = send(&mut refused.t, &mut refused.stream, &json!({ "type": "hello", "v": 1 }));
-            assert!(recv(&mut refused.t, &mut refused.stream).is_err(), "an unknown phone is dropped without an answer");
+            let said = recv(&mut refused.t, &mut refused.stream).expect("an unknown phone is told it is unlinked");
+            assert_eq!(said["code"], "unlinked");
+            assert!(recv(&mut refused.t, &mut refused.stream).is_err(), "and then dropped");
         }
     }
 
@@ -1016,6 +1262,126 @@ mod tests {
         assert_eq!(hints(&[at("2001:db8::1")], &Stage::Waiting, 2), ["firewall"]);
     }
 
+    fn link_phone(core: &Core, port: u16, desktop_key: &[u8], secret: &[u8; 32]) -> (Vec<u8>, Vec<u8>) {
+        let (private, public) = keypair();
+        let mut phone = dial(port, MODE_PAIR, desktop_key, Some(secret), &private).unwrap();
+        send(&mut phone.t, &mut phone.stream, &json!({ "type": "hello", "v": 1, "name": "Phone" })).unwrap();
+        wait_for(core, "verifying");
+        core.decide(true);
+        recv(&mut phone.t, &mut phone.stream).unwrap();
+        send(&mut phone.t, &mut phone.stream, &json!({ "type": "confirm", "ok": true })).unwrap();
+        recv(&mut phone.t, &mut phone.stream).unwrap();
+        wait_for(core, "trusted");
+        (private, public)
+    }
+
+    fn reconnect(port: u16, desktop_key: &[u8], private: &[u8], v: u64) -> (Phone, Json) {
+        let mut phone = dial(port, MODE_RECONNECT, desktop_key, None, private).unwrap();
+        send(&mut phone.t, &mut phone.stream, &json!({ "type": "hello", "v": v })).unwrap();
+        let ready = recv(&mut phone.t, &mut phone.stream).unwrap();
+        (phone, ready)
+    }
+
+    fn ask(phone: &mut Phone, message: Json) -> Json {
+        send(&mut phone.t, &mut phone.stream, &message).unwrap();
+        recv(&mut phone.t, &mut phone.stream).unwrap()
+    }
+
+    #[test]
+    fn a_v2_phone_gets_its_requests_answered_and_a_v1_phone_does_not() {
+        let (core, port, desktop_key, secret) = open_pairing("v2");
+        let (private, _) = link_phone(&core, port, &desktop_key, &secret);
+
+        let (mut new, ready) = reconnect(port, &desktop_key, &private, 2);
+        assert_eq!((ready["v"].clone(), ready["features"].clone()), (json!(2), json!(["sessions", "history", "send"])));
+        assert_eq!(ask(&mut new, json!({ "type": "sessions", "id": 7 }))["id"], 7);
+        let unknown = ask(&mut new, json!({ "type": "approve", "id": 8 }));
+        assert_eq!((unknown["code"].clone(), unknown["id"].clone()), (json!("unsupported"), json!(8)));
+
+        let (mut old, ready) = reconnect(port, &desktop_key, &private, 1);
+        assert_eq!((ready["v"].clone(), ready["features"].clone()), (json!(1), json!([])));
+        assert_eq!(ask(&mut old, json!({ "type": "sessions", "id": 1 }))["code"], "unsupported");
+
+        let (_, ready) = reconnect(port, &desktop_key, &private, 9);
+        assert_eq!(ready["v"], 2, "a newer phone is answered with the newest version this computer speaks");
+    }
+
+    #[test]
+    fn unlinking_from_either_side_is_respected_and_the_other_side_is_told() {
+        let (core, port, desktop_key, secret) = open_pairing("unlink");
+        let (private, public) = link_phone(&core, port, &desktop_key, &secret);
+
+        let (mut phone, _) = reconnect(port, &desktop_key, &private, 2);
+        assert_eq!(ask(&mut phone, json!({ "type": "unlink" }))["type"], "unlinked");
+        assert!(core.status()["devices"].as_array().unwrap().is_empty(), "the phone's own unlink removes it here");
+
+        let (core, port, desktop_key, secret) = open_pairing("revoke-told");
+        let (private, public2) = link_phone(&core, port, &desktop_key, &secret);
+        let (mut phone, _) = reconnect(port, &desktop_key, &private, 2);
+        core.revoke(&fingerprint(&public2)).unwrap();
+        assert_eq!(ask(&mut phone, json!({ "type": "ping" }))["code"], "unlinked", "a connected phone hears about the removal");
+        let _ = public;
+    }
+
+    #[test]
+    fn what_the_router_forwards_becomes_a_candidate_and_redraws_the_qr() {
+        struct Open;
+        impl Router for Open {
+            fn map(&mut self, _: u16) -> Result<IpAddr, &'static str> {
+                // After `begin` has drawn the first picture, as a real router's answer would be.
+                std::thread::sleep(Duration::from_millis(300));
+                Ok("203.0.113.7".parse().unwrap())
+            }
+            fn unmap(&mut self, _: u16) {}
+        }
+        let core = core_with(Some(temp("mapped")), "d", || Box::new(Open)).unwrap();
+        core.begin().unwrap();
+        let before = core.status()["qr"].clone();
+        let status = (0..100)
+            .find_map(|_| {
+                std::thread::sleep(Duration::from_millis(50));
+                let s = core.status();
+                (s["mapping"]["state"] == "mapped" && s["qr"] != before).then_some(s)
+            })
+            .expect("the mapping shows up and the QR is drawn again");
+        let port = status["port"].as_u64().unwrap();
+        assert_eq!(status["mapping"]["external"], format!("203.0.113.7:{port}"));
+        assert!(status["candidates"].as_array().unwrap().iter().any(|c| c["kind"] == "mapped"));
+        assert_eq!(status["hints"][0], "mapped");
+        assert!(!status["hints"].as_array().unwrap().iter().any(|h| h == "firewall" || h == "private_only"));
+        assert_eq!(std::fs::read_dir(core.dir.as_ref().unwrap()).unwrap().flatten().filter(|e| e.file_name().to_string_lossy().starts_with(QR_PREFIX)).count(), 1, "only the current picture is kept");
+    }
+
+    #[test]
+    fn a_router_that_says_no_is_explained_and_the_forward_can_be_switched_off_for_good() {
+        let path = temp("upnp");
+        let core = core_at(Some(path.clone()), "d").unwrap();
+        core.begin().unwrap();
+        let status = (0..100)
+            .find_map(|_| {
+                std::thread::sleep(Duration::from_millis(50));
+                let s = core.status();
+                (s["mapping"]["state"] == "unavailable").then_some(s)
+            })
+            .expect("the failure is reported");
+        assert!(status["hints"].as_array().unwrap().iter().any(|h| h == "upnp_no_router"));
+        core.set_upnp(false).unwrap();
+        let status = core.status();
+        assert_eq!((status["upnp"].clone(), status["mapping"]["state"].clone()), (json!(false), json!("off")));
+        assert!(core_at(Some(path), "d").unwrap().status()["upnp"] == false, "the choice survives a restart");
+    }
+
+    #[test]
+    fn the_private_key_is_sealed_when_the_system_can_and_never_shown_in_status() {
+        let path = temp("sealed");
+        let core = core_at(Some(path.clone()), "d").unwrap();
+        let (private, _) = core.identity().unwrap();
+        let on_disk = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(on_disk.contains(seal::PREFIX), seal::available());
+        assert!(!core.status().to_string().contains(&B64.encode(&private)));
+        assert_eq!(core_at(Some(path), "d").unwrap().identity().unwrap().0, private, "it is readable again after a restart");
+    }
+
     #[test]
     fn names_are_trimmed_and_never_empty() {
         assert_eq!(clean_name("  Pixel\u{7} 9 "), "Pixel 9");
@@ -1026,13 +1392,13 @@ mod tests {
     #[test]
     fn linked_phones_are_kept_across_restarts_and_a_broken_file_is_left_alone() {
         let path = temp("store");
-        let core = Core::new(Some(path.clone()), "d".into()).unwrap();
+        let core = core_at(Some(path.clone()), "d").unwrap();
         core.trust(b"a phone key", "Pixel").unwrap();
         core.rename(&fingerprint(b"a phone key"), "Work phone").unwrap();
-        let again = Core::new(Some(path.clone()), "d".into()).unwrap();
+        let again = core_at(Some(path.clone()), "d").unwrap();
         assert_eq!(lock(&again.store).data.devices[0].name, "Work phone");
         std::fs::write(&path, b"{ not json").unwrap();
-        assert!(Core::new(Some(path.clone()), "d".into()).is_err());
+        assert!(core_at(Some(path.clone()), "d").is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"{ not json");
     }
 

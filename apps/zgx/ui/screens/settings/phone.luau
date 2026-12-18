@@ -19,6 +19,7 @@ search.index(M.ID, ui.t("settings.phone.title"), ui.t("settings.phone.terms"), {
 
 local status = ui.state("settings_phone_status", nil :: any)
 local failed = ui.state("settings_phone_failed", false)
+local upnp = ui.state("settings_phone_upnp", true)
 local beat = 0
 
 local function stage(): string
@@ -37,6 +38,7 @@ local function take(s: any)
 	ui.batch(function()
 		failed:set(false)
 		status:set(s)
+		upnp:set(s.upnp ~= false)
 	end)
 	if s.stage == "waiting" or s.stage == "verifying" then
 		beat += 1
@@ -90,6 +92,21 @@ local function hint_list(): { any }
 		table.insert(out, { key = "contact", contact = s.contact })
 	end
 	return out
+end
+
+local function mapping_text(): string
+	local s = status:get()
+	local m = s and s.mapping
+	if not s or not s.upnp then
+		return ui.t("settings.phone.net.off"):get()
+	elseif not m or m.state == "off" then
+		return ui.t("settings.phone.net.idle"):get()
+	elseif m.state == "mapped" then
+		return ui.t("settings.phone.net.mapped", { addr = m.external }):get()
+	elseif m.state == "unavailable" then
+		return ui.t(`settings.phone.net.why.{m.why}`):get()
+	end
+	return ui.t("settings.phone.net.trying"):get()
 end
 
 local function when(stages: { string }): () -> boolean
@@ -156,6 +173,25 @@ function M.view(): Node
 						control = ui.show(when { "idle", "declined", "expired", "failed", "trusted" }, button(ui.t("settings.phone.start"), "primary", start)),
 					}
 				),
+			},
+		},
+		ds.Settings.Section {
+			ds.Settings.Group {
+				ds.Settings.Row {
+					label = ui.t("settings.phone.net.label"),
+					description = ui.t("settings.phone.net.description"),
+					control = ds.Switch {
+						value = upnp,
+						label = ui.t("settings.phone.net.label"),
+						on_change = function(on: boolean)
+							act("phone.set_upnp", { on = on })
+						end,
+					},
+				},
+				ds.Settings.Row {
+					label = ui.t("settings.phone.net.state"),
+					description = mapping_text,
+				},
 			},
 		},
 		ui.show(when { "waiting" }, ds.Settings.Section {

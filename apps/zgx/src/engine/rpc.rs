@@ -145,6 +145,28 @@ pub fn call_blocking(
     params: Value,
     timeout: std::time::Duration,
 ) -> Result<Value, String> {
+    exchange(port, data_dir, method, params, timeout, false)
+}
+
+/// The first item a watch method sends (its snapshot); the watch is closed right after.
+pub fn first_item_blocking(
+    port: u16,
+    data_dir: &Path,
+    method: &str,
+    params: Value,
+    timeout: std::time::Duration,
+) -> Result<Value, String> {
+    exchange(port, data_dir, method, params, timeout, true)
+}
+
+fn exchange(
+    port: u16,
+    data_dir: &Path,
+    method: &str,
+    params: Value,
+    timeout: std::time::Duration,
+    watch: bool,
+) -> Result<Value, String> {
     let token = read_token(data_dir);
     let mut socket = dial(port, token.as_deref()).map_err(|error| match error {
         DialError::Refused => "offline".to_string(),
@@ -168,6 +190,14 @@ pub fn call_blocking(
                     }
                     if let Some(error) = frame["err"].as_str() {
                         return Err(error.to_string());
+                    }
+                    if watch {
+                        if frame.get("done").is_some() {
+                            return Err("empty".into());
+                        }
+                        let Some(item) = frame.get("item") else { continue };
+                        let _ = socket.close(None);
+                        return Ok(item.clone());
                     }
                     let _ = socket.close(None);
                     return Ok(frame["ok"].clone());
