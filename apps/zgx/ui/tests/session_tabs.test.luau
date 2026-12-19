@@ -342,9 +342,15 @@ local function split(app: any, chats: { string })
 	app:frames(30)
 end
 
-local function letter(app: any, tab: string, at: number): string?
-	local line = (app:tree(`#session-tab-{tab}-tile-{at}`) :: string):match("[^\n]+") or ""
-	return line:match('"(.-)"')
+-- Which agent's mark a tab's pane shows (the tab's tile is the agent, not the project's letter).
+local function agent_of(app: any, tab: string, at: number): string
+	local tree = app:tree(`#session-tab-{tab}-tile-{at}`) :: string
+	for _, mark in { "claude", "openai", "cursor" } do
+		if tree:find(`{mark}-mark`, 1, true) then
+			return mark
+		end
+	end
+	return ""
 end
 
 test("a chat alone has one tab, replaced as you navigate, until chats are composed", function()
@@ -420,16 +426,29 @@ test("the pane focused comes to the front of the stack, the one before it behind
 	app:resize(1400, 800)
 	app:frames(30)
 	open(app, "Fix the build")
-	open(app, "Ship the release")
-	split(app, { "a1", "b1" })
+	open(app, "Write the docs")
+	split(app, { "a1", "a2" })
 	open(app, "Fix the build")
 	app:frames(40)
-	expect(letter(app, "a1", 1)).to_be("A")
-	expect(letter(app, "a1", 2)).to_be("B")
-	open(app, "Ship the release")
+	expect(agent_of(app, "a1", 1)).to_be("claude")
+	expect(agent_of(app, "a1", 2)).to_be("openai")
+	open(app, "Write the docs")
 	app:frames(40)
-	expect(letter(app, "a1", 1)).to_be("B")
-	expect(letter(app, "a1", 2)).to_be("A")
+	expect(agent_of(app, "a1", 1)).to_be("openai")
+	expect(agent_of(app, "a1", 2)).to_be("claude")
+	expect(app:error()).to_be_nil()
+end)
+
+test("a tab shows the agent it runs on, never the project's letter, and a + opens a new chat", function()
+	local app = mount("shell_fixture.luau")
+	app:resize(1400, 800)
+	app:frames(30)
+	open(app, "Write the docs")
+	expect(agent_of(app, "a2", 1)).to_be("openai")
+	expect(app:has("#session-tabs-new")).to_be(true)
+	app:click("#session-tabs-new")
+	app:frames(30)
+	expect(app:state("shell_route_path")).never.to_contain("/session/")
 	expect(app:error()).to_be_nil()
 end)
 

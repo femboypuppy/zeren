@@ -6,7 +6,6 @@ local control = require("@ds/control")
 local SessionRow = require("@ds/session_row")
 local motion = require("@ds/motion")
 local TabStrip = require("@ds/tab_strip")
-local look = require("@app/screens/shell/project_look")
 local route = require("@app/screens/shell/route")
 local sessions = require("@account/sessions")
 local splits = require("@app/screens/shell/split")
@@ -34,18 +33,6 @@ local function chat_of(id: string): any
 	end
 	return nil
 end
-local function project_of(c: any): any
-	if not c or not c.project then
-		return nil
-	end
-	for _, p in sessions.projects:get() do
-		if p.id == c.project then
-			return p
-		end
-	end
-	return nil
-end
-
 local recent = ui.persist("shell_session_tabs_recent", {} :: { string })
 
 local shown = ui.computed(function(): { string }
@@ -174,43 +161,24 @@ end
 local tile_enter = { opacity = { 0, 1 }, scale = { 0.6, 1 }, duration = 220, ease = "outBack(1.6)" }
 local tile_exit = { opacity = 0, scale = 0.6, duration = 120, ease = "inQuad" }
 
+-- The agent the chat runs on, not the project's letter: the same mark the sidebar rows carry.
 local function pane_tile(id: string, place: number): Node
 	return ui.presence(function(): string
-		local chat = stack_of(id)[place]
-		if not chat then
-			return ""
+		return stack_of(id)[place] or ""
+	end, function(chat: string): Node
+		if chat == "" then
+			return ui.div {}
 		end
-		return if project_of(chat_of(chat)) then chat else `{chat}\0loose`
-	end, function(which: string): Node
-		local chat = string.match(which, "^[^%z]*") or ""
-		if which ~= chat then
-			return ds.Tile { size = TILE, inside = ds.Icon { name = "side-chat", size = 14 } }
-		end
-		local function now(): any
-			return project_of(chat_of(chat))
-		end
-		return ds.Tile {
-			size = TILE,
-			label = function(): string?
-				local p = now()
-				return if p then p.name else "Chat"
-			end,
-			hue = function(): string?
-				local p = now()
-				return if p then look.of(p).hue else nil
-			end,
-			src = function(): string?
-				local p = now()
-				return if p then look.of(p).src else nil
-			end,
-			emoji = function(): string?
-				local p = now()
-				return if p then look.of(p).emoji else nil
-			end,
-			project = function(): string?
-				local p = now()
-				return if p then p.id else nil
-			end,
+		return ui.div {
+			w = TILE,
+			h = TILE,
+			items = "center",
+			justify = "center",
+			SessionRow.mark(function(): any
+				return chat_of(chat) or {}
+			end, function(): boolean
+				return true
+			end),
 		}
 	end, { w = TILE, h = TILE, shrink = 0, enter = tile_enter, exit = tile_exit })
 end
@@ -627,6 +595,18 @@ function M.Strip(props: { window_x: (() -> number)?, width: (() -> number)?, sta
 					}),
 				},
 			}),
+			ds.IconButton {
+				id = "session-tabs-new",
+				label = ui.t("panel.tab.new"),
+				size = "sm",
+				tone = "quiet",
+				shrink = 0,
+				ml = "$zeren.space.hair",
+				on_click = function()
+					route.new_chat()
+				end,
+				ds.Icon { name = "plus", size = 14 },
+			},
 		}),
 	}
 end

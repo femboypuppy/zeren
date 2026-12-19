@@ -1,4 +1,5 @@
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex};
 
 use futures::StreamExt;
@@ -16,11 +17,34 @@ use crate::workspace_host::WorkspaceHost;
 
 const RETRY_DELAYS_MS: &[u64] = &[250, 1_000];
 
+/// A prompt this long (about fifty words) is a new piece of work, not a quick follow-up, so it can retitle the session.
+const BIG_PROMPT_CHARS: usize = 400;
+
+/// `Some(false)`: an untitled chat gets its first title. `Some(true)`: a big, new prompt retitles a title this engine
+/// wrote and nobody has changed. `None`: leave the title alone (a typed name, a small follow-up, the same prompt again).
+fn retitle(current: Option<&str>, written: Option<&(String, u64)>, prompt: &str, hash: u64) -> Option<bool> {
+    let Some(current) = current else {
+        return Some(false);
+    };
+    let (auto, last) = written?;
+    (auto == current && *last != hash && prompt.chars().count() >= BIG_PROMPT_CHARS).then_some(true)
+}
+
+fn prompt_hash(prompt: &str) -> u64 {
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    prompt.hash(&mut hasher);
+    hasher.finish()
+}
+
 struct Inner {
     workspace: WorkspaceHost,
     registry: Arc<HarnessRegistry>,
     repos: Repos,
     in_flight: Mutex<HashSet<String>>,
+    /// Per chat: the title this engine last wrote and the prompt it came from. Only a title still equal to it may be
+    /// replaced by a later big prompt, so a name the person typed is never overwritten (shortcut: kept in memory, so a
+    /// chat titled before the engine restarted keeps its title until it is renamed).
+    written: Mutex<HashMap<String, (String, u64)>>,
 }
 
 #[derive(Clone)]
@@ -36,6 +60,7 @@ impl TitleGenerator {
                 registry,
                 repos,
                 in_flight: Mutex::new(HashSet::new()),
+                written: Mutex::new(HashMap::new()),
             }),
         }
     }
@@ -78,12 +103,29 @@ impl TitleGenerator {
             .workspace
             .chat(chat_id)?
             .ok_or_else(|| EngineError::Other("chat has no workspace row".into()))?;
-        if chat.title.as_deref().is_some_and(|t| !t.trim().is_empty()) {
+        let hash = prompt_hash(prompt);
+        let current = chat
+            .title
+            .as_deref()
+            .map(str::trim)
+            .filter(|t| !t.is_empty())
+            .map(str::to_owned);
+        let written = self
+            .inner
+            .written
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get(chat_id)
+            .cloned();
+        let Some(refresh) = retitle(current.as_deref(), written.as_ref(), prompt, hash) else {
             return Ok(());
-        }
+        };
 
         tracing::debug!(target: "first_word", chat = %chat_id, "title: start");
         let generated = self.run_title_model(harness_id, prompt, cwd).await;
+        if refresh && generated.is_none() {
+            return Ok(());
+        }
         let fallback: String = prompt
             .split_whitespace()
             .take(7)
@@ -98,15 +140,19 @@ impl TitleGenerator {
         }
 
         let latest = self.inner.workspace.chat(chat_id)?.unwrap_or(chat);
-        if latest
+        let latest_title = latest
             .title
             .as_deref()
-            .is_some_and(|t| !t.trim().is_empty())
-        {
+            .map(str::trim)
+            .filter(|t| !t.is_empty());
+        // Someone titled or renamed it while the model ran: leave theirs.
+        if latest_title.map(str::to_owned) != current {
             return Ok(());
         }
 
+        // A worktree branch is named once, from the first title: it isn't renamed under work in progress.
         if let (Some(chat_cwd), Some(branch)) = (&latest.cwd, &latest.branch)
+            && !refresh
             && branch.starts_with("zeren/")
         {
             match self
@@ -128,7 +174,12 @@ impl TitleGenerator {
         }
 
         self.inner.workspace.rename_chat(chat_id, &title)?;
-        tracing::info!(chat = %chat_id, title = %title, "chat auto-titled");
+        self.inner
+            .written
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .insert(chat_id.to_owned(), (title.clone(), hash));
+        tracing::info!(chat = %chat_id, title = %title, refresh, "chat auto-titled");
         Ok(())
     }
 
@@ -533,6 +584,19 @@ mod tests {
             );
         }
         core.shutdown().await;
+    }
+
+    #[test]
+    fn only_a_big_new_prompt_retitles_a_title_written_here() {
+        let big = "x".repeat(BIG_PROMPT_CHARS);
+        let ours = ("Fix the build".to_string(), 1u64);
+        assert_eq!(retitle(None, None, "hi", 7), Some(false));
+        assert_eq!(retitle(Some("Fix the build"), Some(&ours), &big, 2), Some(true));
+        // a small follow-up, the same prompt again, a name typed by the person, or a title from before a restart
+        assert_eq!(retitle(Some("Fix the build"), Some(&ours), "fix the typo", 2), None);
+        assert_eq!(retitle(Some("Fix the build"), Some(&ours), &big, 1), None);
+        assert_eq!(retitle(Some("My name"), Some(&ours), &big, 2), None);
+        assert_eq!(retitle(Some("Fix the build"), None, &big, 2), None);
     }
 
     #[test]
