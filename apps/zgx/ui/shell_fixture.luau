@@ -104,6 +104,18 @@ require("./settings_stub")
 
 local stub_actions = actions :: any
 stub_actions.apply_scheme = function() end
+local voice_call = ui.shared("voice_call", { phase = "idle", muted = false, caption = "", role = "", work = "idle", playing = false } :: any)
+stub_actions["voice.start"] = function()
+	voice_call:set({ phase = "starting", muted = false, caption = "", role = "", work = "idle", playing = false })
+end
+stub_actions["voice.stop"] = function()
+	voice_call:set({ phase = "idle", muted = false, caption = "", role = "", work = "idle", playing = false })
+end
+stub_actions["voice.mute"] = function(arg: any)
+	local now = table.clone(voice_call:peek())
+	now.muted = arg.on
+	voice_call:set(now)
+end
 for _, scheme in { "light", "dark" } do
 	ui.command {
 		id = `fixture.{scheme}`,
