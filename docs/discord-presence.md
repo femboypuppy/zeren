@@ -38,7 +38,7 @@ Rich Presence needs a Discord application, which only a person with a Discord ac
 2. Copy the **Application ID** (17–20 digits).
 3. Under **Rich Presence → Art Assets** upload every PNG in `docs/discord-assets/`, **named exactly as the file**
    (without `.png`): `zeren` is the large picture (`LARGE_IMAGE` in `discord.rs`); `claude`, `openai` (Codex/ChatGPT),
-   `antigravity`, `muse`, `cursor` and `opencode` are the small corner picture of the agent in use (`agent_icon()` in
+   `antigravity`, `muse`, `cursor`, `opencode`, `devin`, `grok`, `hermes`, `pi` and `omp` (Oh My Pi) are the small corner picture of the agent in use (`agent_icon()` in
    `discord.rs`; shown only when the *Agent* switch is on, and none for an agent without a file). Discord can take a few
    minutes to serve a new asset.
 4. Release builds: add a **repository variable** (Settings → Secrets and variables → Actions → Variables) named

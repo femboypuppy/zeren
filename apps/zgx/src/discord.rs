@@ -25,7 +25,15 @@ const LARGE_IMAGE: &str = "zeren";
 /// files). Matched on the name the engine reports; an agent without an icon here simply shows none.
 fn agent_icon(agent: &str) -> Option<&'static str> {
     let name = agent.to_ascii_lowercase();
+    // "pi" is matched as a whole word so it never catches the middle of another name (Copilot).
+    let words: Vec<&str> = name.split(|c: char| !c.is_alphanumeric()).collect();
+    if name.contains("oh my pi") || words.contains(&"omp") {
+        return Some("omp");
+    }
     [
+        ("devin", "devin"),
+        ("grok", "grok"),
+        ("hermes", "hermes"),
         ("claude", "claude"),
         ("codex", "openai"),
         ("openai", "openai"),
@@ -39,6 +47,7 @@ fn agent_icon(agent: &str) -> Option<&'static str> {
     .into_iter()
     .find(|(word, _)| name.contains(word))
     .map(|(_, key)| key)
+    .or_else(|| words.contains(&"pi").then_some("pi"))
 }
 const OP_HANDSHAKE: u32 = 0;
 const OP_FRAME: u32 = 1;
@@ -424,6 +433,11 @@ mod tests {
         let names = ["Claude Code", "Codex", "ChatGPT", "Antigravity", "Muse Spark", "Cursor", "OpenCode"];
         let keys: Vec<_> = names.iter().map(|n| agent_icon(n).unwrap()).collect();
         assert_eq!(keys, ["claude", "openai", "openai", "antigravity", "muse", "cursor", "opencode"]);
+        assert_eq!(
+            ["Devin", "Grok", "Hermes", "Pi", "Oh My Pi", "OMP"].map(|n| agent_icon(n).unwrap()),
+            ["devin", "grok", "hermes", "pi", "omp", "omp"]
+        );
+        assert!(agent_icon("GitHub Copilot").is_none());
         assert!(agent_icon("Some New Agent").is_none());
         let mut s = all();
         s.agent = Some("Claude Code".into());
