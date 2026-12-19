@@ -1031,7 +1031,8 @@ fn zeren_window(width: f64, height: f64) -> WindowOptions {
         height,
         decorations: cfg!(target_os = "macos"),
         titlebar: Titlebar::Inset,
-        glass: Some(zeren_glass()),
+        // Windows 10 and early 11 give the glass as an acrylic accent that stutters when the window moves: opaque there.
+        glass: if transparency::legacy_windows() { None } else { Some(zeren_glass()) },
         caption_height: Some(38.),
         ..Default::default()
     }
