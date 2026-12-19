@@ -129,8 +129,9 @@ jobs:
       - name: friendly names for the downloads people choose (the updater's own files keep theirs)
         run: |
           mv "dist/zeren-$VERSION-windows-x86_64-setup.exe" "dist/Zeren-$VERSION-Windows-Installer.exe"
-          mv "dist/zeren-$VERSION-windows-x86_64.zip" "dist/Zeren-$VERSION-Windows-Portable.zip"
-          jq --arg a "zeren-$VERSION-windows-x86_64-setup.exe" --arg b "zeren-$VERSION-windows-x86_64.zip" 'del(.files[$a], .files[$b])' manifest.json > m.json && mv m.json manifest.json
+          # The zip under its own name is what an installed Zeren downloads to update itself: it stays, and so does its checksum.
+          cp "dist/zeren-$VERSION-windows-x86_64.zip" "dist/Zeren-$VERSION-Windows-Portable.zip"
+          jq --arg a "zeren-$VERSION-windows-x86_64-setup.exe" 'del(.files[$a])' manifest.json > m.json && mv m.json manifest.json
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           body: |
@@ -144,7 +145,7 @@ jobs:
             | **Linux** | `zeren-${{ env.VERSION }}-linux-x86_64.tar.gz` (Intel/AMD) or `zeren-${{ env.VERSION }}-linux-aarch64.tar.gz` (ARM) |
             | **Android** | `Zeren-${{ env.VERSION }}-Android.apk`, or `-Android-test-build.apk` when no release key was configured (installs for testing only and can't be updated over a release-signed one). Link it to your computer under Settings → Link phone, see docs/phone-link.md. |
 
-            The other files (`zeren-…-windows-x86_64.exe`, `zeron-…exe`, `manifest.json`) are what Zeren's automatic updater downloads. You don't need them.
+            The other files (`zeren-…-windows-x86_64.exe`, `zeren-…-windows-x86_64.zip`, `zeron-…exe`, `manifest.json`) are what Zeren's automatic updater downloads. You don't need them.
           files: |
             dist/*
             android/*
@@ -163,6 +164,7 @@ jobs:
               Zeren-*-Windows-Portable.zip) label='Windows portable ZIP (no installation)' ;;
               Zeren-*-Android*.apk) label='Android app (arm64)' ;;
               zeren-*-windows-*.exe) label='Automatic updater file (not an installer)' ;;
+              zeren-*-windows-*.zip) label='Automatic updater file (not an installer)' ;;
               zeron-*-windows-*.exe) label='Legacy updater file (not an installer)' ;;
               *) continue ;;
             esac

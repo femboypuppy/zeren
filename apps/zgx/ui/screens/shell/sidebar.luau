@@ -1529,16 +1529,7 @@ M.Sidebar = ui.component(function(props: Props): Node
 		on_settings = M.account.on_settings,
 		settings_open = M.account.settings_open,
 		foot_left = { Dictation.Mic(nil, { id = "sidebar-microphone", tone = "ghost", w = 30, h = 30, rounded = "$radius.lg", shrink = 0, glyph = 16 }) },
-		foot_right = ui.show(updates.shown, ds.IconButton {
-			id = "sidebar-update",
-			label = ui.t("shell.updates.footer"),
-			icon = "download",
-			tone = "quiet",
-			size = "sm",
-			on_click = function()
-				updates.open_request:set(true)
-			end,
-		}),
+		foot_right = updates.Refresh(),
 		menu = menu,
 		-- A middle-click opens the session in its own tab; the window's back/forward buttons still work over a row.
 		on_session_aux = function(id: string, e: any)

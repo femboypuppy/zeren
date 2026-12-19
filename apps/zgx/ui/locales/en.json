@@ -3052,7 +3052,18 @@
       "add_cloud_project": "Add project"
     },
     "updates": {
-      "available": "Update available",
+      "available": "Update available",
+      "refresh": "Check for updates",
+      "refresh_available": "Update Zeren",
+      "refresh_ready": "Restart to update Zeren",
+      "downloading_now": "Downloading the update…",
+      "up_to_date": "Zeren is up to date",
+      "found": "An update is available — downloading it",
+      "couldnt_check": "Couldn't check for updates",
+      "prompt_ready": "Zeren {version} is ready",
+      "prompt_ready_body": "Restart to finish updating.",
+      "prompt_failed": "Couldn't download Zeren {version}",
+      "prompt_failed_body": "Check your connection and try again.",
       "footer": "Updates available",
       "button": "{n, plural, one {# update} other {# updates}}",
       "check_again": "Check again",

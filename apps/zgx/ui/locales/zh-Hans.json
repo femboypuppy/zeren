@@ -3052,7 +3052,18 @@
       "add_cloud_project": "添加项目"
     },
     "updates": {
-      "available": "有可用更新",
+      "available": "有可用更新",
+      "refresh": "检查更新",
+      "refresh_available": "更新 Zeren",
+      "refresh_ready": "重启以更新 Zeren",
+      "downloading_now": "正在下载更新…",
+      "up_to_date": "Zeren 已是最新版本",
+      "found": "有可用更新，正在下载",
+      "couldnt_check": "无法检查更新",
+      "prompt_ready": "Zeren {version} 已就绪",
+      "prompt_ready_body": "重启以完成更新。",
+      "prompt_failed": "无法下载 Zeren {version}",
+      "prompt_failed_body": "请检查网络后重试。",
       "footer": "有可用更新",
       "button": "{n, plural, other {# 个更新}}",
       "check_again": "再次检查",

@@ -810,19 +810,8 @@ local function tile(at: number): Node
 	})
 end
 
--- Another button (the sidebar's foot) asks for the panel to open.
-M.open_request = ui.state("shell_updates_open_request", false)
-
 M.Button = ui.component(function(): Node
 	local open = ui.use_state(false)
-	ui.effect(function()
-		if M.open_request:get() then
-			M.open_request:set(false)
-			if shown() then
-				open:set(true)
-			end
-		end
-	end)
 	local reviewing = ui.use_state(false)
 	local hovered = ui.use_state(false)
 	ui.effect(function()
@@ -876,5 +865,111 @@ M.Button = ui.component(function(): Node
 end)
 
 M.shown = shown
+
+-- Zeren's own update, from the sidebar's foot and at launch (the download happens by itself; this is the part the person sees).
+local function here_state(): (string, string?)
+	local a: any = about:get()
+	if not a or a.self_updating ~= true or a.held ~= nil then
+		return "none", nil
+	end
+	local flow = a.flow or "idle"
+	if a.moved_on_to or flow == "ready" then
+		return "ready", a.moved_on_to or a.flow_version or a.latest
+	elseif flow == "downloading" then
+		return "downloading", a.flow_version or a.latest
+	elseif flow == "failed" then
+		return "failed", a.flow_version or a.latest
+	elseif a.available == true then
+		return "available", a.latest
+	end
+	return "none", nil
+end
+
+local checking = ui.state("shell_update_checking", false)
+
+local function apply_here(ready: boolean)
+	asked_this_run = ready
+	if ready then
+		local a: any = about:peek()
+		restarted_from:set(a and a.app_version)
+	end
+	ui.call("about.apply", {}):after(function() end, function(err: any)
+		asked_this_run = false
+		restarted_from:set(nil)
+		failed("Zeren", err)
+	end)
+end
+
+toast.action("updates.here", function()
+	local state = here_state()
+	apply_here(state == "ready")
+end)
+
+-- The refresh button: restart into a ready update, start one that's waiting, or look for one.
+local function refresh()
+	local state = here_state()
+	if state == "ready" then
+		apply_here(true)
+	elseif state == "available" or state == "failed" then
+		apply_here(false)
+		toast.show { title = locale.s("shell.updates.downloading_now") }
+	elseif state == "downloading" then
+		toast.show { title = locale.s("shell.updates.downloading_now") }
+	elseif not checking:peek() then
+		checking:set(true)
+		ui.call("about.check", {}):after(function()
+			checking:set(false)
+			local after = here_state()
+			toast.show {
+				title = locale.s(if after == "none" then "shell.updates.up_to_date" else "shell.updates.found"),
+			}
+		end, function(err: any)
+			checking:set(false)
+			toast.show { title = locale.s("shell.updates.couldnt_check"), body = if type(err) == "table" then tostring(err.message) else nil, tone = "warning" }
+		end)
+	end
+end
+
+function M.Refresh(): Node
+	return ds.IconButton {
+		id = "sidebar-update",
+		label = function(): string
+			local state = here_state()
+			return locale.s(
+				if state == "ready" then "shell.updates.refresh_ready"
+				elseif state == "available" or state == "failed" then "shell.updates.refresh_available"
+				else "shell.updates.refresh"
+			)
+		end,
+		icon = "refresh",
+		tone = "quiet",
+		size = "sm",
+		lit = function(): boolean
+			local state = here_state()
+			return state == "ready" or state == "available" or state == "failed"
+		end,
+		on_click = refresh,
+	}
+end
+
+-- At launch (and whenever a new one turns up): an update that's ready, or that couldn't download, is put to the person once.
+local prompted: { [string]: boolean } = {}
+ui.effect(function()
+	local state, version = here_state()
+	if (state ~= "ready" and state ~= "failed") or not version then
+		return
+	end
+	local key = `{state}:{version}`
+	if prompted[key] then
+		return
+	end
+	prompted[key] = true
+	toast.show {
+		title = locale.s(if state == "ready" then "shell.updates.prompt_ready" else "shell.updates.prompt_failed", { version = version }),
+		body = locale.s(if state == "ready" then "shell.updates.prompt_ready_body" else "shell.updates.prompt_failed_body"),
+		duration = 0,
+		action = { label = locale.s(if state == "ready" then "shell.updates.restart" else "shell.updates.retry"), run = "updates.here" },
+	}
+end)
 
 return M
