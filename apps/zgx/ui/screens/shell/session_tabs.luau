@@ -170,6 +170,11 @@ local function pane_tile(id: string, place: number): Node
 			return ui.div {}
 		end
 		return ui.div {
+			role = "img",
+			label = function(): string
+				local c = chat_of(chat)
+				return if c then c.harness_name or c.agent or "" else ""
+			end,
 			w = TILE,
 			h = TILE,
 			items = "center",

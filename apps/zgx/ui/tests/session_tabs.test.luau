@@ -346,11 +346,11 @@ end
 local function agent_of(app: any, tab: string, at: number): string
 	local tree = app:tree(`#session-tab-{tab}-tile-{at}`) :: string
 	for _, mark in { "claude", "openai", "cursor" } do
-		if tree:find(`{mark}-mark`, 1, true) then
+		if tree:find(`img "{mark}"`, 1, true) then
 			return mark
 		end
 	end
-	return ""
+	return tree
 end
 
 test("a chat alone has one tab, replaced as you navigate, until chats are composed", function()
