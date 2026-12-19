@@ -11,9 +11,6 @@ local open = ui.state("voice_call_open", false)
 
 local ORB = 160
 
--- The call's state, for tests to stand in for the host that publishes it.
-M.state = call
-
 -- A soft orb that breathes, swells with your voice or the reply, and turns faster while the agents work.
 local ORB_SHADER = ui.shader([[
 fn fill(input: FillInput) -> vec4<f32> {
