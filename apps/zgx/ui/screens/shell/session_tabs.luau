@@ -598,20 +598,20 @@ function M.Strip(props: { window_x: (() -> number)?, width: (() -> number)?, sta
 						gap = "$zeren.space.hair",
 						animate = motion.tab_slide(),
 					}),
+					-- Right after the last tab, where a browser puts it, and scrolling with them.
+					ds.IconButton {
+						id = "session-tabs-new",
+						label = ui.t("panel.tab.new"),
+						size = "sm",
+						tone = "quiet",
+						shrink = 0,
+						on_click = function()
+							route.new_chat()
+						end,
+						ds.Icon { name = "plus", size = 14 },
+					},
 				},
 			}),
-			ds.IconButton {
-				id = "session-tabs-new",
-				label = ui.t("panel.tab.new"),
-				size = "sm",
-				tone = "quiet",
-				shrink = 0,
-				ml = "$zeren.space.hair",
-				on_click = function()
-					route.new_chat()
-				end,
-				ds.Icon { name = "plus", size = 14 },
-			},
 		}),
 	}
 end
