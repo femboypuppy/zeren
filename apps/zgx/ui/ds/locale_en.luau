@@ -584,6 +584,7 @@ return {
 	["ds.transcript.copy_message"] = "Copy message",
 	["ds.transcript.switched"] = "Switched from {from} to {to}",
 	["ds.transcript.message_from"] = "Message from",
+	["ds.transcript.sent_from_voice"] = "Sent from voice",
 	["ds.transcript.not_delivered"] = "Not delivered — send again",
 	["ds.transcript.reply"] = "Reply",
 	["ds.transcript.you"] = "You",

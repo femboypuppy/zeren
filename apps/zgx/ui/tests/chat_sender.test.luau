@@ -18,6 +18,15 @@ test("a message from a chat that isn't listed names it as it was sent, and opens
 	expect(app:has('role:button ~"Gone chat"')).to_be(false)
 end)
 
+test("a message the voice assistant passed on says it was sent from voice, and opens nothing", function()
+	local app = open()
+	local tree = app:tree("#transcript")
+	expect(tree).to_contain("Sent from voice")
+	expect(tree).to_contain("Run the tests on the render branch.")
+	expect(string.find(tree, "Message from Voice session", 1, true)).to_be(nil)
+	expect(app:has("#message-from-voice")).to_be(true)
+end)
+
 test("no routing header in what shows", function()
 	local app = open()
 	local tree = app:tree("#transcript")

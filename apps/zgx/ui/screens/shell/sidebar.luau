@@ -12,7 +12,7 @@ local PrivateText = require("@ds/private_text")
 local status = require("@ds/status")
 local route = require("@app/screens/shell/route")
 local splits = require("@app/screens/shell/split")
-local Dictation = require("@app/screens/chat/dictation")
+local Voice = require("@app/screens/shell/voice_call")
 local updates = require("@app/screens/shell/updates")
 local view = require("@app/screens/shell/view")
 local fit = require("@app/screens/shell/fit")
@@ -1528,7 +1528,7 @@ M.Sidebar = ui.component(function(props: Props): Node
 		user_open = M.account.user_open,
 		on_settings = M.account.on_settings,
 		settings_open = M.account.settings_open,
-		foot_left = { Dictation.Mic(nil, { id = "sidebar-microphone", tone = "ghost", w = 30, h = 30, rounded = "$radius.lg", shrink = 0, glyph = 16 }) },
+		foot_left = { Voice.Button() },
 		foot_right = updates.Refresh(),
 		menu = menu,
 		-- A middle-click opens the session in its own tab; the window's back/forward buttons still work over a row.

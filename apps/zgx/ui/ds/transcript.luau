@@ -351,6 +351,24 @@ end
 
 local function sender_line(m: Message, props: Props): Node
 	local from = m.sender :: { chat: string, title: string }
+	if string.sub(from.chat, 1, 19) == "voice-orchestrator-" then
+		-- Said aloud to Zeren's voice assistant, which passed it on: there is no such chat to open.
+		return ui.row {
+			id = "message-from-voice",
+			w_full = true,
+			justify = "end",
+			pb = ui.raw(6, "Zeren's USER_CAPTION_GAP"),
+			ui.row {
+				gap = ui.raw(5, "Zeren's caption mark-to-name gap"),
+				items = "center",
+				text_size = "$font.size.md",
+				color = "$text.secondary",
+				selectable = false,
+				Icon { name = "microphone", size = 14 },
+				ui.text { locale.t("ds.transcript.sent_from_voice"), shrink = 0 },
+			},
+		}
+	end
 	local function now(): { title: string, mark: Mark.Name? }?
 		return if props.chat_of then props.chat_of(from.chat) else nil
 	end

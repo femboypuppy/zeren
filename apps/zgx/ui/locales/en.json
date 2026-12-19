@@ -748,7 +748,8 @@
     },
     "transcript": {
       "copy_message": "Copy message",
-      "switched": "Switched from {from} to {to}",
+      "switched": "Switched from {from} to {to}",
+      "sent_from_voice": "Sent from voice",
       "message_from": "Message from",
       "not_delivered": "Not delivered — send again",
       "reply": "Reply",
@@ -3050,6 +3051,34 @@
       "on_device": "On {device}",
       "from_github": "From GitHub",
       "add_cloud_project": "Add project"
+    },
+    "voice": {
+      "start": "Talk to Zeren",
+      "title": "Voice",
+      "end": "End call",
+      "mute": "Mute",
+      "unmute": "Unmute",
+      "hint": "Ask about your chats, tell an agent what to do, or look something up.",
+      "state": {
+        "connecting": "Connecting…",
+        "listening": "Listening",
+        "speaking": "Speaking",
+        "working": "Working on it…",
+        "waiting": "Waiting for your answer",
+        "muted": "Muted"
+      },
+      "error": {
+        "chatgptRequired": "Voice needs Codex signed in with ChatGPT.",
+        "nativeRuntimeUnavailable": "This Codex doesn't include the voice helper. Update Codex and try again.",
+        "busy": "A voice call is already running.",
+        "offline": "Zeren's engine isn't running.",
+        "deviceUnavailable": "No microphone or speaker was found.",
+        "microphonePermissionDenied": "Allow Zeren to use the microphone, then try again.",
+        "unsupported": "Voice isn't available here yet.",
+        "wrongHarness": "Voice needs Codex.",
+        "disabled": "Voice is turned off.",
+        "failed": "The call couldn't start."
+      }
     },
     "updates": {
       "available": "Update available",

@@ -12,6 +12,7 @@ mod chat;
 mod cloud;
 mod dev;
 mod dictation;
+mod voice_call;
 mod completion;
 mod desktop_blur;
 mod engine;
@@ -697,6 +698,7 @@ fn script_host_at(cx: &mut WindowContext, path: PathBuf, entry: &str) -> ScriptH
         settings::install(cx, &host);
         discord::install(&host);
         phone_link::install(&host);
+        voice_call::install(&host);
         fonts::install(&host);
         about::install(cx, &host);
         links::install(&host);

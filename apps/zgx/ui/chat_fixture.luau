@@ -974,6 +974,7 @@ ui.command {
 		store.messages:push { id = "from1", role = "user", text = "The layout pass is done.", at = "Sep 8, 5:00 PM", copy = "The layout pass is done.", sender = { chat = "s2", title = "Old title" } }
 		store.messages:push { id = "from2", role = "user", text = "Waiting on you.", at = "Sep 8, 5:01 PM", copy = "Waiting on you.", sender = { chat = "gone", title = "Gone chat" } }
 		store.messages:push { id = "from3", role = "user", text = "And a word from far away.", at = "Sep 8, 5:02 PM", copy = "And a word from far away.", sender = { chat = "gone2", title = string.rep("A very long chat title ", 12) } }
+		store.messages:push { id = "from4", role = "user", text = "Run the tests on the render branch.", at = "Sep 8, 5:03 PM", copy = "Run the tests on the render branch.", sender = { chat = "voice-orchestrator-1", title = "Voice session" } }
 	end,
 }
 

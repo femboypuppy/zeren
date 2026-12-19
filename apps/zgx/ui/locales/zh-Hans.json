@@ -748,7 +748,8 @@
     },
     "transcript": {
       "copy_message": "拷贝消息",
-      "switched": "已从 {from} 切换到 {to}",
+      "switched": "已从 {from} 切换到 {to}",
+      "sent_from_voice": "来自语音",
       "message_from": "消息来自",
       "not_delivered": "未送达——重新发送",
       "reply": "回复",
@@ -3050,6 +3051,34 @@
       "on_device": "在 {device} 上",
       "from_github": "来自 GitHub",
       "add_cloud_project": "添加项目"
+    },
+    "voice": {
+      "start": "与 Zeren 通话",
+      "title": "语音",
+      "end": "结束通话",
+      "mute": "静音",
+      "unmute": "取消静音",
+      "hint": "问问你的对话，告诉代理要做什么，或查点东西。",
+      "state": {
+        "connecting": "正在连接…",
+        "listening": "正在聆听",
+        "speaking": "正在说话",
+        "working": "处理中…",
+        "waiting": "等待你的回答",
+        "muted": "已静音"
+      },
+      "error": {
+        "chatgptRequired": "语音需要用 ChatGPT 登录的 Codex。",
+        "nativeRuntimeUnavailable": "此 Codex 不含语音组件。请更新 Codex 后重试。",
+        "busy": "已有一个语音通话在进行。",
+        "offline": "Zeren 的引擎未运行。",
+        "deviceUnavailable": "未找到麦克风或扬声器。",
+        "microphonePermissionDenied": "请允许 Zeren 使用麦克风后重试。",
+        "unsupported": "此处暂不支持语音。",
+        "wrongHarness": "语音需要 Codex。",
+        "disabled": "语音已关闭。",
+        "failed": "无法开始通话。"
+      }
     },
     "updates": {
       "available": "有可用更新",

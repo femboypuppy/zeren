@@ -3,6 +3,8 @@ use serde::{Deserialize, Deserializer, Serialize};
 use std::fmt;
 
 pub const CAPABILITY: &str = "voice-client-media-v1";
+/// Sent as the offer by a client on the engine's own computer: the host opens that computer's microphone and speakers itself.
+pub const LOCAL_OFFER: &str = "zeren-local-audio";
 pub const MAX_SDP_BYTES: usize = 64 * 1024;
 pub const HEARTBEAT_SECS: u64 = 5;
 pub const LEASE_SECS: u64 = 15;
@@ -155,6 +157,11 @@ pub struct Cancel {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn the_local_audio_offer_is_a_valid_sdp_string() {
+        assert!(Sdp::new(LOCAL_OFFER.into()).is_ok());
+    }
+
     #[test]
     fn bounded_redacted_signaling_and_attempts() {
         assert!(Sdp::new("é".repeat(MAX_SDP_BYTES / 2 + 1)).is_err());

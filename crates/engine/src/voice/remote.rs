@@ -22,6 +22,8 @@ pub(super) struct RemoteSlot {
     negotiation: Option<Negotiation>,
     confirmed: bool,
     attempted: Arc<std::sync::atomic::AtomicBool>,
+    /// The host's own microphone and speakers carry the call (a client on this computer), so levels come from the host.
+    local: bool,
 }
 
 impl VoiceManager {
@@ -164,7 +166,14 @@ impl VoiceManager {
         }
         r.last_sequence = p.sequence;
         r.last_report = Instant::now();
+        let mute_host = r.local.then(|| s.provider.clone()).flatten().filter(|_| s.snapshot.muted != p.muted);
         s.snapshot.muted = p.muted;
+        if let Some(bridge) = mute_host {
+            let muted = p.muted;
+            tokio::spawn(async move {
+                let _ = bridge.mute(muted).await;
+            });
+        }
         let ack = wire::Ack {
             sequence: p.sequence,
         };
@@ -236,6 +245,7 @@ impl VoiceManager {
                     result: result.clone(),
                 });
                 r.attempted.store(true, Ordering::Release);
+                r.local = p.offer.expose() == wire::LOCAL_OFFER;
                 let bridge = s.provider.clone().ok_or(VoiceRejection::Protocol)?;
                 let voice = s.snapshot.voice.clone();
                 let cancel = s.cancel.clone();
@@ -243,19 +253,35 @@ impl VoiceManager {
                 let p = p.clone();
                 tokio::spawn(async move {
                     let operation = async {
-                        let (reply, answer) = tokio::sync::oneshot::channel();
-                        bridge
-                            .commands
-                            .send(VoiceCommand::External {
-                                voice,
-                                session_id: p.lease.voice.session_id.clone(),
-                                generation: p.lease.voice.generation,
-                                offer: p.offer,
-                                reply,
-                            })
-                            .await
-                            .map_err(|_| VoiceRejection::Protocol)?;
-                        let answer = answer.await.map_err(|_| VoiceRejection::Protocol)??;
+                        let answer = if p.offer.expose() == wire::LOCAL_OFFER {
+                            let (reply, started) = tokio::sync::oneshot::channel();
+                            bridge
+                                .commands
+                                .send(VoiceCommand::Start {
+                                    voice,
+                                    session_id: p.lease.voice.session_id.clone(),
+                                    generation: p.lease.voice.generation,
+                                    reply,
+                                })
+                                .await
+                                .map_err(|_| VoiceRejection::Protocol)?;
+                            started.await.map_err(|_| VoiceRejection::Protocol)??;
+                            p.offer.clone()
+                        } else {
+                            let (reply, answer) = tokio::sync::oneshot::channel();
+                            bridge
+                                .commands
+                                .send(VoiceCommand::External {
+                                    voice,
+                                    session_id: p.lease.voice.session_id.clone(),
+                                    generation: p.lease.voice.generation,
+                                    offer: p.offer,
+                                    reply,
+                                })
+                                .await
+                                .map_err(|_| VoiceRejection::Protocol)?;
+                            answer.await.map_err(|_| VoiceRejection::Protocol)??
+                        };
                         manager.validate_remote(&p.lease)?;
                         {
                             let mut state = manager.inner.slot.lock().unwrap();
@@ -328,6 +354,7 @@ impl VoiceManager {
                 negotiation: None,
                 confirmed: false,
                 attempted: attempted.clone(),
+                local: false,
             });
             s.provider = Some(bridge.clone());
             s.snapshot.voice = voice;
@@ -376,7 +403,12 @@ impl VoiceManager {
                         },
                         VoiceEvent::Partial{generation,..} | VoiceEvent::InvalidatePlayout{generation,..} if *generation!=lease.generation=>continue,
                         VoiceEvent::Closed{generation,reason}=>{if *generation!=lease.generation{continue;}return reason.map_or(Ok(()),Err);},
-                        VoiceEvent::Audio{..} | VoiceEvent::Levels{..}=>return Err(VoiceRejection::Protocol),
+                        VoiceEvent::Levels{generation,..}=>{
+                            let local=manager.inner.slot.lock().unwrap().as_ref().filter(|s|Self::matches(s,&lease)).and_then(|s|s.remote.as_ref()).is_some_and(|r|r.local);
+                            if !local{return Err(VoiceRejection::Protocol);}
+                            if *generation!=lease.generation{continue;}
+                        },
+                        VoiceEvent::Audio{..}=>return Err(VoiceRejection::Protocol),
                         _=>{},
                     }
                     manager.publish(&lease,event)?;
@@ -451,6 +483,7 @@ mod tests {
                 negotiation: None,
                 confirmed: false,
                 attempted: Arc::default(),
+                local: false,
             });
         }
         let lease = wire::Lease {

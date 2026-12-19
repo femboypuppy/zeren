@@ -2,7 +2,7 @@ test("the sidebar's foot keeps settings, the microphone and the update refresh b
 	local app = mount("shell_fixture.luau")
 	app:resize(1200, 800)
 	app:frames(30)
-	expect(app:has("#sidebar-microphone")).to_be(true)
+	expect(app:has("#sidebar-voice")).to_be(true)
 	expect(app:tree("#shell-sidebar")).to_contain('checkbox "Settings"')
 	expect(app:has("#sidebar-update")).to_be(true)
 	expect(app:error()).to_be_nil()
