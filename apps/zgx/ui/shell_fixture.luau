@@ -104,7 +104,7 @@ require("./settings_stub")
 
 local stub_actions = actions :: any
 stub_actions.apply_scheme = function() end
-local voice_call = ui.shared("voice_call", { phase = "idle", muted = false, caption = "", role = "", work = "idle", playing = false } :: any)
+local voice_call = require("@app/screens/shell/voice_call").state
 stub_actions["voice.start"] = function()
 	voice_call:set({ phase = "starting", muted = false, caption = "", role = "", work = "idle", playing = false })
 end
