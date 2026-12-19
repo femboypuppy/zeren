@@ -3,7 +3,7 @@ test("the sidebar's foot keeps settings and the microphone together, and shows a
 	app:resize(1200, 800)
 	app:frames(30)
 	expect(app:has("#sidebar-microphone")).to_be(true)
-	expect(app:has('#shell-sidebar >> role:button "Settings"')).to_be(true)
+	expect(app:tree("#shell-sidebar")).to_contain('checkbox "Settings"')
 	expect(app:has("#sidebar-update")).to_be(false)
 	expect(app:error()).to_be_nil()
 end)
