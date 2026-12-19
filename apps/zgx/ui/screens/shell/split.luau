@@ -416,7 +416,7 @@ ui.effect(function()
 		local more: { Node } = {}
 		local placed = false
 		for _, other in list do
-			if #leaves(other) >= 2 then
+			if #leaves(other) >= 2 or other.pinned then
 				table.insert(more, other)
 			elseif not placed then
 				table.insert(more, tab)
@@ -435,7 +435,7 @@ ui.effect(function()
 	local keep: Node? = nil
 	local alone = 0
 	for _, t in list do
-		if #leaves(t) == 1 then
+		if #leaves(t) == 1 and not t.pinned then
 			alone += 1
 			if not (keep and focused and holds(keep, focused)) then
 				keep = t
@@ -447,7 +447,7 @@ ui.effect(function()
 	end
 	local out: { Node } = {}
 	for _, t in list do
-		if #leaves(t) >= 2 or t == keep then
+		if #leaves(t) >= 2 or t == keep or t.pinned then
 			table.insert(out, t)
 		end
 	end
@@ -475,6 +475,23 @@ end
 function M.current_key(): string?
 	local t = M.current:get()
 	return if t then key_of(t) else nil
+end
+
+-- Middle-click on a session: its own tab beside the others, without leaving the one in view (a browser's open in a new
+-- tab). A pinned tab is not replaced as you navigate; closing it is the only way it goes.
+function M.open_tab(id: string)
+	local list = trees:peek()
+	for _, t in list do
+		if holds(t, id) then
+			return
+		end
+	end
+	local tab = leaf(id)
+	tab.key = fresh_key(id, list)
+	tab.pinned = true
+	local more = table.clone(list)
+	table.insert(more, tab)
+	trees:set(more)
 end
 
 function M.close_tabs(keys: { string })

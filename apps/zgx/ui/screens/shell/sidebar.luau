@@ -11,6 +11,7 @@ local auth = require("@account/auth")
 local PrivateText = require("@ds/private_text")
 local status = require("@ds/status")
 local route = require("@app/screens/shell/route")
+local splits = require("@app/screens/shell/split")
 local view = require("@app/screens/shell/view")
 local fit = require("@app/screens/shell/fit")
 local motion = require("@ds/motion")
@@ -1526,6 +1527,14 @@ M.Sidebar = ui.component(function(props: Props): Node
 		on_settings = M.account.on_settings,
 		settings_open = M.account.settings_open,
 		menu = menu,
+		-- A middle-click opens the session in its own tab; the window's back/forward buttons still work over a row.
+		on_session_aux = function(id: string, e: any)
+			if e.button == "middle" then
+				splits.open_tab(id)
+			else
+				route.aux_click(e)
+			end
+		end,
 		marked = if props.island then nil else shared.marked,
 		menu_many = menu_of,
 		project_menu = project_menu,

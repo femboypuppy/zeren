@@ -121,6 +121,7 @@ export type Props = {
 	narrowed: (() -> boolean)?,
 	notice: Node?,
 	tip: Node?,
+	on_session_aux: ((id: string, e: any) -> ())?,
 	menu: ((id: string) -> { ContextMenu.Entry }?)?,
 	marked: State<{ [string]: boolean }>?,
 	menu_many: ((ids: { string }) -> { ContextMenu.Entry }?)?,
@@ -238,6 +239,7 @@ type Row = {
 	current: (() -> boolean)?,
 	hovered: State<boolean>?,
 	on_click: ((e: ClickEvent) -> ())?,
+	on_aux_click: ((e: any) -> ())?,
 	class: string?,
 	provide: { [string]: any }?,
 	ref: Ref?,
@@ -994,6 +996,7 @@ return ui.component(function(props: Props): Node
 					hovered:set(inside)
 				end,
 				on_click = r.on_click,
+				on_aux_click = r.on_aux_click,
 				table.unpack(content),
 			}
 		else
@@ -1005,6 +1008,7 @@ return ui.component(function(props: Props): Node
 				current = r.current,
 
 				on_click = r.on_click,
+				on_aux_click = r.on_aux_click,
 				on_hover = function(inside: boolean)
 					hovered:set(inside)
 				end,
@@ -1389,6 +1393,11 @@ return ui.component(function(props: Props): Node
 				return is_open()
 			end,
 			current = if mark.state and not in_flyout then is_open else nil,
+			on_aux_click = if props.on_session_aux
+				then function(e: any)
+					props.on_session_aux(s.id, e)
+				end
+				else nil,
 			on_click = function(e: ClickEvent)
 				if markable() and e.shift then
 					mark.through(s.id, e.cmd)
