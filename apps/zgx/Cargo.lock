@@ -6464,7 +6464,7 @@ dependencies = [
 
 [[package]]
 name = "zatex"
-version = "0.3.35"
+version = "0.3.36"
 dependencies = [
  "ttf-parser",
 ]
@@ -6583,7 +6583,7 @@ checksum = "6df3dc4292935e51816d896edcd52aa30bc297907c26167fec31e2b0c6a32524"
 
 [[package]]
 name = "zeren-cli"
-version = "0.3.35"
+version = "0.3.36"
 dependencies = [
  "anyhow",
  "clap",
@@ -6598,7 +6598,7 @@ dependencies = [
 
 [[package]]
 name = "zeren-launch"
-version = "0.3.35"
+version = "0.3.36"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
@@ -6606,7 +6606,7 @@ dependencies = [
 
 [[package]]
 name = "zeren-notify"
-version = "0.3.35"
+version = "0.3.36"
 dependencies = [
  "objc",
  "sha2",
@@ -6615,18 +6615,18 @@ dependencies = [
 
 [[package]]
 name = "zeren-plugin-guard"
-version = "0.3.35"
+version = "0.3.36"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "zeren-preview-label"
-version = "0.3.35"
+version = "0.3.36"
 
 [[package]]
 name = "zeren-proto"
-version = "0.3.35"
+version = "0.3.36"
 dependencies = [
  "chrono",
  "pulldown-cmark 0.12.2",
@@ -6637,7 +6637,7 @@ dependencies = [
 
 [[package]]
 name = "zeren-theme"
-version = "0.3.35"
+version = "0.3.36"
 dependencies = [
  "anyhow",
  "clap",
@@ -6651,7 +6651,7 @@ dependencies = [
 
 [[package]]
 name = "zeren-update"
-version = "0.3.35"
+version = "0.3.36"
 dependencies = [
  "anyhow",
  "futures",
@@ -6668,7 +6668,7 @@ dependencies = [
 
 [[package]]
 name = "zeren-visual"
-version = "0.3.35"
+version = "0.3.36"
 dependencies = [
  "base64 0.22.1",
  "gltf",
@@ -6680,7 +6680,7 @@ dependencies = [
 
 [[package]]
 name = "zeren-visual-gpu"
-version = "0.3.35"
+version = "0.3.36"
 dependencies = [
  "pollster",
  "tracing",
@@ -6690,7 +6690,7 @@ dependencies = [
 
 [[package]]
 name = "zeren-voice"
-version = "0.3.35"
+version = "0.3.36"
 dependencies = [
  "anyhow",
  "cpal",
