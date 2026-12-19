@@ -24,6 +24,8 @@ permissions:
 env:
   ZEREN_RELEASE_FEED: ${{ github.repository != 'zeronsh/zeron' && format('https://github.com/{0}/releases/latest/download', github.repository) || '' }}
   ZEREN_RELEASES_PAGE: ${{ github.repository != 'zeronsh/zeron' && format('https://github.com/{0}/releases', github.repository) || '' }}
+  # Discord Rich Presence (docs/discord-presence.md): the application ID is public, so it is a repository variable, not a secret.
+  ZEREN_DISCORD_APP_ID: ${{ vars.ZEREN_DISCORD_APP_ID }}
 
 jobs:
   macos:

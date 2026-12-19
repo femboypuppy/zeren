@@ -38,7 +38,8 @@ Rich Presence needs a Discord application, which only a person with a Discord ac
 2. Copy the **Application ID** (17–20 digits).
 3. Under **Rich Presence → Art Assets** upload the logo with the key **`zeren`** (512×512 or larger). The key is
    `LARGE_IMAGE` in `discord.rs`; change both together.
-4. Give the ID to the build: set `ZEREN_DISCORD_APP_ID` in the environment of the build (it is read with
+4. Release builds: add a **repository variable** (Settings → Secrets and variables → Actions → Variables) named
+   `ZEREN_DISCORD_APP_ID` with the ID; `zgx-build.yml` bakes it in. Otherwise give the ID to the build: set `ZEREN_DISCORD_APP_ID` in the environment of the build (it is read with
    `option_env!`), or put it in `DEFAULT_APP_ID` in `discord.rs`. For testing, setting `ZEREN_DISCORD_APP_ID` when
    launching Zeren overrides both.
 
