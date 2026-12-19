@@ -2143,6 +2143,7 @@ impl SessionsEngine {
             }
             self.set_status(chat_id, SessionStatus::Working, false);
             self.inner.note_message(chat_id, prompt);
+            self.title_focus(chat_id, harness_id, prompt);
             return Ok(SteerOutcome::Accepted);
         }
         let reclaimed = {
@@ -2155,7 +2156,16 @@ impl SessionsEngine {
             return Ok(SteerOutcome::NotSteerable);
         }
         self.inner.note_message(chat_id, prompt);
+        self.title_focus(chat_id, harness_id, prompt);
         Ok(SteerOutcome::Accepted)
+    }
+
+    /// A prompt given while the agent works says what it is working on now: the session's title may follow it.
+    fn title_focus(&self, chat_id: &str, harness_id: HarnessId, prompt: &str) {
+        if let Some(titles) = self.inner.titles.get() {
+            let cwd = self.last_request(chat_id).map(|r| r.cwd).unwrap_or_default();
+            titles.maybe_generate(chat_id, harness_id, prompt, &cwd);
+        }
     }
 
     pub fn steer_stops_tool(&self, chat_id: &str) -> bool {

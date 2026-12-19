@@ -1,6 +1,7 @@
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use futures::StreamExt;
 
@@ -17,17 +18,45 @@ use crate::workspace_host::WorkspaceHost;
 
 const RETRY_DELAYS_MS: &[u64] = &[250, 1_000];
 
-/// A prompt this long (about fifty words) is a new piece of work, not a quick follow-up, so it can retitle the session.
-const BIG_PROMPT_CHARS: usize = 400;
+/// A refresh never comes sooner than this after the last title this engine wrote, so a burst of prompts retitles once.
+const REFRESH_COOLDOWN: Duration = Duration::from_secs(90);
+/// "ok", "thanks": too little to say what the work is.
+const MIN_PROMPT_CHARS: usize = 12;
+/// How many recent prompts the title model reads, and how much of each (a title never needs a pasted log).
+const RECENT_PROMPTS: usize = 4;
+const RECENT_CHARS: usize = 600;
 
-/// `Some(false)`: an untitled chat gets its first title. `Some(true)`: a big, new prompt retitles a title this engine
-/// wrote and nobody has changed. `None`: leave the title alone (a typed name, a small follow-up, the same prompt again).
-fn retitle(current: Option<&str>, written: Option<&(String, u64)>, prompt: &str, hash: u64) -> Option<bool> {
+/// The title this engine last wrote for a chat, what it was written from, and when.
+struct Written {
+    title: String,
+    context: u64,
+    at: Instant,
+}
+
+/// `Some(false)`: an untitled chat gets its first title. `Some(true)`: new prompts since the last title retitle it, if
+/// this engine wrote it and nobody has changed it since, and not within a minute and a half of the last one. `None`:
+/// leave the title alone (a name typed by the person, nothing new, too soon, a one-word reply).
+fn retitle(current: Option<&str>, written: Option<&Written>, context: u64, latest: &str) -> Option<bool> {
     let Some(current) = current else {
         return Some(false);
     };
-    let (auto, last) = written?;
-    (auto == current && *last != hash && prompt.chars().count() >= BIG_PROMPT_CHARS).then_some(true)
+    let written = written?;
+    (written.title == current
+        && written.context != context
+        && written.at.elapsed() >= REFRESH_COOLDOWN
+        && latest.chars().count() >= MIN_PROMPT_CHARS)
+        .then_some(true)
+}
+
+/// Adds a prompt to a chat's recent ones (clipped, the newest last, a repeat ignored).
+fn push_recent(list: &mut Vec<String>, prompt: &str) {
+    let clipped: String = prompt.chars().take(RECENT_CHARS).collect();
+    if list.last() != Some(&clipped) {
+        list.push(clipped);
+        if list.len() > RECENT_PROMPTS {
+            list.remove(0);
+        }
+    }
 }
 
 fn prompt_hash(prompt: &str) -> u64 {
@@ -41,10 +70,12 @@ struct Inner {
     registry: Arc<HarnessRegistry>,
     repos: Repos,
     in_flight: Mutex<HashSet<String>>,
-    /// Per chat: the title this engine last wrote and the prompt it came from. Only a title still equal to it may be
-    /// replaced by a later big prompt, so a name the person typed is never overwritten (shortcut: kept in memory, so a
-    /// chat titled before the engine restarted keeps its title until it is renamed).
-    written: Mutex<HashMap<String, (String, u64)>>,
+    /// Per chat: the title this engine last wrote. Only a title still equal to it may be replaced by later prompts, so a
+    /// name the person typed is never overwritten (shortcut: kept in memory, so a chat titled before the engine
+    /// restarted keeps its title until it is renamed).
+    written: Mutex<HashMap<String, Written>>,
+    /// Per chat: its last few prompts, steered or queued ones included, which say what the work is now.
+    recent: Mutex<HashMap<String, Vec<String>>>,
 }
 
 #[derive(Clone)]
@@ -61,6 +92,7 @@ impl TitleGenerator {
                 repos,
                 in_flight: Mutex::new(HashSet::new()),
                 written: Mutex::new(HashMap::new()),
+                recent: Mutex::new(HashMap::new()),
             }),
         }
     }
@@ -103,7 +135,16 @@ impl TitleGenerator {
             .workspace
             .chat(chat_id)?
             .ok_or_else(|| EngineError::Other("chat has no workspace row".into()))?;
-        let hash = prompt_hash(prompt);
+        let (recent, context) = {
+            let mut all = self
+                .inner
+                .recent
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let list = all.entry(chat_id.to_owned()).or_default();
+            push_recent(list, prompt);
+            (list.clone(), prompt_hash(&list.join("\u{1}")))
+        };
         let current = chat
             .title
             .as_deref()
@@ -116,15 +157,28 @@ impl TitleGenerator {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .get(chat_id)
-            .cloned();
-        let Some(refresh) = retitle(current.as_deref(), written.as_ref(), prompt, hash) else {
+            .map(|w| (w.title.clone(), w.context, w.at));
+        let written = written.map(|(title, context, at)| Written { title, context, at });
+        let Some(refresh) = retitle(current.as_deref(), written.as_ref(), context, prompt) else {
             return Ok(());
         };
 
         tracing::debug!(target: "first_word", chat = %chat_id, "title: start");
-        let generated = self.run_title_model(harness_id, prompt, cwd).await;
+        let focus = current.as_deref().filter(|_| refresh).map(|c| (c, recent.as_slice()));
+        let generated = self.run_title_model(harness_id, prompt, cwd, focus).await;
         if refresh && generated.is_none() {
             return Ok(());
+        }
+        // Still the same work: keep the title, and note what was weighed so it isn't weighed again.
+        if let (true, Some(new), Some(old)) = (refresh, &generated, &current) {
+            if new.eq_ignore_ascii_case(old) {
+                self.inner
+                    .written
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .insert(chat_id.to_owned(), Written { title: old.clone(), context, at: Instant::now() });
+                return Ok(());
+            }
         }
         let fallback: String = prompt
             .split_whitespace()
@@ -178,7 +232,7 @@ impl TitleGenerator {
             .written
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .insert(chat_id.to_owned(), (title.clone(), hash));
+            .insert(chat_id.to_owned(), Written { title: title.clone(), context, at: Instant::now() });
         tracing::info!(chat = %chat_id, title = %title, refresh, "chat auto-titled");
         Ok(())
     }
@@ -188,6 +242,7 @@ impl TitleGenerator {
         harness_id: HarnessId,
         prompt: &str,
         _cwd: &str,
+        focus: Option<(&str, &[String])>,
     ) -> Option<String> {
         let settings = self.inner.registry.title_settings();
         let enabled = self.inner.registry.enabled_set();
@@ -227,11 +282,18 @@ impl TitleGenerator {
                 .unwrap_or_default(),
             ),
         };
-        let title_prompt = format!(
-            "{}\n\nSession request (JSON string):\n{}",
-            zeren_harness::TITLE_INSTRUCTIONS,
-            serde_json::to_string(prompt).ok()?
-        );
+        let body = match focus {
+            Some((current, recent)) => format!(
+                "Current session title (JSON string):\n{}\n\nRecent requests, oldest first (JSON array of strings):\n{}\n\nIf the latest request is still the same work as the current title, return the current title exactly. Otherwise return a title for the work now underway.",
+                serde_json::to_string(current).ok()?,
+                serde_json::to_string(recent).ok()?
+            ),
+            None => format!(
+                "Session request (JSON string):\n{}",
+                serde_json::to_string(&prompt.chars().take(RECENT_CHARS * 3).collect::<String>()).ok()?
+            ),
+        };
+        let title_prompt = format!("{}\n\n{}", zeren_harness::TITLE_INSTRUCTIONS, body);
         for attempt in 0..=RETRY_DELAYS_MS.len() {
             let mut request = RunRequest {
                 mcp: None,
@@ -586,17 +648,37 @@ mod tests {
         core.shutdown().await;
     }
 
+    fn written(title: &str, context: u64, age: u64) -> Written {
+        Written {
+            title: title.to_owned(),
+            context,
+            at: Instant::now() - Duration::from_secs(age),
+        }
+    }
+
     #[test]
-    fn only_a_big_new_prompt_retitles_a_title_written_here() {
-        let big = "x".repeat(BIG_PROMPT_CHARS);
-        let ours = ("Fix the build".to_string(), 1u64);
-        assert_eq!(retitle(None, None, "hi", 7), Some(false));
-        assert_eq!(retitle(Some("Fix the build"), Some(&ours), &big, 2), Some(true));
-        // a small follow-up, the same prompt again, a name typed by the person, or a title from before a restart
-        assert_eq!(retitle(Some("Fix the build"), Some(&ours), "fix the typo", 2), None);
-        assert_eq!(retitle(Some("Fix the build"), Some(&ours), &big, 1), None);
-        assert_eq!(retitle(Some("My name"), Some(&ours), &big, 2), None);
-        assert_eq!(retitle(Some("Fix the build"), None, &big, 2), None);
+    fn new_prompts_retitle_a_title_written_here_unless_it_is_too_soon_or_was_changed() {
+        let old = written("Fix the build", 1, 600);
+        assert_eq!(retitle(None, None, 7, "hi"), Some(false));
+        assert_eq!(retitle(Some("Fix the build"), Some(&old), 2, "now the docs need work"), Some(true));
+        // nothing new, a one-word reply, a name typed by the person, a title from before a restart, too soon
+        assert_eq!(retitle(Some("Fix the build"), Some(&old), 1, "now the docs need work"), None);
+        assert_eq!(retitle(Some("Fix the build"), Some(&old), 2, "ok"), None);
+        assert_eq!(retitle(Some("My name"), Some(&old), 2, "now the docs need work"), None);
+        assert_eq!(retitle(Some("Fix the build"), None, 2, "now the docs need work"), None);
+        assert_eq!(retitle(Some("Fix the build"), Some(&written("Fix the build", 1, 5)), 2, "now the docs need work"), None);
+    }
+
+    #[test]
+    fn recent_prompts_keep_the_last_few_clipped_and_ignore_a_repeat() {
+        let mut list = Vec::new();
+        for n in 0..6 {
+            push_recent(&mut list, &format!("prompt {n}"));
+        }
+        push_recent(&mut list, "prompt 5");
+        assert_eq!(list, ["prompt 2", "prompt 3", "prompt 4", "prompt 5"]);
+        push_recent(&mut list, &"x".repeat(RECENT_CHARS + 50));
+        assert_eq!(list.last().map(|p| p.chars().count()), Some(RECENT_CHARS));
     }
 
     #[test]
