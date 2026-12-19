@@ -9,6 +9,10 @@ on:
         description: Which to build.
         type: string
         default: macos linux windows
+      attach-to:
+        description: A release tag to add the Mac build to (leave empty to only build).
+        type: string
+        default: ''
 
 permissions:
   contents: write
@@ -36,22 +40,35 @@ jobs:
           echo "version=$workspace" >>"$GITHUB_OUTPUT"
 
   cursor-compatibility:
+    if: ${{ github.event_name == 'push' || inputs.attach-to == '' }}
     uses: ./.github/workflows/cursor-compatibility.yml
 
   zgx:
     needs: version
+    if: ${{ github.event_name == 'push' || inputs.attach-to == '' }}
     uses: ./.github/workflows/zgx-build.yml
     secrets: inherit
     with:
       version: ${{ needs.version.outputs.version }}
-      # Hosted Apple-silicon runners are often unavailable, so a tag builds Linux and Windows;
-      # run this workflow by hand with `macos` added to build the Mac app too.
       platforms: ${{ github.event_name == 'push' && 'linux windows' || inputs.platforms }}
+      windows-feed: ${{ github.repository != 'zeronsh/zeron' && format('https://github.com/{0}/releases/latest/download', github.repository) || 'https://zeron.sh/releases' }}
+
+  # The Mac build runs on its own so a slow or missing Apple-silicon runner never holds the release back:
+  # the release goes out first and the .dmg is added to it when this finishes (mac-download below).
+  zgx-macos:
+    needs: version
+    if: ${{ github.event_name == 'push' || inputs.attach-to != '' }}
+    uses: ./.github/workflows/zgx-build.yml
+    secrets: inherit
+    with:
+      version: ${{ needs.version.outputs.version }}
+      platforms: macos
       windows-feed: ${{ github.repository != 'zeronsh/zeron' && format('https://github.com/{0}/releases/latest/download', github.repository) || 'https://zeron.sh/releases' }}
 
   # The Android app (it links to this computer by QR code, or signs in to Cloud). Its failure never blocks the desktop release: the release just goes out without the APK.
   android:
     needs: version
+    if: ${{ github.event_name == 'push' || inputs.attach-to == '' }}
     uses: ./.github/workflows/android.yml
     secrets: inherit
 
@@ -74,18 +91,19 @@ jobs:
         run: |
           mkdir -p android
           rm -f dist/*.aab dist/*.aab.sha256
-          for apk in dist/*-android-arm64.apk; do
-            [ -e "$apk" ] || { echo "::warning::No Android APK was built for this release."; break; }
-            if [ "$RELEASE_KEY" != "true" ]; then
-              # No release key was configured: the build is signed with a throwaway debug key. It installs, for testing only; say so in its name.
-              test_apk="${apk%.apk}-debug-signed.apk"
-              mv "$apk" "$test_apk"
-              (cd dist && sha256sum "$(basename "$test_apk")" > "$(basename "$test_apk").sha256")
-              rm -f "$apk.sha256"
-              apk="$test_apk"
-            fi
-            mv "$apk" "$apk.sha256" android/
-          done
+          # The Mac build finishes on its own schedule and is added by mac-download, never through here.
+          rm -f dist/*macos*
+          ver="${GITHUB_REF_NAME#v}"
+          apk=$(ls dist/*-android-arm64.apk 2>/dev/null | head -1 || true)
+          if [ -z "$apk" ]; then
+            echo "::warning::No Android APK was built for this release."
+          else
+            # Without a release key the build is signed with a throwaway debug key: it installs, for testing only; the name says so.
+            name="Zeren-$ver-Android.apk"
+            [ "$RELEASE_KEY" = "true" ] || name="Zeren-$ver-Android-test-build.apk"
+            mv "$apk" "android/$name"
+            rm -f "$apk.sha256"
+          fi
           ls android
       - name: version guard (tag == artifact version)
         run: |
@@ -108,18 +126,25 @@ jobs:
               '.files[$name] = {sha256: $sha}' <<<"$manifest")
           done
           printf '%s' "$manifest" > manifest.json
+      - name: friendly names for the downloads people choose (the updater's own files keep theirs)
+        run: |
+          mv "dist/zeren-$VERSION-windows-x86_64-setup.exe" "dist/Zeren-$VERSION-Windows-Installer.exe"
+          mv "dist/zeren-$VERSION-windows-x86_64.zip" "dist/Zeren-$VERSION-Windows-Portable.zip"
+          jq --arg a "zeren-$VERSION-windows-x86_64-setup.exe" --arg b "zeren-$VERSION-windows-x86_64.zip" 'del(.files[$a], .files[$b])' manifest.json > m.json && mv m.json manifest.json
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
           body: |
-            **Windows: [Download the Setup installer](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/zeren-${{ env.VERSION }}-windows-x86_64-setup.exe)**
+            ## Download
 
-            Run the Setup installer to install Zeren on your computer, choose the install folder, and add it to the Start menu.
+            | Your device | Download |
+            | --- | --- |
+            | **Windows** | [Zeren-${{ env.VERSION }}-Windows-Installer.exe](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/Zeren-${{ env.VERSION }}-Windows-Installer.exe) (installs Zeren and adds it to the Start menu) |
+            | **Windows, no install** | [Zeren-${{ env.VERSION }}-Windows-Portable.zip](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/Zeren-${{ env.VERSION }}-Windows-Portable.zip) (extract all files, then run `zeren.exe`) |
+            | **Mac** (Apple silicon) | `Zeren-${{ env.VERSION }}-macOS-AppleSilicon.dmg`, added to this page when its build finishes (the app is not notarized: right-click, Open the first time) |
+            | **Linux** | `zeren-${{ env.VERSION }}-linux-x86_64.tar.gz` (Intel/AMD) or `zeren-${{ env.VERSION }}-linux-aarch64.tar.gz` (ARM) |
+            | **Android** | `Zeren-${{ env.VERSION }}-Android.apk`, or `-Android-test-build.apk` when no release key was configured (installs for testing only and can't be updated over a release-signed one). Link it to your computer under Settings → Link phone, see docs/phone-link.md. |
 
-            [Windows portable ZIP](https://github.com/${{ github.repository }}/releases/download/${{ github.ref_name }}/zeren-${{ env.VERSION }}-windows-x86_64.zip) — extract and run without installing.
-
-            The bare `zeren-…exe` and legacy `zeron-…exe` files are automatic-updater payloads, not installers. Choose **Setup installer** for a normal Windows installation.
-
-            **Android (arm64):** `zeren-<version>-<build>-android-arm64.apk` is signed with the project's release key. A file ending `-debug-signed.apk` means no release key was configured for this build: it installs for testing only and can't be updated over a release-signed one. To link the app to a computer, see docs/phone-link.md.
+            The other files (`zeren-…-windows-x86_64.exe`, `zeron-…exe`, `manifest.json`) are what Zeren's automatic updater downloads. You don't need them.
           files: |
             dist/*
             android/*
@@ -134,10 +159,11 @@ jobs:
             --jq '.assets[] | [.id, .name] | @tsv' > /tmp/zeren-release-assets.tsv
           while IFS=$'\t' read -r asset_id name; do
             case "$name" in
-              *-windows-*-setup.exe) label='Windows Setup installer (recommended)' ;;
-              *-windows-*.zip) label='Windows portable ZIP (no installation)' ;;
-              zeren-*-windows-*.exe) label='Automatic updater payload (not an installer)' ;;
-              zeron-*-windows-*.exe) label='Legacy updater payload (not an installer)' ;;
+              Zeren-*-Windows-Installer.exe) label='Windows installer (recommended)' ;;
+              Zeren-*-Windows-Portable.zip) label='Windows portable ZIP (no installation)' ;;
+              Zeren-*-Android*.apk) label='Android app (arm64)' ;;
+              zeren-*-windows-*.exe) label='Automatic updater file (not an installer)' ;;
+              zeron-*-windows-*.exe) label='Legacy updater file (not an installer)' ;;
               *) continue ;;
             esac
             gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" -f label="$label" > /dev/null
@@ -199,3 +225,24 @@ jobs:
           else
             echo "the beta channel's $beta is newer than $VERSION: left as it is"
           fi
+
+  # Adds the Mac build to the release once it is built (the release itself doesn't wait for it).
+  mac-download:
+    needs: [publish, zgx-macos]
+    if: ${{ !cancelled() && needs.zgx-macos.result == 'success' && (needs.publish.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.attach-to != '')) }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.attach-to }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: zgx-macos-*
+          path: mac
+          merge-multiple: true
+      - name: attach the .dmg
+        run: |
+          ver="${TAG#v}"
+          dmg=$(ls mac/*.dmg | head -1)
+          cp "$dmg" "Zeren-$ver-macOS-AppleSilicon.dmg"
+          gh release upload "$TAG" "Zeren-$ver-macOS-AppleSilicon.dmg" --repo "$GITHUB_REPOSITORY" --clobber
