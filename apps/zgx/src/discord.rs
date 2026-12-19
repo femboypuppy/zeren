@@ -74,9 +74,11 @@ fn valid_id(id: &str) -> bool {
 }
 
 fn app_id() -> Option<String> {
+    // An empty value (an unset CI variable bakes in "") counts as not set.
     let id = std::env::var("ZEREN_DISCORD_APP_ID")
         .ok()
-        .or_else(|| option_env!("ZEREN_DISCORD_APP_ID").map(str::to_owned))
+        .filter(|v| !v.trim().is_empty())
+        .or_else(|| option_env!("ZEREN_DISCORD_APP_ID").filter(|v| !v.trim().is_empty()).map(str::to_owned))
         .unwrap_or_else(|| DEFAULT_APP_ID.to_owned());
     let id = id.trim().to_owned();
     valid_id(&id).then_some(id)
