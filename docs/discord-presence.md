@@ -46,7 +46,7 @@ Rich Presence needs a Discord application, which only a person with a Discord ac
    `option_env!`), or put it in `DEFAULT_APP_ID` in `discord.rs`. For testing, setting `ZEREN_DISCORD_APP_ID` when
    launching Zeren overrides both.
 
-Until an ID is set, the page says "This build has no Discord application ID" and nothing is sent.
+This fork's builds ship with its application ID in `DEFAULT_APP_ID` (the ID is public), so nothing needs setting for them. Until an ID is set, the page says "This build has no Discord application ID" and nothing is sent.
 
 ## How it behaves
 

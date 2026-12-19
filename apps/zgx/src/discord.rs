@@ -18,7 +18,7 @@ use crate::auth::text;
 
 /// The Discord application whose name and artwork are shown. Empty until a maintainer creates the application
 /// (see docs/discord-presence.md); `ZEREN_DISCORD_APP_ID` overrides it at run time or build time.
-const DEFAULT_APP_ID: &str = "";
+const DEFAULT_APP_ID: &str = "1583803687287914528";
 const LARGE_IMAGE: &str = "zeren";
 
 /// The small corner picture: the agent in use, by the art-asset key of its icon (docs/discord-presence.md lists the
