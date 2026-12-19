@@ -20,6 +20,26 @@ use crate::auth::text;
 /// (see docs/discord-presence.md); `ZEREN_DISCORD_APP_ID` overrides it at run time or build time.
 const DEFAULT_APP_ID: &str = "";
 const LARGE_IMAGE: &str = "zeren";
+
+/// The small corner picture: the agent in use, by the art-asset key of its icon (docs/discord-presence.md lists the
+/// files). Matched on the name the engine reports; an agent without an icon here simply shows none.
+fn agent_icon(agent: &str) -> Option<&'static str> {
+    let name = agent.to_ascii_lowercase();
+    [
+        ("claude", "claude"),
+        ("codex", "openai"),
+        ("openai", "openai"),
+        ("chatgpt", "openai"),
+        ("gpt", "openai"),
+        ("antigravity", "antigravity"),
+        ("muse", "muse"),
+        ("cursor", "cursor"),
+        ("opencode", "opencode"),
+    ]
+    .into_iter()
+    .find(|(word, _)| name.contains(word))
+    .map(|(_, key)| key)
+}
 const OP_HANDSHAKE: u32 = 0;
 const OP_FRAME: u32 = 1;
 const RETRY: Duration = Duration::from_secs(15);
@@ -134,10 +154,14 @@ fn activity(s: &Snapshot) -> Json {
             parts.push(format!("est. ${cost:.2}"));
         }
     }
-    let mut out = json!({
-        "details": details,
-        "assets": { "large_image": LARGE_IMAGE, "large_text": "Zeren" },
-    });
+    let mut assets = json!({ "large_image": LARGE_IMAGE, "large_text": "Zeren" });
+    if let (Some(agent), true) = (&s.agent, s.show.agent) {
+        if let Some(icon) = agent_icon(agent) {
+            assets["small_image"] = json!(icon);
+            assets["small_text"] = json!(clip(agent));
+        }
+    }
+    let mut out = json!({ "details": details, "assets": assets });
     if !parts.is_empty() {
         let scope = if s.total { "Total" } else { "Session" };
         out["state"] = json!(format!("{scope}: {}", parts.join(" · ")));
@@ -393,6 +417,23 @@ mod tests {
         let mut s = all();
         s.show.agent = false;
         assert!(!activity(&s).to_string().contains("Claude"));
+    }
+
+    #[test]
+    fn the_agent_in_use_gets_its_small_icon_only_when_shown() {
+        let names = ["Claude Code", "Codex", "ChatGPT", "Antigravity", "Muse Spark", "Cursor", "OpenCode"];
+        let keys: Vec<_> = names.iter().map(|n| agent_icon(n).unwrap()).collect();
+        assert_eq!(keys, ["claude", "openai", "openai", "antigravity", "muse", "cursor", "opencode"]);
+        assert!(agent_icon("Some New Agent").is_none());
+        let mut s = all();
+        s.agent = Some("Claude Code".into());
+        assert_eq!(activity(&s)["assets"]["small_image"], "claude");
+        assert_eq!(activity(&s)["assets"]["small_text"], "Claude Code");
+        s.show.agent = false;
+        assert!(activity(&s)["assets"].get("small_image").is_none());
+        s.show.agent = true;
+        s.agent = Some("Some New Agent".into());
+        assert!(activity(&s)["assets"].get("small_image").is_none());
     }
 
     #[test]
