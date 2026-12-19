@@ -1528,7 +1528,7 @@ M.Sidebar = ui.component(function(props: Props): Node
 		user_open = M.account.user_open,
 		on_settings = M.account.on_settings,
 		settings_open = M.account.settings_open,
-		foot_left = { Dictation.Mic(nil, { id = "sidebar-microphone", tone = "quiet", w = 30, h = 30, rounded = "$radius.lg", shrink = 0, glyph = 16 }) },
+		foot_left = { Dictation.Mic(nil, { id = "sidebar-microphone", tone = "ghost", w = 30, h = 30, rounded = "$radius.lg", shrink = 0, glyph = 16 }) },
 		foot_right = ui.show(updates.shown, ds.IconButton {
 			id = "sidebar-update",
 			label = ui.t("shell.updates.footer"),
