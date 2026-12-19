@@ -147,10 +147,12 @@ ui.command {
 	id = command.id, title = keys.title(command), menu = command.menu, key = keys.key(command.id),
 	run = function() start(keys.combo(command.id)) end,
 }
-local function Mic(target: string): Node
+local function Mic(target: string?, look: any?): Node
 	local released = -1000
+	local l = look or {}
 	return Button {
-		id = "dictation-microphone", label = ui.t("chat.dictation.hold"), tone = "ghost", shape = "pill", size = "sm", icon = true,
+		id = l.id or "dictation-microphone", label = ui.t("chat.dictation.hold"), tone = l.tone or "ghost", shape = if l.tone then nil else "pill", size = "sm", icon = true,
+		w = l.w, h = l.h, rounded = l.rounded, shrink = l.shrink,
 		on_press = function() start(nil, target) end,
 		on_release = function() released = ui.now(); finish() end,
 		on_key = function(e)
@@ -166,9 +168,11 @@ local function Mic(target: string): Node
 			if ui.now() - released < 100 then return end
 			if M.active:peek() then op("stop") else start(nil, target) end
 		end,
-		Icon { name = "microphone", size = 18 },
+		Icon { name = "microphone", size = l.glyph or 18 },
 	}
 end
+-- The same microphone elsewhere (the sidebar's foot): it dictates into the composer last in use.
+M.Mic = Mic
 
 function M.bind(value: any, key: () -> string, blocked: () -> boolean, id: string): any
 	local own: any = {

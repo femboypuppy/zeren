@@ -107,6 +107,8 @@ export type Props = {
 	user_open: (() -> boolean)?,
 	on_settings: (() -> ())?,
 	settings_open: (() -> boolean)?,
+	foot_left: { Node }?,
+	foot_right: Node?,
 	offset: State<number>?,
 	folded: State<{ [string]: boolean }>?,
 	expanded: State<{ [string]: boolean }>?,
@@ -3929,25 +3931,39 @@ fn layer(input:LayerInput)->vec4<f32> {
 				end)
 			end
 			local on_settings = props.on_settings
-			foot = ui.row {
-				gap = "$zeren.list.gap",
-				items = "center",
-				if props.user_hidden then ui.div { grow = 1 } else you,
-				ToggleButton {
-					on = on,
-					label = locale.s("ds.sidebar.settings"),
-					icon = "settings",
-					tone = "quiet",
-					w = SLOT,
-					h = SLOT,
-					rounded = "$radius.lg",
-					shrink = 0,
-					opacity = shown_wide,
-					on_change = function()
-						on_settings()
-					end,
-				},
+			local gear = ToggleButton {
+				on = on,
+				label = locale.s("ds.sidebar.settings"),
+				icon = "settings",
+				tone = "quiet",
+				w = SLOT,
+				h = SLOT,
+				rounded = "$radius.lg",
+				shrink = 0,
+				opacity = shown_wide,
+				on_change = function()
+					on_settings()
+				end,
 			}
+			if props.user_hidden then
+				-- No account row: the tools sit together at the left, what needs attention (an update) at the right.
+				local row_nodes: { any } = { gap = "$zeren.list.gap", items = "center", gear }
+				for _, tool in props.foot_left or {} do
+					table.insert(row_nodes, ui.div { shrink = 0, opacity = shown_wide, tool })
+				end
+				table.insert(row_nodes, ui.div { grow = 1 })
+				if props.foot_right then
+					table.insert(row_nodes, ui.div { shrink = 0, opacity = shown_wide, props.foot_right })
+				end
+				foot = ui.row(row_nodes)
+			else
+				foot = ui.row {
+					gap = "$zeren.list.gap",
+					items = "center",
+					you,
+					gear,
+				}
+			end
 		else
 			foot = you
 		end

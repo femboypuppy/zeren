@@ -810,8 +810,19 @@ local function tile(at: number): Node
 	})
 end
 
+-- Another button (the sidebar's foot) asks for the panel to open.
+M.open_request = ui.state("shell_updates_open_request", false)
+
 M.Button = ui.component(function(): Node
 	local open = ui.use_state(false)
+	ui.effect(function()
+		if M.open_request:get() then
+			M.open_request:set(false)
+			if shown() then
+				open:set(true)
+			end
+		end
+	end)
 	local reviewing = ui.use_state(false)
 	local hovered = ui.use_state(false)
 	ui.effect(function()

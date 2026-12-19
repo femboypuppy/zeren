@@ -3052,7 +3052,8 @@
       "add_cloud_project": "添加项目"
     },
     "updates": {
-      "available": "有可用更新",
+      "available": "有可用更新",
+      "footer": "有可用更新",
       "button": "{n, plural, other {# 个更新}}",
       "check_again": "再次检查",
       "copied": "已复制。请在 {device} 上运行",

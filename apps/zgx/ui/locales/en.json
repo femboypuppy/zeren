@@ -3052,7 +3052,8 @@
       "add_cloud_project": "Add project"
     },
     "updates": {
-      "available": "Update available",
+      "available": "Update available",
+      "footer": "Updates available",
       "button": "{n, plural, one {# update} other {# updates}}",
       "check_again": "Check again",
       "copied": "Copied. Run it on {device}",
