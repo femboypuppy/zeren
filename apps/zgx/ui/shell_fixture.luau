@@ -108,6 +108,7 @@ stub_actions.apply_scheme = function() end
 stub_actions["voice.start"] = function() end
 stub_actions["voice.stop"] = function() end
 stub_actions["voice.mute"] = function() end
+stub_actions["voice.dismiss"] = function() end
 for _, scheme in { "light", "dark" } do
 	ui.command {
 		id = `fixture.{scheme}`,

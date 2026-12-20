@@ -18,6 +18,7 @@ local keys = require("@app/screens/shell/keys")
 local host = require("@app/screens/settings/host")
 local appearance = require("@app/screens/shell/appearance")
 local motion = require("@ds/motion")
+local Voice = require("@app/screens/shell/voice_call")
 
 local TITLE_H = 38
 
@@ -550,6 +551,7 @@ return function(): Node
 			}),
 		},
 		ds.toast.Host {},
+		Voice.Layer(),
 		MenuAt.Host {},
 		boundary.screen(boundary.named("shell.boundary.screen.update_watch"), "@app/screens/engine/update", function(update): Node
 			return update.Watch()

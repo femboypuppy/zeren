@@ -231,12 +231,15 @@ async fn run(call: Rc<Call>, rpc: Rpc, run: u64) -> Result<(), String> {
     let prepared = rpc
         .call_with_timeout("PrepareVoiceV2", call.envelope(prepare), Duration::from_secs(65))
         .await?;
-    *call.lease.borrow_mut() = Some(prepared["lease"].clone());
+    let lease = prepared["lease"].clone();
+    if call.run.get() != run {
+        // Hung up while the engine was still setting the call up: it was never ours to keep, so end it there.
+        let _ = rpc.call_with_timeout("StopVoiceV2", call.envelope(lease), Duration::from_secs(8)).await;
+        return Ok(());
+    }
+    *call.lease.borrow_mut() = Some(lease);
     if let Some(generation) = prepared["lease"]["voice"]["generation"].as_u64() {
         call.generation.set(generation);
-    }
-    if call.run.get() != run {
-        return Ok(());
     }
 
     let heard = Rc::downgrade(&call);
@@ -343,6 +346,13 @@ impl Call {
         });
     }
 
+    /// Clears a call that ended with a reason (the panel's way of saying it was seen).
+    fn dismiss(&self) {
+        if self.view.borrow().phase == "idle" {
+            self.set(|v| *v = View::idle());
+        }
+    }
+
     fn mute(self: &Rc<Self>, on: bool) {
         self.set(|v| v.muted = on);
         if self.view.borrow().phase != "live" {
@@ -375,6 +385,8 @@ pub fn install(host: &ScriptHost) {
     host.action("voice.start", move |_| c.start());
     let c = call.clone();
     host.action("voice.stop", move |_| c.stop());
+    let c = call.clone();
+    host.action("voice.dismiss", move |_| c.dismiss());
     let c = call;
     host.action("voice.mute", move |args| c.mute(matches!(args.field("on"), Some(Value::Bool(true)))));
 }

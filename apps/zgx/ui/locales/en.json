@@ -3058,6 +3058,8 @@
       "end": "End call",
       "mute": "Mute",
       "unmute": "Unmute",
+      "minimize": "Bring the call down",
+      "expand": "Open the call",
       "hint": "Ask about your chats, tell an agent what to do, or look something up.",
       "state": {
         "connecting": "Connecting…",
