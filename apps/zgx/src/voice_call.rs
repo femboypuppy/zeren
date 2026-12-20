@@ -7,7 +7,7 @@
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use serde_json::{Value as Json, json};
@@ -15,6 +15,7 @@ use zeren_proto::voice::{
     VoiceEvent, VoicePhase, VoiceRole, VoiceWork,
     remote::{AttemptKey, LOCAL_OFFER},
 };
+use zeren_orb::{OrbAnimator, OrbSize, OrbState, engine::Frame};
 use zgx_script::{ScriptHost, Value};
 
 use crate::engine::{
@@ -138,7 +139,74 @@ fn reason_code(reason: Option<zeren_proto::voice::VoiceRejection>) -> Option<&'s
     reason.map(|r| reason_of(&format!("{r:?}")))
 }
 
+/// The orb the phone apps draw (the same crate), stepped here and drawn by the panel.
+struct Orb {
+    animator: OrbAnimator,
+    frame: Frame,
+}
+
+impl Orb {
+    fn new() -> Self {
+        Self {
+            animator: OrbAnimator::new(OrbState::Breathing, OrbSize::Hero).with_transition(Duration::from_millis(300)),
+            frame: Frame::new(),
+        }
+    }
+
+    /// The next frame as numbers: lines are x1 y1 x2 y2 width shade alpha, dots are x y radius shade alpha.
+    fn step(&mut self, view: &View, levels: (f32, f32), animating: bool) -> Json {
+        let want = orb_state(view);
+        if self.animator.state() != want {
+            self.animator.set_state(want, &self.frame);
+        }
+        let (mic, speaker) = if view.phase == "live" && !view.muted { levels } else { (0.0, 0.0) };
+        let now = Instant::now();
+        self.animator.set_audio_levels(mic, speaker, now);
+        self.animator.tick(now, animating, false);
+        self.animator.draw(&mut self.frame);
+        let r_min = self.animator.r_min();
+        let round = |v: f32| (f64::from(v) * 100.0).round() / 100.0;
+        let lines: Vec<f64> = self
+            .frame
+            .lines
+            .iter()
+            .filter(|l| l.a >= 0.02)
+            .flat_map(|l| [l.x1, l.y1, l.x2, l.y2, l.w, l.white, l.a])
+            .map(round)
+            .collect();
+        let dots: Vec<f64> = self
+            .frame
+            .dots
+            .iter()
+            .filter(|d| d.a >= 0.02)
+            .flat_map(|d| [d.x, d.y, d.r.max(r_min), d.white, d.a])
+            .map(round)
+            .collect();
+        json!({ "size": self.animator.pixels(), "lines": lines, "dots": dots })
+    }
+}
+
+fn orb_state(view: &View) -> OrbState {
+    if view.phase == "starting" {
+        OrbState::Connecting
+    } else if view.phase != "live" || view.muted {
+        OrbState::Breathing
+    } else if view.playing {
+        OrbState::Composing
+    } else if view.work == "working" {
+        OrbState::Working
+    } else if view.work == "waiting" {
+        OrbState::Solving
+    } else {
+        OrbState::Listening
+    }
+}
+
 struct Call {
+    orb: RefCell<Orb>,
+    orb_shared: zgx_script::Shared,
+    audio: Cell<(f32, f32)>,
+    animating: Cell<bool>,
     view: RefCell<View>,
     shared: zgx_script::Shared,
     levels: zgx_script::Shared,
@@ -159,6 +227,26 @@ impl Call {
         if self.shared.signal().with_untracked(Value::clone) != now {
             self.shared.set(now);
         }
+    }
+
+    /// Steps the orb at about 30 frames a second while a call is up, then leaves it still.
+    fn animate(self: &Rc<Self>) {
+        if self.animating.replace(true) {
+            return;
+        }
+        let me = self.clone();
+        engine::get().spawn(async move {
+            loop {
+                let on = me.view.borrow().phase != "idle";
+                let frame = me.orb.borrow_mut().step(&me.view.borrow(), me.audio.get(), on);
+                me.orb_shared.set(json_value(&frame));
+                if !on {
+                    break;
+                }
+                zgx::timer::sleep(Duration::from_millis(33)).await;
+            }
+            me.animating.set(false);
+        });
     }
 
     fn set(&self, change: impl FnOnce(&mut View)) {
@@ -197,7 +285,9 @@ impl Call {
         let current = self.generation.get();
         match &event {
             VoiceEvent::Levels { generation, microphone, speaker } if current == 0 || *generation == current => {
-                self.levels.set(json_value(&json!({ "mic": level(*microphone), "speaker": level(*speaker) })));
+                let (mic, speaker) = (level(*microphone), level(*speaker));
+                self.audio.set((mic as f32, speaker as f32));
+                self.levels.set(json_value(&json!({ "mic": mic, "speaker": speaker })));
                 return;
             }
             VoiceEvent::Closed { reason, .. } => {
@@ -302,7 +392,9 @@ impl Call {
         self.generation.set(0);
         *self.closed.borrow_mut() = None;
         self.levels.set(json_value(&json!({ "mic": 0.0, "speaker": 0.0 })));
+        self.audio.set((0.0, 0.0));
         self.publish();
+        self.animate();
         let me = self.clone();
         engine::get().spawn(async move {
             let Some(rpc) = engine::get().connection(Duration::from_secs(10)).await else {
@@ -322,7 +414,11 @@ impl Call {
         let lease = self.lease.borrow_mut().take();
         self.watch.borrow_mut().take();
         self.run.set(run_id + 1);
+        if let Err(message) = &result {
+            eprintln!("zeren-zgx: voice: the call ended: {message}");
+        }
         let error = result.err().map(|message| reason_of(&message));
+        self.audio.set((0.0, 0.0));
         self.set(|v| {
             *v = View { error, ..View::idle() };
         });
@@ -369,6 +465,10 @@ impl Call {
 
 pub fn install(host: &ScriptHost) {
     let call = Rc::new(Call {
+        orb: RefCell::new(Orb::new()),
+        orb_shared: host.shared("voice_call_orb", json_value(&json!({ "size": 0, "lines": [], "dots": [] }))),
+        audio: Cell::new((0.0, 0.0)),
+        animating: Cell::new(false),
         view: RefCell::new(View::idle()),
         shared: host.shared("voice_call", json_value(&View::idle().json())),
         levels: host.shared("voice_call_levels", json_value(&json!({ "mic": 0.0, "speaker": 0.0 }))),
@@ -457,5 +557,23 @@ mod tests {
         assert_eq!(reason_of("voice unavailable: ChatgptRequired"), "chatgptRequired");
         assert_eq!(reason_of("timed out"), "failed");
         assert_eq!(reason_of("offline"), "offline");
+    }
+
+    #[test]
+    fn the_orb_draws_something_for_every_state_the_call_can_be_in() {
+        let mut orb = Orb::new();
+        for (phase, muted, playing, work) in [
+            ("starting", false, false, "idle"),
+            ("live", false, false, "idle"),
+            ("live", true, false, "idle"),
+            ("live", false, true, "idle"),
+            ("live", false, false, "working"),
+            ("live", false, false, "waiting"),
+        ] {
+            let view = View { phase, muted, playing, work, ..View::idle() };
+            let frame = orb.step(&view, (0.5, 0.8), true);
+            assert_eq!(frame["size"].as_f64(), Some(128.0));
+            assert!(!frame["dots"].as_array().unwrap().is_empty(), "{phase} {muted} {playing} {work}");
+        }
     }
 }

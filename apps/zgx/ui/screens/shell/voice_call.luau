@@ -6,34 +6,26 @@ local locale = require("@ds/locale")
 local M = {}
 
 local call = ui.shared("voice_call", { phase = "idle", muted = false, caption = "", role = "", work = "idle", playing = false } :: any)
-local levels = ui.shared("voice_call_levels", { mic = 0, speaker = 0 } :: any)
 -- The big view is up (true) or brought down to the dot (false).
 local expanded = ui.state("voice_call_expanded", false)
 
-local ORB = 160
+local ORB = 200
 
--- A soft orb that breathes, swells with your voice or the reply, and turns faster while the agents work.
-local ORB_SHADER = ui.shader([[
-fn fill(input: FillInput) -> vec4<f32> {
- let q = input.params[1];
- let p = (input.p - input.size * 0.5) / (input.size.x * 0.5);
- let r = length(p);
- let a = atan2(p.y, p.x);
- let t = input.time;
- let loud = max(q.x, q.y);
- let spin = 1.0 + 2.5 * step(0.5, q.z) * (1.0 - step(1.5, q.z));
- let radius = 0.5 + 0.03 * sin(t * 1.3) + 0.2 * loud;
- let ripple = (0.02 + 0.05 * loud) * sin(a * 3.0 + t * 1.7 * spin) + (0.015 + 0.03 * loud) * sin(a * 5.0 - t * 2.3 * spin);
- let d = r - (radius + ripple);
- let edge = clamp(0.5 - d * input.size.x * 0.5 * input.scale, 0.0, 1.0);
- let glow = exp(-max(d, 0.0) * 5.0) * (0.35 + 0.5 * loud);
- let hue = 0.5 + 0.5 * sin(a + t * 0.8 * spin);
- let warm = mix(input.params[0].rgb, input.params[2].rgb, hue);
- let light = clamp(1.0 - length(p - vec2(-0.25, -0.3)) * 1.3, 0.0, 1.0);
- let body = warm * (0.7 + 0.45 * light);
- return vec4(body, clamp(edge + glow * (1.0 - edge), 0.0, 1.0));
-}
-]], { fps = 60 })
+-- The orb the phone apps draw: lines and dots stepped by src/voice_call.rs and painted here.
+local orb = ui.shared("voice_call_orb", { size = 0, lines = {}, dots = {} } :: any)
+
+-- Shade 0..1 is how far the mark is from the text colour; on a dark window the text is light, so it flips.
+local function ink(shade: number, alpha: number, dark: boolean): string
+	local g = math.clamp(if dark then 1 - shade else shade, 0, 1)
+	local byte = math.floor(g * 255 + 0.5)
+	return string.format("#%02x%02x%02x%02x", byte, byte, byte, math.floor(math.clamp(alpha, 0, 1) * 255 + 0.5))
+end
+
+local function dark_window(): boolean
+	local text = ui.theme.get("text.primary")
+	local red = if type(text) == "string" then tonumber(string.sub(text, 2, 3), 16) else nil
+	return (red or 255) > 127
+end
 
 local function state_of(c: any): string
 	if c.phase == "starting" then
@@ -51,18 +43,7 @@ local function state_of(c: any): string
 end
 
 local function Orb(size: number, id: string): Node
-	local el = ui.ref()
-	ui.effect(function()
-		local l: any, c: any = levels:get(), call:get()
-		local node = el:get()
-		if not node then
-			return
-		end
-		local mode = if c.playing then 2 elseif c.work == "working" then 1 else 0
-		local mic = if c.muted then 0 else l.mic
-		anime.animate(node, { shaderParam4 = mic, shaderParam5 = l.speaker, shaderParam6 = mode, duration = 90, ease = "linear" })
-	end)
-	return ui.div {
+	return ui.canvas {
 		id = id,
 		role = "img",
 		label = function(): string
@@ -71,10 +52,23 @@ local function Orb(size: number, id: string): Node
 		w = size,
 		h = size,
 		shrink = 0,
-		ref = el,
-		bg_shader = ORB_SHADER,
-		shader_clock = true,
-		shader_params = { "$accent", { 0, 0, 0, 0 }, { 0.62, 0.45, 1, 1 }, { 0, 0, 0, 0 } },
+		draw = function(c: any, w: number, h: number)
+			local f: any = orb:get()
+			if f.size <= 0 then
+				return
+			end
+			local k = math.min(w, h) / f.size
+			local ox, oy = (w - f.size * k) / 2, (h - f.size * k) / 2
+			local dark = dark_window()
+			local lines: { number } = f.lines
+			for i = 1, #lines - 6, 7 do
+				c:line(ox + lines[i] * k, oy + lines[i + 1] * k, ox + lines[i + 2] * k, oy + lines[i + 3] * k, ink(lines[i + 5], lines[i + 6], dark), lines[i + 4] * k)
+			end
+			local dots: { number } = f.dots
+			for i = 1, #dots - 4, 5 do
+				c:circle(ox + dots[i] * k, oy + dots[i + 1] * k, dots[i + 2] * k, ink(dots[i + 3], dots[i + 4], dark))
+			end
+		end,
 	}
 end
 
@@ -189,7 +183,9 @@ local function card(): Node
 		},
 		ui.row {
 			gap = "$space.2",
-			mute_button(),
+			ui.show(function(): boolean
+				return call:get().phase ~= "idle"
+			end, mute_button()),
 			ds.Button {
 				id = "voice-end",
 				tone = "danger",

@@ -6614,6 +6614,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "zeren-orb"
+version = "0.3.39"
+
+[[package]]
 name = "zeren-plugin-guard"
 version = "0.3.39"
 dependencies = [
@@ -6748,6 +6752,7 @@ dependencies = [
  "zeren-cli",
  "zeren-launch",
  "zeren-notify",
+ "zeren-orb",
  "zeren-plugin-guard",
  "zeren-preview-label",
  "zeren-proto",
