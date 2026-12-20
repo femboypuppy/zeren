@@ -57,6 +57,7 @@ pub struct Engine {
     scope: RefCell<Option<String>>,
     signed_in: Cell<bool>,
     restarting: Cell<bool>,
+    replaced: Cell<bool>,
     listeners: RefCell<Vec<Listener>>,
     answered: Cell<bool>,
     down_since: Cell<Instant>,
@@ -120,6 +121,7 @@ impl Engine {
             scope: RefCell::default(),
             signed_in: Cell::new(false),
             restarting: Cell::new(false),
+            replaced: Cell::new(false),
             listeners: RefCell::default(),
             answered: Cell::new(false),
             down_since: Cell::new(Instant::now()),
@@ -245,6 +247,32 @@ impl Engine {
         Ok(())
     }
 
+    /// An update installed while the old engine kept running (quit, install, reopen)
+    /// leaves the new app talking to old code. Stop it once; the supervisor starts
+    /// the packaged one. The engine's build id ends in its executable's mtime.
+    /// shortcut: restarts even if agents are mid-turn, once per launch.
+    fn replace_stale(&self, running: Option<&str>) -> bool {
+        let Ok(config) = &self.config else { return false };
+        let (Some(running), Some(bin), Some(rpc)) = (running, config.startable(), self.rpc.borrow().clone()) else {
+            return false;
+        };
+        if !config.follows_bundle() || self.replaced.replace(true) {
+            return false;
+        }
+        let packaged = std::fs::metadata(bin).and_then(|m| m.modified()).ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .map(|d| d.as_secs().to_string());
+        if packaged.is_none() || packaged.as_deref() == running.rsplit_once('.').map(|(_, mtime)| mtime) {
+            return false;
+        }
+        eprintln!("zeren-zgx: engine: {running} isn't the engine this app ships; starting it again");
+        self.restarting.set(true);
+        self.spawn(async move {
+            let _ = rpc.call("StopEngine", json!({})).await;
+        });
+        true
+    }
+
     fn follow_session(&self) {
         let scope = self.scope.borrow().clone();
         let keep_local = self.keeps_chats_local();
@@ -300,6 +328,9 @@ impl Engine {
                     self.spawn(async move {
                         if let Ok(answer) = info.call("EngineInfo", json!({})).await {
                             *me.scope.borrow_mut() = answer["workspaceScope"].as_str().map(Into::into);
+                            if me.replace_stale(answer["build"].as_str()) {
+                                return;
+                            }
                             me.follow_session();
                         }
                     });
