@@ -281,10 +281,16 @@ pub fn installed_helper(codex_executable: &Path) -> Result<PathBuf, VoiceRejecti
     let binary = codex_executable
         .canonicalize()
         .map_err(|_| VoiceRejection::NativeRuntimeUnavailable)?;
-    let root = binary
+    let beside = binary
         .parent()
         .and_then(Path::parent)
         .ok_or(VoiceRejection::NativeRuntimeUnavailable)?;
+    let shimmed = if beside.join("codex-package.json").is_file() {
+        None
+    } else {
+        npm_shim_package(binary.parent().unwrap_or(beside))
+    };
+    let root = shimmed.as_deref().unwrap_or(beside);
     let manifest: Value = std::fs::read(root.join("codex-package.json"))
         .ok()
         .and_then(|b| serde_json::from_slice(&b).ok())
@@ -301,6 +307,30 @@ pub fn installed_helper(codex_executable: &Path) -> Result<PathBuf, VoiceRejecti
         return Err(VoiceRejection::NativeRuntimeUnavailable);
     }
     Ok(path)
+}
+
+fn npm_platform() -> Option<&'static str> {
+    match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("windows", "x86_64") => Some("codex-win32-x64"),
+        ("windows", "aarch64") => Some("codex-win32-arm64"),
+        ("macos", "aarch64") => Some("codex-darwin-arm64"),
+        ("macos", "x86_64") => Some("codex-darwin-x64"),
+        ("linux", "x86_64") => Some("codex-linux-x64"),
+        ("linux", "aarch64") => Some("codex-linux-arm64"),
+        _ => None,
+    }
+}
+
+/// npm's Windows launcher (`codex.cmd`) sits beside `node_modules` and doesn't resolve to the package the way a
+/// symlink does, so the package is found under it instead.
+fn npm_shim_package(dir: &Path) -> Option<PathBuf> {
+    dir.join("node_modules/@openai/codex/node_modules/@openai")
+        .join(npm_platform()?)
+        .join("vendor")
+        .join(runtime_target().ok()?)
+        .canonicalize()
+        .ok()
+        .filter(|root| root.join("codex-package.json").is_file())
 }
 
 pub fn media_helper(codex_executable: Option<&Path>) -> Result<PathBuf, VoiceRejection> {
@@ -403,6 +433,24 @@ mod tests {
         assert_eq!(
             installed_helper(&codex).unwrap_err(),
             VoiceRejection::NativeRuntimeUnavailable
+        );
+    }
+
+    #[test]
+    fn helper_is_found_behind_npms_launcher_shim() {
+        let temp = tempfile::tempdir().unwrap();
+        let npm = temp.path().canonicalize().unwrap().join("npm");
+        let package = npm
+            .join("node_modules/@openai/codex/node_modules/@openai")
+            .join(npm_platform().unwrap())
+            .join("vendor")
+            .join(runtime_target().unwrap());
+        codex_package(&package, "0.179.0", true);
+        let shim = npm.join("codex.cmd");
+        std::fs::write(&shim, "").unwrap();
+        assert_eq!(
+            installed_helper(&shim).unwrap(),
+            package.canonicalize().unwrap().join("codex-resources/voice").join(HELPER)
         );
     }
 

@@ -345,10 +345,33 @@ async fn run(call: Rc<Call>, rpc: Rpc, run: u64) -> Result<(), String> {
         waited += 1;
     }
 
+    // The engine drops a call whose owner goes 15s without a report, and setting up the audio can take longer than
+    // that, so the heartbeat runs from the first event on, as the phones' does.
+    let (beat, beat_rpc) = (call.clone(), rpc.clone());
+    engine::get().spawn(async move {
+        loop {
+            zgx::timer::sleep(HEARTBEAT).await;
+            if beat.run.get() != run || beat.report(&beat_rpc).await.is_err() {
+                break;
+            }
+        }
+    });
+
     let negotiation = AttemptKey::new();
     let negotiate = json!({ "lease": call.lease(), "negotiationId": negotiation.clone(), "offer": LOCAL_OFFER });
-    rpc.call_with_timeout("NegotiateVoiceV2", call.envelope(negotiate), Duration::from_secs(95))
-        .await?;
+    if let Err(message) = rpc
+        .call_with_timeout("NegotiateVoiceV2", call.envelope(negotiate), Duration::from_secs(95))
+        .await
+    {
+        // The engine says why it closed the call (no voice runtime, say) in an event just after refusing.
+        for _ in 0..10 {
+            if let Some(Some(code)) = call.closed.borrow_mut().take() {
+                return Err(code.to_owned());
+            }
+            zgx::timer::sleep(Duration::from_millis(50)).await;
+        }
+        return Err(message);
+    }
     let confirm = json!({ "lease": call.lease(), "negotiationId": negotiation, "muted": call.view.borrow().muted });
     rpc.call_with_timeout("ConfirmVoiceMediaV2", call.envelope(confirm), Duration::from_secs(8))
         .await?;
@@ -357,7 +380,6 @@ async fn run(call: Rc<Call>, rpc: Rpc, run: u64) -> Result<(), String> {
     }
     call.set(|v| v.phase = "live");
 
-    let mut since_report = Duration::ZERO;
     let tick = Duration::from_millis(200);
     while call.run.get() == run {
         if let Some(reason) = call.closed.borrow_mut().take() {
@@ -368,11 +390,6 @@ async fn run(call: Rc<Call>, rpc: Rpc, run: u64) -> Result<(), String> {
         }
         if rpc.is_closed() {
             return Err("offline".into());
-        }
-        since_report += tick;
-        if since_report >= HEARTBEAT {
-            since_report = Duration::ZERO;
-            call.report(&rpc).await?;
         }
         zgx::timer::sleep(tick).await;
     }
