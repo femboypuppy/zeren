@@ -13,6 +13,7 @@ on:
       - 'crates/mobile/**'
       - 'crates/rpc/**'
       - 'crates/doc/**'
+      - 'crates/voice-media/**'
       - 'Cargo.lock'
       - '.github/workflows/phone-link-tests.yml'
 
@@ -41,5 +42,7 @@ jobs:
         run: cargo check --locked -p zeren-engine -p zeren-client -p zeren-mobile --tests
       - name: session titles (a big new prompt retitles a title the engine wrote)
         run: 'cargo test --locked -p zeren-engine --lib titles::'
+      - name: the voice helper is found (behind npm's Windows launcher too)
+        run: cargo test --locked -p zeren-voice-media --lib helper_
       - name: a phone pairs with an engine over iroh
         run: cargo test --locked -p zeren-engine --test phone_link -- --nocapture
