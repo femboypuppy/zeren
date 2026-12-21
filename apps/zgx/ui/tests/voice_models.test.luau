@@ -77,3 +77,12 @@ test("a second model downloads on its own row, the switch left as it is", functi
 	expect(app:state("settings_voice_on")).to_be(true)
 	expect(app:error()).to_be(nil)
 end)
+
+test("a call's microphone and speaker are picked from this computer's devices", function()
+	local app = voice()
+	expect(shows(app, "Call microphone")).to_be(true)
+	expect(shows(app, "Call speaker")).to_be(true)
+	expect(app:state("settings_voice_call_inputs")[1]).to_be("Headset Microphone")
+	expect(app:state("settings_voice_call_speaker")).to_be("system")
+	expect(app:error()).to_be(nil)
+end)

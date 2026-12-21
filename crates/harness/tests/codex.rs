@@ -2376,6 +2376,7 @@ async fn idle_voice_runtime_has_no_initial_turn_and_preserves_mcp() {
             voice: None,
             session_id: "fixture-voice".into(),
             generation: 1,
+            devices: Default::default(),
             reply,
         })
         .await

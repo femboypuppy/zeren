@@ -480,6 +480,15 @@ impl Call {
     }
 }
 
+/// The panel says "system" for the default; the engine takes its absence. No names at all only asks.
+fn devices_params(microphone: Option<String>, speaker: Option<String>) -> Json {
+    if microphone.is_none() && speaker.is_none() {
+        return json!({});
+    }
+    let named = |name: Option<String>| name.filter(|n| n != "system");
+    json!({ "select": { "microphone": named(microphone), "speaker": named(speaker) } })
+}
+
 pub fn install(host: &ScriptHost) {
     let call = Rc::new(Call {
         orb: RefCell::new(Orb::new()),
@@ -504,6 +513,17 @@ pub fn install(host: &ScriptHost) {
     host.action("voice.stop", move |_| c.stop());
     let c = call.clone();
     host.action("voice.dismiss", move |_| c.dismiss());
+    host.async_action("voice.devices", |args| {
+        let pick = |key| match args.field(key) {
+            Some(Value::String(name)) => Some(name.to_string()),
+            _ => None,
+        };
+        let params = devices_params(pick("microphone"), pick("speaker"));
+        async move {
+            let found = engine::get().call("VoiceDevices", params).await?;
+            Ok::<_, String>(json_value(&found))
+        }
+    });
     let c = call;
     host.action("voice.mute", move |args| c.mute(matches!(args.field("on"), Some(Value::Bool(true)))));
 }
@@ -592,5 +612,14 @@ mod tests {
             assert_eq!(frame["size"].as_f64(), Some(128.0));
             assert!(!frame["dots"].as_array().unwrap().is_empty(), "{phase} {muted} {playing} {work}");
         }
+    }
+
+    #[test]
+    fn the_default_device_is_sent_as_none() {
+        assert_eq!(devices_params(None, None), json!({}));
+        assert_eq!(
+            devices_params(Some("system".into()), Some("Headset".into())),
+            json!({ "select": { "microphone": null, "speaker": "Headset" } })
+        );
     }
 }

@@ -1,4 +1,5 @@
 use super::*;
+use zeren_harness::codex::realtime::{DeviceSelection, list_devices};
 use zeren_proto::voice::{VoiceRejection, remote as wire};
 
 pub(super) fn handles(method: &str) -> bool {
@@ -19,6 +20,28 @@ fn failure(reason: VoiceRejection) -> RpcError {
 }
 
 impl EngineRpc {
+    /// This computer's microphones and speakers, and which of them calls use. `select` saves a new choice first.
+    pub(super) async fn voice_devices(
+        &self,
+        params: serde_json::Value,
+    ) -> Result<RpcReply, RpcError> {
+        let data_dir = self.repos.data_dir();
+        if let Some(select) = params.get("select") {
+            let chosen: DeviceSelection = parse_params(select.clone())?;
+            chosen
+                .save(data_dir)
+                .map_err(|e| RpcError::Failed(format!("saving the voice devices: {e}")))?;
+        }
+        let (inputs, outputs) = list_devices().await.map_err(failure)?;
+        let chosen = DeviceSelection::load(data_dir);
+        RpcReply::value(&serde_json::json!({
+            "inputs": inputs,
+            "outputs": outputs,
+            "microphone": chosen.microphone,
+            "speaker": chosen.speaker,
+        }))
+    }
+
     pub(super) async fn voice_remote(
         &self,
         method: &str,
@@ -101,7 +124,10 @@ impl EngineRpc {
             methods::NEGOTIATE_VOICE_V2 => RpcReply::value(
                 &self
                     .voice
-                    .negotiate_remote(parse_params(p)?)
+                    .negotiate_remote(
+                        parse_params(p)?,
+                        DeviceSelection::load(self.repos.data_dir()),
+                    )
                     .await
                     .map_err(failure)?,
             ),

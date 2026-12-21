@@ -224,6 +224,7 @@ impl VoiceManager {
     pub(crate) async fn negotiate_remote(
         &self,
         p: wire::Negotiate,
+        devices: zeren_harness::codex::realtime::DeviceSelection,
     ) -> Result<wire::Negotiated, VoiceRejection> {
         let mut rx = {
             let mut state = self.inner.slot.lock().unwrap();
@@ -261,6 +262,7 @@ impl VoiceManager {
                                     voice,
                                     session_id: p.lease.voice.session_id.clone(),
                                     generation: p.lease.voice.generation,
+                                    devices,
                                     reply,
                                 })
                                 .await

@@ -30,6 +30,7 @@ pub mod methods {
     pub const REPORT_VOICE_MEDIA_V2: &str = "ReportVoiceMediaV2";
     pub const STOP_VOICE_V2: &str = "StopVoiceV2";
     pub const CANCEL_VOICE_ATTEMPT_V2: &str = "CancelVoiceAttemptV2";
+    pub const VOICE_DEVICES: &str = "VoiceDevices";
     pub const WATCH_PREVIEWS: &str = "WatchPreviews";
     pub const LIST_HARNESSES: &str = "ListHarnesses";
     pub const CANCEL_INSTALL: &str = "CancelInstall";
@@ -354,6 +355,8 @@ pub fn local_only(method: &str) -> bool {
             | methods::STEP_UP
             | methods::GET_BACKGROUND_SETTINGS
             | methods::SET_BACKGROUND_SETTINGS
+            // This computer's own microphones and speakers.
+            | methods::VOICE_DEVICES
             | methods::QUIT_CHECK
             | methods::APP_QUITTING
             | methods::DELETE_ACCOUNT

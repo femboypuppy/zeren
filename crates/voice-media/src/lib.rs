@@ -11,6 +11,41 @@ use tokio::{
 use zeren_proto::voice::VoiceRejection;
 const MAX_FRAME: usize = 128 * 1024;
 
+/// The microphone and speaker chosen for calls on this computer, by the names the helper lists them under.
+/// `None` is the system's default.
+#[derive(Clone, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct DeviceSelection {
+    pub microphone: Option<String>,
+    pub speaker: Option<String>,
+}
+
+const SELECTION_FILE: &str = "voice-devices.json";
+
+impl DeviceSelection {
+    pub fn load(data_dir: &Path) -> Self {
+        std::fs::read(data_dir.join(SELECTION_FILE))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self, data_dir: &Path) -> std::io::Result<()> {
+        std::fs::write(data_dir.join(SELECTION_FILE), serde_json::to_vec(self)?)
+    }
+}
+
+/// The microphones and speakers the helper can open, by name.
+pub async fn list_devices(helper: &Path) -> Result<(Vec<String>, Vec<String>), VoiceRejection> {
+    let mut host = NativeHost::open(helper, Default::default()).await?;
+    if !host.device_selection {
+        host.close();
+        return Err(VoiceRejection::Unsupported);
+    }
+    let found = async { Ok((host.devices("input").await?, host.devices("output").await?)) }.await;
+    host.close();
+    found
+}
+
 pub struct NativeHost {
     stop: tokio_util::sync::CancellationToken,
     input: ChildStdin,
@@ -213,10 +248,32 @@ impl NativeHost {
     pub async fn controls(&mut self, muted: bool) -> Result<(), VoiceRejection> {
         self.expect(json!({"type":"setAudioControls","controls":{"microphoneMuted":muted,"speakerSuppressed":false}}),"audioControlsApplied",5).await
     }
-    pub async fn open_devices(&mut self) -> Result<(), VoiceRejection> {
+    async fn devices(&mut self, kind: &str) -> Result<Vec<String>, VoiceRejection> {
+        let v = self
+            .exchange(json!({"type":"listDevices","kind":kind}), 10)
+            .await?;
+        let found = v["devices"].as_array().ok_or(VoiceRejection::Protocol)?;
+        Ok(found
+            .iter()
+            .filter_map(|d| d["name"].as_str().map(str::to_owned))
+            .collect())
+    }
+    pub async fn open_devices(&mut self, chosen: &DeviceSelection) -> Result<(), VoiceRejection> {
         let mut message = json!({"type":"openDevices"});
         if self.device_selection {
-            message["selection"] = json!({});
+            let mut selection = json!({});
+            for (key, kind, name) in [
+                ("microphone", "input", &chosen.microphone),
+                ("speaker", "output", &chosen.speaker),
+            ] {
+                // The helper dies on a name it can't find, so an unplugged device falls back to the default.
+                if let Some(name) = name
+                    && self.devices(kind).await?.contains(name)
+                {
+                    selection[key] = json!(name);
+                }
+            }
+            message["selection"] = selection;
         }
         self.expect(message, "devicesOpened", 5).await
     }
@@ -437,6 +494,18 @@ mod tests {
     }
 
     #[test]
+    fn helper_device_choice_survives_a_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        assert_eq!(DeviceSelection::load(dir.path()), DeviceSelection::default());
+        let chosen = DeviceSelection {
+            microphone: Some("Headset".into()),
+            speaker: None,
+        };
+        chosen.save(dir.path()).unwrap();
+        assert_eq!(DeviceSelection::load(dir.path()), chosen);
+    }
+
+    #[test]
     fn helper_is_found_behind_npms_launcher_shim() {
         let temp = tempfile::tempdir().unwrap();
         let npm = temp.path().canonicalize().unwrap().join("npm");
@@ -654,7 +723,7 @@ impl zeren_voice_session::VoiceMediaEndpoint for DesktopMedia {
             20,
         )
         .await?;
-        host.open_devices().await?;
+        host.open_devices(&DeviceSelection::default()).await?;
         host.expect(json!({"type":"setAudioControls","controls":{"microphoneMuted":true,"speakerSuppressed":true}}),"audioControlsApplied",5).await
     }
     async fn set_muted(&self, muted: bool) -> Result<(), VoiceRejection> {

@@ -3433,6 +3433,9 @@ impl RpcService for EngineRpc {
         if voice_remote::handles(method) {
             return self.voice_remote(method, params).await;
         }
+        if method == methods::VOICE_DEVICES {
+            return self.voice_devices(params).await;
+        }
         if method == methods::SIGN_OUT
             && self.auth().is_ok_and(|auth| !auth.is_runner())
             && let Some(plugins) = self.plugins.clone()

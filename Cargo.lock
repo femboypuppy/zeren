@@ -10321,6 +10321,7 @@ version = "0.3.41"
 dependencies = [
  "async-trait",
  "semver",
+ "serde",
  "serde_json",
  "sha2 0.10.9",
  "tempfile",

@@ -22,6 +22,8 @@ search.index(M.ID, ui.t("settings.voice.title"), ui.t("settings.voice.terms"), {
 	{ key = "microphone", title = ui.t("settings.voice.microphone") },
 	{ key = "shortcut", title = ui.t("settings.voice.shortcut.label") },
 	{ key = "model", title = ui.t("settings.voice.model.title") },
+	{ key = "call_microphone", title = ui.t("settings.voice.call.microphone") },
+	{ key = "call_speaker", title = ui.t("settings.voice.call.speaker") },
 })
 
 local models = ui.state("settings_voice_models", {} :: { any })
@@ -151,6 +153,53 @@ local function remove(id: string)
 end
 
 local function row(key: string, props: any): Node
+	return search.anchor(key, ds.Settings.Row(props))
+end
+local call_inputs = ui.state("settings_voice_call_inputs", {} :: { string })
+local call_outputs = ui.state("settings_voice_call_outputs", {} :: { string })
+local call_mic = ui.state("settings_voice_call_mic", "system")
+local call_speaker = ui.state("settings_voice_call_speaker", "system")
+
+-- With nothing it asks; with a choice it saves first. An engine that can't list devices leaves "System default".
+local function call_devices(choice: any?, failed: (any) -> ())
+	host.call("voice.devices", choice or {}):after(function(d: any)
+		ui.batch(function()
+			call_inputs:set(d.inputs or {})
+			call_outputs:set(d.outputs or {})
+			call_mic:set(d.microphone or "system")
+			call_speaker:set(d.speaker or "system")
+		end)
+	end, failed)
+end
+local function call_row(key: string, label: any, chosen: any, names: any): Node
+	return row(key, {
+		label = label,
+		control = ds.Select {
+			value = chosen,
+			name = label,
+			w = 280,
+			options = function(): { any }
+				local saved = chosen:get()
+				local options = { { value = "system", label = ui.t("settings.voice.system_default"):get() } }
+				local listed = saved == "system"
+				for _, name in names:get() do
+					table.insert(options, { value = name, label = name })
+					listed = listed or name == saved
+				end
+				if not listed then
+					table.insert(options, { value = saved, label = ui.t("settings.voice.disconnected"):get() })
+				end
+				return options
+			end,
+			on_change = function(value: any)
+				chosen:set(value)
+				call_devices({ microphone = call_mic:peek(), speaker = call_speaker:peek() }, refused)
+			end,
+		},
+	})
+end
+
+
 	return search.anchor(key, ds.Settings.Row(props))
 end
 local function microphones(): { any }
@@ -318,7 +367,10 @@ local function model_rows(): Node
 end
 
 function M.view(): Node
-	visits.once(M.ID, refresh)
+	visits.once(M.ID, function()
+		refresh()
+		call_devices(nil, function() end)
+	end)
 	return ds.Settings.Page {
 		title = ui.t("settings.voice.title"),
 		description = ui.t("settings.voice.description"),
@@ -374,6 +426,13 @@ function M.view(): Node
 			},
 		},
 		model_rows(),
+		ds.Settings.Section {
+			title = ui.t("settings.voice.call.title"),
+			ds.Settings.Group {
+				call_row("call_microphone", ui.t("settings.voice.call.microphone"), call_mic, call_inputs),
+				call_row("call_speaker", ui.t("settings.voice.call.speaker"), call_speaker, call_outputs),
+			},
+		},
 	}
 end
 

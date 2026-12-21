@@ -12,6 +12,14 @@ use zeren_proto::voice::*;
 
 pub const ORCHESTRATOR_INSTRUCTIONS: &str = "This is a Zeren voice session and you are the user's orchestrator. Use the Zeren MCP tools to do the work: list and read chats, create new chats with the right agent and project, send them messages, check on their progress, and report back. Delegate coding and file changes to those chats instead of doing them yourself in this session. Keep spoken replies short and conversational. When asked, you can also search the web and use the gh command line to look at GitHub.";
 
+pub use zeren_voice_media::DeviceSelection;
+
+/// The microphones and speakers a call on this computer can use.
+pub async fn list_devices() -> Result<(Vec<String>, Vec<String>), VoiceRejection> {
+    let codex = super::resolve_codex_executable().ok_or(VoiceRejection::NativeRuntimeUnavailable)?;
+    zeren_voice_media::list_devices(&host::helper_path(&codex)?).await
+}
+
 #[derive(Clone)]
 pub(super) struct ThreadContext {
     pub cwd: String,
@@ -27,6 +35,7 @@ pub enum VoiceCommand {
         voice: Option<String>,
         session_id: String,
         generation: u64,
+        devices: DeviceSelection,
         reply: oneshot::Sender<Result<(), VoiceRejection>>,
     },
     External {
@@ -205,7 +214,7 @@ pub(super) fn attach(
             tokio::select! { biased;
                 command=commands.recv()=>match command {
                     Some(VoiceCommand::Probe{external,reply})=>{let result=if invalidated.load(Ordering::Acquire){Err(VoiceRejection::InvalidLease)}else{probe_mode(&client,&executable,&context,external).await};let _=reply.send(if invalidated.load(Ordering::Acquire){Err(VoiceRejection::InvalidLease)}else{result});},
-                    Some(VoiceCommand::Start{voice,session_id,generation:next,reply})=>{
+                    Some(VoiceCommand::Start{voice,session_id,generation:next,devices,reply})=>{
                         if invalidated.load(Ordering::Acquire){let _=reply.send(Err(VoiceRejection::InvalidLease));continue;}
                         if external_active || native.is_some() || starting.is_some() {let _=reply.send(Err(VoiceRejection::Busy));continue;}
                         generation=next;sequence=0;
@@ -217,7 +226,7 @@ pub(super) fn attach(
                         let (answer,answer_rx)=oneshot::channel();let (accepted,accepted_rx)=oneshot::channel();
                         answer_tx=Some(answer);accepted_tx=Some(accepted);expected_session=session_id.clone();
                         starting=Some(Box::pin({let client=client.clone();let thread=thread.clone();let executable=executable.clone();let context=context.clone();let server_live=server_live.clone();async move {
-                            start(client,thread,executable,context,voice,session_id,accepted_rx,answer_rx,abort,server_live).await.map(Started::Local)
+                            start(client,thread,executable,context,voice,session_id,devices,accepted_rx,answer_rx,abort,server_live).await.map(Started::Local)
                         }}));
                         start_reply=Some(reply);
                     },
@@ -415,6 +424,7 @@ async fn start(
     context: ThreadContext,
     voice: Option<String>,
     session_id: String,
+    devices: DeviceSelection,
     accepted: oneshot::Receiver<()>,
     answer: oneshot::Receiver<String>,
     abort: CancellationToken,
@@ -461,7 +471,7 @@ async fn start(
         20,
     )
     .await?;
-    host.open_devices()
+    host.open_devices(&devices)
         .await
         .map_err(|_| VoiceRejection::DeviceUnavailable)?;
     Ok(host)

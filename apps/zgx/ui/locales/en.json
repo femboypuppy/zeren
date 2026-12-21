@@ -2524,6 +2524,11 @@
       "microphone": "Microphone",
       "system_default": "System default",
       "disconnected": "Disconnected microphone",
+      "call": {
+        "title": "Voice call",
+        "microphone": "Call microphone",
+        "speaker": "Call speaker"
+      },
       "dictation": {
         "label": "Dictation",
         "description": "Hold the microphone, speak, and let go. You edit the words before sending.",

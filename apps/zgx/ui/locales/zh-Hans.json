@@ -2524,6 +2524,11 @@
       "microphone": "麦克风",
       "system_default": "系统默认",
       "disconnected": "麦克风已断开",
+      "call": {
+        "title": "语音通话",
+        "microphone": "通话麦克风",
+        "speaker": "通话扬声器"
+      },
       "dictation": {
         "label": "听写",
         "description": "按住麦克风说话,松开即可。发送前可以编辑文字。",

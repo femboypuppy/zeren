@@ -167,6 +167,14 @@ local answers: { [string]: (arg: any) -> any } = {
 			elseif arg.op == "inputs" then {}
 			else nil)
 	end,
+	["voice.devices"] = function(arg: any)
+		return settled({
+			inputs = { "Headset Microphone" },
+			outputs = { "Desk Speakers" },
+			microphone = arg.microphone,
+			speaker = arg.speaker,
+		})
+	end,
 	["account.rename"] = function(name: string)
 		local r = change(nil)
 		if r.error then
