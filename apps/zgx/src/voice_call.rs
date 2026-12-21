@@ -515,7 +515,7 @@ pub fn install(host: &ScriptHost) {
     host.action("voice.dismiss", move |_| c.dismiss());
     host.async_action("voice.devices", |args| {
         let pick = |key| match args.field(key) {
-            Some(Value::String(name)) => Some(name.to_string()),
+            Some(Value::Str(name)) => Some(name.to_string()),
             _ => None,
         };
         let params = devices_params(pick("microphone"), pick("speaker"));

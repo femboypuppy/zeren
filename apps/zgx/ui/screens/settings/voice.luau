@@ -199,9 +199,6 @@ local function call_row(key: string, label: any, chosen: any, names: any): Node
 	})
 end
 
-
-	return search.anchor(key, ds.Settings.Row(props))
-end
 local function microphones(): { any }
 	local saved = prefs.dictation_input:get()
 	local options = { { value = "system", label = ui.t("settings.voice.system_default"):get() } }
