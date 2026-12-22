@@ -205,12 +205,21 @@ impl VoiceManager {
             if r.confirm_deadline.is_some_and(|d| Instant::now() >= d) {
                 return Err(VoiceRejection::InvalidLease);
             }
-            if !r.confirmed {
+            let first = !r.confirmed;
+            if first {
                 s.snapshot.muted = p.muted;
             }
             r.confirmed = true;
             r.confirm_deadline = None;
             s.snapshot.phase = VoicePhase::Active;
+            // This computer's voice helper opens the microphone and speaker switched off
+            // until it's told otherwise.
+            if first && r.local && let Some(bridge) = s.provider.clone() {
+                let muted = s.snapshot.muted;
+                tokio::spawn(async move {
+                    let _ = bridge.mute(muted).await;
+                });
+            }
             s.snapshot.clone()
         };
         self.publish(

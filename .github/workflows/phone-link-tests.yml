@@ -44,5 +44,7 @@ jobs:
         run: 'cargo test --locked -p zeren-engine --lib titles::'
       - name: the voice helper is found (behind npm's Windows launcher too)
         run: cargo test --locked -p zeren-voice-media --lib
+      - name: a call on this computer switches its audio on
+        run: cargo test --locked -p zeren-engine --test voice_runtime
       - name: a phone pairs with an engine over iroh
         run: cargo test --locked -p zeren-engine --test phone_link -- --nocapture

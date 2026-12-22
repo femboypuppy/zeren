@@ -486,3 +486,76 @@ async fn remote_voice_crosses_two_engines_and_owner_drop_releases_host() {
     host.sessions.shutdown().await;
     viewer.sessions.shutdown().await;
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_call_on_this_computer_switches_its_microphone_and_speaker_on() {
+    use zeren_proto::voice::remote as wire;
+    let temp = tempfile::tempdir().unwrap();
+    let core = native_core(&temp).await;
+    let client = zeren_rpc::memory_client(core.rpc_service());
+    let envelope = |p: serde_json::Value| json!({"targetDeviceId":core.device_id,"payload":p});
+    let request = wire::Prepare {
+        attempt_key: wire::AttemptKey::new(),
+        config: serde_json::from_value(json!({"harness":"codex","sandbox":"danger-full-access"}))
+            .unwrap(),
+        voice: None,
+    };
+    let prepared: wire::Prepared = client
+        .call_as(
+            methods::PREPARE_VOICE_V2,
+            envelope(serde_json::to_value(&request).unwrap()),
+        )
+        .await
+        .unwrap();
+    let _owner = client
+        .subscribe_checked(
+            methods::OWN_VOICE_V2,
+            envelope(serde_json::to_value(&prepared.lease).unwrap()),
+        )
+        .await
+        .unwrap();
+    let id = wire::AttemptKey::new();
+    let negotiation = wire::Negotiate {
+        lease: prepared.lease.clone(),
+        negotiation_id: id.clone(),
+        offer: wire::Sdp::new(wire::LOCAL_OFFER.into()).unwrap(),
+    };
+    client
+        .call(
+            methods::NEGOTIATE_VOICE_V2,
+            envelope(serde_json::to_value(&negotiation).unwrap()),
+        )
+        .await
+        .unwrap();
+    client
+        .call(
+            methods::CONFIRM_VOICE_MEDIA_V2,
+            envelope(
+                serde_json::to_value(wire::Confirm {
+                    lease: prepared.lease.clone(),
+                    negotiation_id: id,
+                    muted: false,
+                })
+                .unwrap(),
+            ),
+        )
+        .await
+        .unwrap();
+    let wire_log = temp.path().join("codex-package/helper-wire.jsonl");
+    tokio::time::timeout(std::time::Duration::from_secs(3), async {
+        while !std::fs::read_to_string(&wire_log).is_ok_and(|log| {
+            log.lines().any(|line| {
+                serde_json::from_str::<serde_json::Value>(line).is_ok_and(|frame| {
+                    frame["type"] == "setAudioControls"
+                        && frame["controls"]["microphoneMuted"] == false
+                })
+            })
+        }) {
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+    })
+    .await
+    .expect("the helper was never told to switch the audio on");
+    core.sessions.shutdown().await;
+}
