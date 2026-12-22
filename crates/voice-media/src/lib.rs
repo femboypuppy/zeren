@@ -51,6 +51,7 @@ pub struct NativeHost {
     input: ChildStdin,
     output: ChildStdout,
     device_selection: bool,
+    voice_lock: bool,
 }
 impl Drop for NativeHost {
     fn drop(&mut self) {
@@ -127,7 +128,7 @@ impl NativeHost {
         path: &Path,
         stop: tokio_util::sync::CancellationToken,
     ) -> Result<Self, VoiceRejection> {
-        let device_selection = helper_device_selection(path)?;
+        let (device_selection, voice_lock) = helper_features(path)?;
         let result = tokio::time::timeout(
             Duration::from_secs(5),
             Self::command(path).arg("--build-commit").output(),
@@ -160,6 +161,7 @@ impl NativeHost {
             input,
             output,
             device_selection,
+            voice_lock,
         };
         let unavailable = |reason| match reason {
             VoiceRejection::Protocol => VoiceRejection::NativeRuntimeUnavailable,
@@ -245,6 +247,18 @@ impl NativeHost {
         }
         Ok(())
     }
+    /// The helper's WebRTC offer. From Codex 0.178 it exits unless it first holds the lock
+    /// that keeps two voice calls on this computer apart, the same file Codex's own app locks.
+    pub async fn start_transport(&mut self) -> Result<Value, VoiceRejection> {
+        if self.voice_lock {
+            let path = voice_lock_path().ok_or(VoiceRejection::NativeRuntimeUnavailable)?;
+            // The helper doesn't answer while another call holds the lock.
+            self.expect(json!({"type":"claimVoice","lockPath":path.as_os_str()}), "voiceClaimed", 5)
+                .await
+                .map_err(|_| VoiceRejection::Busy)?;
+        }
+        self.exchange(json!({"type":"startTransport"}), 20).await
+    }
     pub async fn controls(&mut self, muted: bool) -> Result<(), VoiceRejection> {
         self.expect(json!({"type":"setAudioControls","controls":{"microphoneMuted":muted,"speakerSuppressed":false}}),"audioControlsApplied",5).await
     }
@@ -297,14 +311,29 @@ impl NativeHost {
     }
 }
 
-fn helper_device_selection(path: &Path) -> Result<bool, VoiceRejection> {
+fn voice_lock_path() -> Option<PathBuf> {
+    let var = |name| std::env::var_os(name).filter(|v| !v.is_empty()).map(PathBuf::from);
+    let base = if cfg!(windows) {
+        var("LOCALAPPDATA")
+    } else if cfg!(target_os = "macos") {
+        var("HOME").map(|home| home.join("Library/Application Support"))
+    } else {
+        var("XDG_RUNTIME_DIR")
+            .or_else(|| var("XDG_DATA_HOME"))
+            .or_else(|| var("HOME").map(|home| home.join(".local/share")))
+    };
+    Some(base?.join("com.openai.codex").join("voice.lock"))
+}
+
+/// Whether the helper takes a device selection, and whether it wants the voice lock claimed.
+fn helper_features(path: &Path) -> Result<(bool, bool), VoiceRejection> {
     let root = path
         .parent()
         .and_then(Path::parent)
         .ok_or(VoiceRejection::NativeRuntimeUnavailable)?;
     let bytes = match std::fs::read(root.join("manifest.json")) {
         Ok(bytes) => bytes,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok((false, false)),
         Err(_) => return Err(VoiceRejection::NativeRuntimeUnavailable),
     };
     let manifest: Value =
@@ -313,7 +342,10 @@ fn helper_device_selection(path: &Path) -> Result<bool, VoiceRejection> {
         .as_str()
         .and_then(|v| semver::Version::parse(v).ok())
         .ok_or(VoiceRejection::Unsupported)?;
-    Ok(version >= semver::Version::new(0, 161, 0))
+    Ok((
+        version >= semver::Version::new(0, 161, 0),
+        version >= semver::Version::new(0, 178, 0),
+    ))
 }
 
 fn runtime_target() -> Result<&'static str, VoiceRejection> {
@@ -593,7 +625,7 @@ mod tests {
         use std::os::unix::fs::PermissionsExt;
         use zeren_voice_session::VoiceMediaEndpoint;
 
-        for version in [None, Some("0.159.0"), Some("0.160.0"), Some("0.161.0")] {
+        for version in [None, Some("0.159.0"), Some("0.161.0"), Some("0.179.0")] {
             let dir = tempfile::tempdir().unwrap();
             let codex = codex_package(dir.path(), version.unwrap_or("0.160.0"), true);
             let helper = installed_helper(&codex).unwrap();
@@ -647,7 +679,7 @@ mod tests {
             .join("manifest.json");
         for contents in ["{", "{}", r#"{"appVersion":"invalid"}"#] {
             std::fs::write(&manifest, contents).unwrap();
-            assert!(helper_device_selection(&helper).is_err());
+            assert!(helper_features(&helper).is_err());
         }
     }
 
@@ -700,7 +732,7 @@ impl zeren_voice_session::VoiceMediaEndpoint for DesktopMedia {
     async fn offer(&self) -> Result<zeren_proto::voice::remote::Sdp, VoiceRejection> {
         let mut state = self.host.lock().await;
         let host = state.as_mut().ok_or(VoiceRejection::InvalidLease)?;
-        let offer = host.exchange(json!({"type":"startTransport"}), 20).await?;
+        let offer = host.start_transport().await?;
         if offer["type"] != "offer" {
             return Err(VoiceRejection::Protocol);
         }

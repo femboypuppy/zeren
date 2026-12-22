@@ -4,6 +4,9 @@ root=pathlib.Path(__file__).resolve().parents[3]
 if sys.argv[1:] == ['--build-commit']:
     print('fixture-build');sys.exit(0)
 log=root/'helper-wire.jsonl'
+manifest=pathlib.Path(__file__).resolve().parents[1]/'manifest.json'
+version=tuple(map(int,(json.loads(manifest.read_text())['appVersion'] if manifest.exists() else '0.159.0').split('.')))
+claimed=False
 (root/'helper.pid').write_text(str(os.getpid()))
 def receive():
     header=sys.stdin.buffer.read(4)
@@ -19,13 +22,14 @@ try:
         kind=frame['type']
         if kind=='hello':assert frame=={'type':'hello','protocol':1,'buildCommit':'fixture-build'};send({'type':'ready'})
         elif kind=='initializeRuntime':send({'type':'runtimeReady'})
-        elif kind=='startTransport':send({'type':'offer','sdp':'fixture-offer'})
+        elif kind=='claimVoice':assert version>=(0,178,0) and frame['lockPath'];claimed=True;send({'type':'voiceClaimed'})
+        elif kind=='startTransport':
+            if version>=(0,178,0) and not claimed:sys.exit(32)
+            send({'type':'offer','sdp':'fixture-offer'})
         elif kind=='applyAnswer':assert frame['sdp']=='fixture-answer';send({'type':'transportReady'})
         elif kind=='openDevices':
-            manifest=pathlib.Path(__file__).resolve().parents[1]/'manifest.json'
-            version=json.loads(manifest.read_text())['appVersion'] if manifest.exists() else '0.159.0'
             expected={'type':'openDevices'}
-            if tuple(map(int,version.split('.'))) >= (0,161,0):expected['selection']={}
+            if version >= (0,161,0):expected['selection']={}
             assert frame==expected
             if (root/'helper-mode').exists() and (root/'helper-mode').read_text().strip()=='exit-open':sys.exit(25)
             send({'type':'devicesOpened'})

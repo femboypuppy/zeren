@@ -435,7 +435,7 @@ async fn start(
         return Err(VoiceRejection::Unsupported);
     }
     let mut host = host::NativeHost::open(&host::helper_path(&executable)?, abort).await?;
-    let offer = host.exchange(json!({"type":"startTransport"}), 20).await?;
+    let offer = host.start_transport().await?;
     let sdp = offer["sdp"]
         .as_str()
         .filter(|s| !s.is_empty() && s.len() <= 64 * 1024)

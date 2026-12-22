@@ -43,6 +43,6 @@ jobs:
       - name: session titles (a big new prompt retitles a title the engine wrote)
         run: 'cargo test --locked -p zeren-engine --lib titles::'
       - name: the voice helper is found (behind npm's Windows launcher too)
-        run: cargo test --locked -p zeren-voice-media --lib helper_
+        run: cargo test --locked -p zeren-voice-media --lib
       - name: a phone pairs with an engine over iroh
         run: cargo test --locked -p zeren-engine --test phone_link -- --nocapture
