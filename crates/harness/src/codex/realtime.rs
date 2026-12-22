@@ -10,6 +10,8 @@ use tokio_util::sync::CancellationToken;
 type AudioAbort = Arc<Mutex<Option<(u64, CancellationToken)>>>;
 use zeren_proto::voice::*;
 
+// For the voice itself. A hand-off takes 10 seconds or more, so it has to be told what not to hand off.
+const SPEECH_INSTRUCTIONS: &str = "This is a Zeren voice session. You can reach all of the user's Zeren chats and projects, their files, the web and GitHub by handing off. Hand off whenever the request is about any of those, even just to look, and first say a few words so they know you're on it; never answer about their chats from memory. Answer everything else yourself at once, without handing off and without offering to check: greetings, small talk, general knowledge, and questions about you (you are Zeren's voice assistant, powered by Codex; you don't know a more exact model name). Keep spoken replies short and conversational.";
 pub const ORCHESTRATOR_INSTRUCTIONS: &str = "This is a Zeren voice session and you are the user's orchestrator. Use the Zeren MCP tools to do the work: list and read chats, create new chats with the right agent and project, send them messages, check on their progress, and report back. Delegate coding and file changes to those chats instead of doing them yourself in this session. Keep spoken replies short and conversational. When asked, you can also search the web and use the gh command line to look at GitHub.";
 
 pub use zeren_voice_media::DeviceSelection;
@@ -445,7 +447,7 @@ async fn start(
     }
     let mut params = json!({"threadId":thread,"transport":{"type":"webrtc","sdp":sdp},"version":"v3","outputModality":"audio","realtimeSessionId":session_id,"clientManagedHandoffs":false,"includeStartupContext":true,
         "realtimeStartInstructions":ORCHESTRATOR_INSTRUCTIONS,
-        "initialItems":[{"role":"developer","text":ORCHESTRATOR_INSTRUCTIONS}]});
+        "initialItems":[{"role":"developer","text":SPEECH_INSTRUCTIONS}]});
     if let Some(voice) = voice {
         params["voice"] = json!(voice);
     }
@@ -494,7 +496,7 @@ async fn start_external(
         return Err(VoiceRejection::Unsupported);
     }
     let mut params = json!({"threadId":thread,"transport":{"type":"webrtc","sdp":offer.expose()},"version":"v3","outputModality":"audio","realtimeSessionId":session_id,"clientManagedHandoffs":false,"includeStartupContext":true,
-        "realtimeStartInstructions":ORCHESTRATOR_INSTRUCTIONS,"initialItems":[{"role":"developer","text":ORCHESTRATOR_INSTRUCTIONS}]});
+        "realtimeStartInstructions":ORCHESTRATOR_INSTRUCTIONS,"initialItems":[{"role":"developer","text":SPEECH_INSTRUCTIONS}]});
     if let Some(voice) = voice {
         params["voice"] = json!(voice);
     }
