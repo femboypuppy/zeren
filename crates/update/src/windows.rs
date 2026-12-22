@@ -134,7 +134,14 @@ pub(super) fn release_url() -> anyhow::Result<Option<String>> {
     }
     let config: Config = serde_json::from_slice(&std::fs::read(exe.with_file_name(CONFIG))?)
         .context("reading Windows update configuration")?;
-    super::validate_release_override(&config.releases_url).map(Some)
+    super::validate_release_override(own_feed(&config.releases_url)).map(Some)
+}
+
+/// The app this fork came from moved installs off its GitHub feed onto zeron.sh. Here that
+/// sent them to the other project's releases, which never look newer, so an install already
+/// moved there is read as ours.
+fn own_feed(url: &str) -> &str {
+    if url.trim().trim_end_matches('/') == EDGE_FEED { GITHUB_LATEST } else { url }
 }
 
 pub fn artifact(version: &str) -> String {
@@ -2624,22 +2631,6 @@ fn remove_whole(dir: &Path) -> bool {
     true
 }
 
-fn leave_github_feed(directory: &Path) {
-    let config = directory.join(CONFIG);
-    let on_github = std::fs::read(&config)
-        .ok()
-        .and_then(|bytes| serde_json::from_slice::<Config>(&bytes).ok())
-        .is_some_and(|c| c.releases_url.trim().trim_end_matches('/') == GITHUB_LATEST);
-    if !on_github {
-        return;
-    }
-    let new = directory.join(format!(".{CONFIG}.new"));
-    let json = serde_json::json!({ "releases_url": EDGE_FEED }).to_string();
-    if std::fs::write(&new, json).and_then(|()| std::fs::rename(&new, &config)).is_err() {
-        let _ = std::fs::remove_file(&new);
-    }
-}
-
 /// Remove every version's folder but `keep`'s (and any pending staged-move
 /// version in `preserve`), best-effort: an engine that's still running keeps
 /// its own executable until it stops.
@@ -3844,9 +3835,6 @@ pub fn cleanup_previous_image() {
             let own = super::app_version();
             let beta = super::Channel::of_version(own) == super::Channel::Beta;
             cleanup_installation_directory(directory, (beta || packaged()).then_some(own));
-            if packaged() {
-                leave_github_feed(directory);
-            }
         }
     }
 }
@@ -4174,15 +4162,10 @@ mod tests {
     }
 
     #[test]
-    fn only_the_old_app_s_github_feed_moves_to_the_edge() {
-        let install = tempfile::tempdir().unwrap();
-        let config = install.path().join(CONFIG);
-        std::fs::write(&config, format!(r#"{{"releases_url":"{GITHUB_LATEST}/"}}"#)).unwrap();
-        leave_github_feed(install.path());
-        assert!(std::fs::read_to_string(&config).unwrap().contains(EDGE_FEED));
-        std::fs::write(&config, r#"{"releases_url":"https://example.com/feed"}"#).unwrap();
-        leave_github_feed(install.path());
-        assert!(std::fs::read_to_string(&config).unwrap().contains("example.com"));
+    fn an_install_moved_onto_the_other_project_s_feed_reads_as_ours() {
+        assert_eq!(own_feed("https://zeron.sh/releases/"), GITHUB_LATEST);
+        assert_eq!(own_feed(GITHUB_LATEST), GITHUB_LATEST);
+        assert_eq!(own_feed("https://example.com/feed"), "https://example.com/feed");
     }
 
     #[test]
