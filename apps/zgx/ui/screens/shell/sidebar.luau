@@ -1529,6 +1529,7 @@ M.Sidebar = ui.component(function(props: Props): Node
 		on_settings = M.account.on_settings,
 		settings_open = M.account.settings_open,
 		foot_left = { Voice.Button() },
+		foot_middle = Voice.Island(),
 		foot_right = updates.Refresh(),
 		menu = menu,
 		-- A middle-click opens the session in its own tab; the window's back/forward buttons still work over a row.

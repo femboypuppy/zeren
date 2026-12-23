@@ -108,6 +108,7 @@ export type Props = {
 	on_settings: (() -> ())?,
 	settings_open: (() -> boolean)?,
 	foot_left: { Node }?,
+	foot_middle: Node?,
 	foot_right: Node?,
 	offset: State<number>?,
 	folded: State<{ [string]: boolean }>?,
@@ -3951,7 +3952,7 @@ fn layer(input:LayerInput)->vec4<f32> {
 				for _, tool in props.foot_left or {} do
 					table.insert(row_nodes, ui.div { shrink = 0, opacity = shown_wide, tool })
 				end
-				table.insert(row_nodes, ui.div { grow = 1 })
+				table.insert(row_nodes, ui.div { grow = 1, min_w = 0, opacity = shown_wide, props.foot_middle })
 				if props.foot_right then
 					table.insert(row_nodes, ui.div { shrink = 0, opacity = shown_wide, props.foot_right })
 				end

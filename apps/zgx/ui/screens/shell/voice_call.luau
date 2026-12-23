@@ -2,11 +2,16 @@
 
 local ds = require("@ds")
 local locale = require("@ds/locale")
+local material = require("@ds/material")
+local motion = require("@ds/motion")
+local fit = require("@app/screens/shell/fit")
+local route = require("@app/screens/shell/route")
+local view = require("@app/screens/shell/view")
 
 local M = {}
 
 local call = ui.shared("voice_call", { phase = "idle", muted = false, caption = "", role = "", work = "idle", playing = false } :: any)
--- The big view is up (true) or brought down to the dot (false).
+-- The big view is up (true) or brought down to the island (false).
 local expanded = ui.state("voice_call_expanded", false)
 
 local ORB = 200
@@ -105,6 +110,36 @@ local function end_call()
 	expanded:set(false)
 end
 
+-- The big view shows when asked for, and to say why a call didn't work: the island has no room for a sentence.
+local function is_big(): boolean
+	return expanded:get() or fail_text(call:get().error) ~= nil
+end
+
+-- The sidebar's foot, where the island lives, isn't on screen.
+local function no_foot(): boolean
+	return view.collapsed:get() or not fit.current:get().sidebar or route.current:get().name == "settings"
+end
+
+-- Grows out of the voice button at its lower left, and goes back into it.
+local function pop(): { [string]: any }
+	return {
+		enter = motion.transition { opacity = { 0, 1 }, scale = { 0.3, 1 }, duration = 320, ease = "outBack(1.4)" },
+		exit = motion.transition { opacity = 0, scale = 0.3, duration = 160, ease = "inQuad" },
+	}
+end
+
+-- Frosted over what it floats on, as the command palette is.
+local function floating(p: { [any]: any }): { [any]: any }
+	p.bg = material.pick("$zeren.dialog.tint", "$zeren.dialog.solid")
+	p.backdrop_blur = function()
+		return if material.see_through() then "$zeren.menu.blur" else 0
+	end
+	p.border = 1
+	p.border_color = "$border"
+	p.shadow = "$zeren.dialog.shadow"
+	return p
+end
+
 local function mute_button(): Node
 	return ui.show(function(): boolean
 		return not call:get().muted
@@ -129,16 +164,15 @@ end
 
 -- The big view: the orb, what is being said, and the controls. Nothing outside it ends the call.
 local function card(): Node
-	return ui.column {
+	return ui.column(floating {
 		id = "voice-card",
 		w = 380,
+		origin = { 0.15, 1 },
 		items = "center",
 		gap = "$space.3",
 		p = "$space.4",
 		pointer_events = "auto",
-		bg = "$zeren.dialog.solid",
 		rounded = "$zeren.dialog.radius",
-		shadow = "$zeren.dialog.shadow",
 		ui.row {
 			w_full = true,
 			justify = "end",
@@ -149,7 +183,11 @@ local function card(): Node
 				tone = "quiet",
 				size = "sm",
 				on_click = function()
-					expanded:set(false)
+					if call:peek().phase == "idle" then
+						end_call()
+					else
+						expanded:set(false)
+					end
 				end,
 			},
 		},
@@ -194,51 +232,64 @@ local function card(): Node
 				locale.t("shell.voice.end"),
 			},
 		},
+	})
+end
+
+-- The newest words of what is being said: a long line runs out at its front.
+local function said(): Node
+	local clip, text = ui.ref(), ui.ref()
+	return ui.row {
+		ref = clip,
+		grow = 1,
+		min_w = 0,
+		overflow = "hidden",
+		justify = "end",
+		fade_x = function(): { number }
+			return { if (text.width or 0) > (clip.width or 0) + 0.5 then 16 else 0, 0 }
+		end,
+		ui.text {
+			function(): string
+				local c: any = call:get()
+				return if c.caption ~= "" then (string.gsub(c.caption, "%s+", " ")) else status_text()
+			end,
+			ref = text,
+			id = "voice-dock-text",
+			literal = true,
+			shrink = 0,
+			min_w = "100%",
+			text_size = "$font.size.sm",
+			color = function(): string
+				return if call:get().role == "user" then "$text.secondary" else "$text.primary"
+			end,
+		},
 	}
 end
 
--- The small view: a dot that moves with the call, a line of what is being said, and the controls. Click it to bring the big view back.
-local function dock(): Node
-	return ui.row {
+-- The small view, the island: a dot that moves with the call, what is being said, and the way to end it. Click it for the big view.
+local function dock(look: { [string]: any }): Node
+	local row: { [any]: any } = {
 		id = "voice-dock",
 		items = "center",
-		gap = "$space.2",
-		h = 48,
-		pl = "$space.2",
-		pr = "$space.1",
-		max_w = 420,
+		gap = "$space.1",
+		h = 30,
+		pl = "$space.1",
 		pointer_events = "auto",
-		bg = "$zeren.dialog.solid",
 		rounded = "$radius.full",
-		shadow = "$zeren.dialog.shadow",
+		origin = { 0, 0.5 },
 		ui.row {
 			id = "voice-dock-open",
 			role = "button",
 			label = locale.t("shell.voice.expand") :: any,
 			items = "center",
-			gap = "$space.2",
+			gap = "$space.1",
 			min_w = 0,
 			grow = 1,
 			cursor = "pointer",
 			on_click = function()
 				expanded:set(true)
 			end,
-			Orb(32, "voice-dot"),
-			ui.text {
-				function(): string
-					local c: any = call:get()
-					local said = if c.caption ~= "" then c.caption else status_text()
-					return said
-				end,
-				id = "voice-dock-text",
-				literal = true,
-				truncate = true,
-				min_w = 0,
-				text_size = "$font.size.sm",
-				color = function(): string
-					return if call:get().role == "user" then "$text.secondary" else "$text.primary"
-				end,
-			},
+			Orb(22, "voice-dot"),
+			said(),
 		},
 		ds.IconButton {
 			id = "voice-dock-end",
@@ -249,25 +300,44 @@ local function dock(): Node
 			on_click = end_call,
 		},
 	}
+	for k, v in look do
+		row[k] = v
+	end
+	return ui.row(row)
 end
 
--- Floats over everything at the bottom of the window while there is a call (or a reason one ended), so Zeren stays usable around it.
+-- The island in the free room of the sidebar's foot, between the voice button and what is at the right.
+function M.Island(): Node
+	local options = pop()
+	options.w_full = true
+	return ui.presence(function(): string?
+		return if call:get().phase ~= "idle" and not is_big() and not no_foot() then "island" else nil
+	end, function(): Node
+		return dock { w_full = true, bg = "$hover" }
+	end, options)
+end
+
+-- Over the window's lower left corner: the big view, and the island while the sidebar is away.
 function M.Layer(): Node
-	return ui.show(function(): boolean
-		local c: any = call:get()
-		return c.phase ~= "idle" or fail_text(c.error) ~= nil
-	end, ui.column {
-		id = "voice-layer",
+	return ui.column {
 		absolute = true,
-		left = 0,
-		right = 0,
-		bottom = 16,
-		items = "center",
+		left = 12,
+		bottom = function(): number
+			return if no_foot() then 12 else 48
+		end,
 		pointer_events = "none",
-		ui.show(function(): boolean
-			return expanded:get()
-		end, card(), dock()),
-	})
+		ui.presence(function(): string?
+			if is_big() then
+				return "card"
+			end
+			return if call:get().phase ~= "idle" and no_foot() then "island" else nil
+		end, function(kind: string): Node
+			if kind == "card" then
+				return card()
+			end
+			return dock(floating { w = 200 })
+		end, pop()),
+	}
 end
 
 -- The sidebar's foot: starts a call, or brings the call's view up or down.
@@ -283,7 +353,7 @@ function M.Button(): Node
 		end,
 		on_click = function()
 			if call:peek().phase == "idle" then
-				expanded:set(true)
+				expanded:set(false)
 				ui.invoke("voice.start", {})
 			else
 				expanded:set(not expanded:peek())
