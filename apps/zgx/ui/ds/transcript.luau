@@ -54,6 +54,7 @@ export type Props = {
 	on_mention: ((q: Quote.Quote) -> ())?,
 	on_attach: ((q: Quote.Quote) -> ())?,
 	on_retry: ((id: string) -> ())?,
+	on_rewind: ((id: string) -> ())?,
 	turn_state: ((m: Message, sending: boolean) -> TurnLine?)?,
 	on_jump: (() -> ())?,
 	on_jump_width: ((w: number?) -> ())?,
@@ -156,7 +157,7 @@ local LANE_TOP = 8
 
 local COPIED = ui.state("transcript_copied", {} :: { [string]: boolean })
 
-local function strip(m: Message, row: State<Message>, hovered: () -> boolean): Node
+local function strip(m: Message, row: State<Message>, hovered: () -> boolean, on_rewind: ((id: string) -> ())?): Node
 	local mine = m.role == "user"
 	local function set_copied(on: boolean)
 		local all = table.clone(COPIED:peek())
@@ -233,6 +234,28 @@ local function strip(m: Message, row: State<Message>, hovered: () -> boolean): N
 						},
 					}
 				),
+				if mine and on_rewind
+					then ui.button {
+						label = locale.t("ds.transcript.rewind"),
+						tooltip = locale.s("ds.transcript.rewind"),
+						w = 24,
+						h = 24,
+						p = 0,
+						items = "center",
+						justify = "center",
+						rounded = "$radius.md",
+						bg = "#00000000",
+						color = "$text.secondary",
+						hover = { bg = "$zeren.secondary.bg" },
+						active = { bg = "$zeren.secondary.hover" },
+						focus = control.ring,
+						cursor = "pointer",
+						on_click = function()
+							on_rewind(m.id)
+						end,
+						Icon { name = "restart", size = 14 },
+					}
+					else nil,
 				ui.row { hook = "chat.message.actions", gap = "$space.2", items = "center" },
 			}
 		end, { enter = { opacity = { 0, 1 }, duration = 150 } }),
@@ -2255,7 +2278,7 @@ local function Transcript(props: Props): Node
 							pictures = props.sent_pictures,
 							find = if find_for then find_for(`{m.id}:u`) else nil,
 						},
-						strip(m, state, hovered),
+						strip(m, state, hovered, props.on_rewind),
 						waiting_line(state, props.on_retry, props.turn_state),
 					}
 					else reply(m, state, props.draft, hovered, props.compact, { turn_state = props.turn_state, view = list, offset = offset, at_end = at_end, row = outer, pictures = props.pictures, shown_pictures = props.sent_pictures, open = props.open_link, link_menu = props.link_menu, link_chip = props.link_chip, open_subagent = props.on_open_subagent, chat_of = props.chat_of, open_chat = props.open_sender, find = find_for }),

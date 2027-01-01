@@ -109,6 +109,7 @@ local TITLE_KEYS: { [string]: { string } } = {
 	billing = { "Billing", "settings.billing.title" },
 	about = { "About & updates", "settings.about.title" },
 	archived = { "Archived", "settings.archived.title" },
+	import = { "Import", "settings.import.title" },
 	plugins = { "Plugins", "plugins.page.title" },
 	themes = { "Themes", "themes.page.title" },
 	templates = { "Templates", "templates.page.title" },

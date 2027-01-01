@@ -747,6 +747,7 @@
       }
     },
     "transcript": {
+      "rewind": "Rewind to here",
       "copy_message": "Copy message",
       "switched": "Switched from {from} to {to}",
       "sent_from_voice": "Sent from voice",
@@ -1158,6 +1159,23 @@
     }
   },
   "settings": {
+    "import": {
+      "title": "Import",
+      "description": "Bring conversations from other coding agents on this device into Zeren. Pick an agent, then a folder.",
+      "terms": "import history claude code codex antigravity opencode conversations",
+      "agent": "Agent",
+      "folders": "Folders",
+      "conversations": "Conversations",
+      "loading": "Looking…",
+      "no_folders": "No conversations found for this agent on this device.",
+      "no_sessions": "No conversations in this folder.",
+      "prompts": "{n, plural, one {# prompt} other {# prompts}}",
+      "action": "Import",
+      "back": "All folders",
+      "failed": "Couldn’t read the history",
+      "import_failed": "Couldn’t import the conversation",
+      "open": "Open"
+    },
     "general": {
       "language": {
         "label": "Language",
@@ -3296,6 +3314,7 @@
       "composer": "The composer"
     },
     "session": {
+      "rewind_failed": "Couldn’t rewind",
       "missing_title": "This chat isn't here",
       "missing_body": "It may have been archived, or it's on a device that hasn't synced yet.",
       "new_chat": "New chat",

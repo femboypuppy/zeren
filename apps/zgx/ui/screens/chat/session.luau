@@ -77,6 +77,23 @@ local function loading(): Node
 	}
 end
 
+local rewinding = false
+
+local function rewind(chat: string, message: string)
+	if rewinding then
+		return
+	end
+	rewinding = true
+	ui.call("sessions.rewind", { chat = chat, message = message }):after(function(forked: any)
+		rewinding = false
+		shared.set_draft_of(forked.chatId, "text", forked.prompt)
+		route.open_session(forked.chatId)
+	end, function(err: any)
+		rewinding = false
+		ds.toast.show { title = ui.t("chat.session.rewind_failed"):get(), body = if type(err) == "string" then err else nil, tone = "danger" }
+	end)
+end
+
 local function Session(id: Id?): Node
 	local which = resolve(id :: any)
 	local function open_link(target: string)
@@ -257,6 +274,12 @@ local function Session(id: Id?): Node
 							local s = which()
 							if s then
 								store.retry(s, message)
+							end
+						end,
+						on_rewind = function(message: string)
+							local s = which()
+							if s then
+								rewind(s, message)
 							end
 						end,
 						on_attach = shared.attach_quote,
