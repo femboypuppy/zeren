@@ -1508,7 +1508,7 @@ fn where_parent_is(chats: &Json, parent: &str) -> Option<Json> {
 }
 
 fn from_engine(reply: Json) -> Result<Value, String> {
-    Value::from_json(&reply.to_string()).map_err(|error| error.to_string())
+    Value::from_json(&reply.to_string()).ok_or_else(|| "The engine sent a reply this app cannot read.".into())
 }
 
 fn fork_params(chats: &Json, id: &str, source: &str, parent: Option<&str>) -> Json {
