@@ -661,6 +661,31 @@ pub fn install(cx: &mut WindowContext, host: &ScriptHost) {
             }
         }
     });
+    // Rewind: a new chat cut just before one of your messages, its words handed back.
+    let a = s.clone();
+    host.async_action("sessions.rewind", move |args| {
+        let a = a.clone();
+        async move {
+            crate::plugins::preview::refuse("sessions.rewind")?;
+            a.rewind(args).await
+        }
+    });
+    host.async_action("sessions.agent_projects", move |_| async move {
+        from_engine(engine::get().call("ListAgentProjects", json!({})).await?)
+    });
+    host.async_action("sessions.agent_sessions", move |args| async move {
+        let field = |key: &str| args.field(key).map(text).unwrap_or_default();
+        let params = json!({ "harness": field("harness"), "path": field("path") });
+        from_engine(engine::get().call("ListAgentSessions", params).await?)
+    });
+    host.async_action("sessions.import", move |args| async move {
+        crate::plugins::preview::refuse("sessions.import")?;
+        let field = |key: &str| args.field(key).map(text).unwrap_or_default();
+        let params = json!({ "harness": field("harness"), "sessionId": field("id") });
+        let reply = engine::get().call("ImportAgentSession", params).await?;
+        crate::chat::made(&reply);
+        from_engine(reply)
+    });
     let a = s.clone();
     host.async_action("sessions.fork", move |args| {
         let a = a.clone();
@@ -1307,6 +1332,31 @@ impl Sessions {
         Ok(Value::record([("id", Value::from(id.as_str())), ("cwd", Value::from(cwd))]))
     }
 
+    async fn rewind(&self, args: Value) -> Result<Value, String> {
+        let field = |key: &str| args.field(key).map(text).filter(|s| !s.is_empty());
+        let (Some(chat), Some(message)) = (field("chat"), field("message")) else {
+            return Err("There is no message to rewind to.".into());
+        };
+        let mut row = self
+            .chats
+            .borrow()
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|c| c["id"].as_str() == Some(chat.as_str()))
+            .cloned()
+            .unwrap_or_else(|| json!({}));
+        let mut params = json!({ "chatId": chat, "messageId": message });
+        if let Some(device) = row["deviceId"].as_str() {
+            params["targetDeviceId"] = Json::from(device);
+        }
+        let reply = engine::get().call("ForkChat", params).await?;
+        row["chatId"] = reply["chatId"].clone();
+        row["parentChatId"] = Json::Null;
+        crate::chat::made(&row);
+        from_engine(reply)
+    }
+
     async fn fork(&self, args: Value) -> Result<Value, String> {
         let field = |key: &str| args.field(key).map(text).filter(|s| !s.is_empty());
         let source = field("source").ok_or("Start a conversation before creating a side chat.")?;
@@ -1455,6 +1505,10 @@ fn where_parent_is(chats: &Json, parent: &str) -> Option<Json> {
         }
     }
     Some(out)
+}
+
+fn from_engine(reply: Json) -> Result<Value, String> {
+    Value::from_json(&reply.to_string()).map_err(|error| error.to_string())
 }
 
 fn fork_params(chats: &Json, id: &str, source: &str, parent: Option<&str>) -> Json {

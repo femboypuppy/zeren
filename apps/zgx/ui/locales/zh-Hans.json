@@ -747,6 +747,7 @@
       }
     },
     "transcript": {
+      "rewind": "回退到此处",
       "copy_message": "拷贝消息",
       "switched": "已从 {from} 切换到 {to}",
       "sent_from_voice": "来自语音",
@@ -1158,6 +1159,23 @@
     }
   },
   "settings": {
+    "import": {
+      "title": "导入",
+      "description": "将此设备上其他编程代理的对话导入 Zeren。先选择代理，再选择文件夹。",
+      "terms": "导入 历史 claude code codex antigravity opencode 对话",
+      "agent": "代理",
+      "folders": "文件夹",
+      "conversations": "对话",
+      "loading": "正在查找…",
+      "no_folders": "此设备上没有找到该代理的对话。",
+      "no_sessions": "此文件夹中没有对话。",
+      "prompts": "{n, plural, other {# 条提示}}",
+      "action": "导入",
+      "back": "所有文件夹",
+      "failed": "无法读取历史记录",
+      "import_failed": "无法导入对话",
+      "open": "打开"
+    },
     "general": {
       "language": {
         "label": "语言",
@@ -3296,6 +3314,7 @@
       "composer": "输入框"
     },
     "session": {
+      "rewind_failed": "无法回退",
       "missing_title": "找不到此对话",
       "missing_body": "它可能已归档，或所在设备尚未同步。",
       "new_chat": "新建对话",

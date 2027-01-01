@@ -17,6 +17,7 @@ local mcp_page = require("@app/screens/settings/mcp")
 local devices = require("@app/screens/settings/devices")
 local projects_page = require("@app/screens/settings/projects")
 local files = require("@app/screens/settings/files")
+local import_page = require("@app/screens/settings/import")
 local browser = require("@app/screens/settings/browser")
 local browser_history = require("@app/screens/settings/browser_history")
 local shortcuts = require("@app/screens/settings/shortcuts")
@@ -64,6 +65,7 @@ add(mcp_page, "remote-server", "Devices", true)
 add(devices, "laptop", "Devices")
 add(phone, "smartphone", "Devices")
 add(projects_page, "folder-with-files", "Devices")
+add(import_page, "download", "Devices")
 settings.add {
 	id = about.ID,
 	title = about.TITLE,
