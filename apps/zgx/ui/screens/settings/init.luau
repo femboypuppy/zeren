@@ -65,7 +65,14 @@ add(mcp_page, "remote-server", "Devices", true)
 add(devices, "laptop", "Devices")
 add(phone, "smartphone", "Devices")
 add(projects_page, "folder-with-files", "Devices")
-add(import_page, "download", "Devices")
+-- After Archived, so the pages above it keep their places in the list.
+settings.add {
+	id = import_page.ID,
+	title = import_page.TITLE,
+	icon = "download",
+	group = "Workspace",
+	view = import_page.view,
+}
 settings.add {
 	id = about.ID,
 	title = about.TITLE,
