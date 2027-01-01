@@ -665,8 +665,9 @@ pub fn install(cx: &mut WindowContext, host: &ScriptHost) {
     let a = s.clone();
     host.async_action("sessions.rewind", move |args| {
         let a = a.clone();
+        let allowed = crate::plugins::preview::refuse("sessions.rewind");
         async move {
-            crate::plugins::preview::refuse("sessions.rewind")?;
+            allowed?;
             a.rewind(args).await
         }
     });
@@ -678,13 +679,16 @@ pub fn install(cx: &mut WindowContext, host: &ScriptHost) {
         let params = json!({ "harness": field("harness"), "path": field("path") });
         from_engine(engine::get().call("ListAgentSessions", params).await?)
     });
-    host.async_action("sessions.import", move |args| async move {
-        crate::plugins::preview::refuse("sessions.import")?;
-        let field = |key: &str| args.field(key).map(text).unwrap_or_default();
-        let params = json!({ "harness": field("harness"), "sessionId": field("id") });
-        let reply = engine::get().call("ImportAgentSession", params).await?;
-        crate::chat::made(&reply);
-        from_engine(reply)
+    host.async_action("sessions.import", move |args| {
+        let allowed = crate::plugins::preview::refuse("sessions.import");
+        async move {
+            allowed?;
+            let field = |key: &str| args.field(key).map(text).unwrap_or_default();
+            let params = json!({ "harness": field("harness"), "sessionId": field("id") });
+            let reply = engine::get().call("ImportAgentSession", params).await?;
+            crate::chat::made(&reply);
+            from_engine(reply)
+        }
     });
     let a = s.clone();
     host.async_action("sessions.fork", move |args| {
